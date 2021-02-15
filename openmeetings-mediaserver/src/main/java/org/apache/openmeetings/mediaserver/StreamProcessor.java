@@ -101,7 +101,24 @@ public class StreamProcessor {
 				streamProcessorActions.handleBroadcastRestarted(c, uid);
 				break;
 			case "onIceCandidate":
+<<<<<<< HEAD:openmeetings-mediaserver/src/main/java/org/apache/openmeetings/mediaserver/StreamProcessor.java
 				streamProcessorActions.addIceCandidate(msg);
+=======
+				sender = getByUid(uid);
+				if (sender != null) {
+					JSONObject candidate = msg.getJSONObject(PARAM_CANDIDATE);
+					String candStr = candidate.getString(PARAM_CANDIDATE);
+					if (!Strings.isEmpty(candStr)) {
+						IceCandidate cand = new IceCandidate(
+								candStr
+								, candidate.getString("sdpMid")
+								, candidate.getInt("sdpMLineIndex"));
+						sender.addCandidate(cand, msg.getString("luid"));
+					}
+				} else {
+					log.warn("onIceCandidate could not find sender, uid {}", uid);
+				}
+>>>>>>> 0dd209f6e (Addtional logging for certain scenarios that could lead to performance or application issues.):openmeetings-core/src/main/java/org/apache/openmeetings/core/remote/StreamProcessor.java
 				break;
 			case "addListener":
 				streamProcessorActions.addListener(c, msg);
