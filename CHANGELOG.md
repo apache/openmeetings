@@ -6,6 +6,42 @@ See https://issues.apache.org/jira/browse/OPENMEETINGS-* (where * is the number 
 See https://www.cve.org/CVERecord?id=CVE-* (where * is the number of CVE below)
 
 
+Release Notes - Openmeetings - Version 9.2.0
+================================================================================================================
+
+* Bug
+    * [OPENMEETINGS-2825] - Event descriptions should be sanitized
+    * [OPENMEETINGS-2826] - Room private files should be accessible to authorized users only
+    * [OPENMEETINGS-2827] - Invitation hash can be generated for non-contact user
+    * [OPENMEETINGS-2828] - Chat messages are not properly filtered during download/delete
+    * [OPENMEETINGS-2829] - OmUser pictureUri is used without proper validation
+    * [OPENMEETINGS-2830] - crypt.class.name must be validated while setting
+    * [OPENMEETINGS-2831] - Insufficient checks while performing room actions
+    * [OPENMEETINGS-2832] - SIP extension number need to be sanitized
+    * [OPENMEETINGS-2834] - Recommended state field is missing from OAuth login
+    * [OPENMEETINGS-2835] - Insufficient checks on calendar event update
+    * [OPENMEETINGS-2836] - Insufficient checks on calendar event view
+    * [OPENMEETINGS-2837] - WebSession for password protected invitation is created without password check
+    * [OPENMEETINGS-2838] - The recording icon is no show it on whiteboard
+    * [OPENMEETINGS-2841] - More checks are are required for room WS messages
+    * [OPENMEETINGS-2842] - RSS feeds with ASF links not working
+    * [OPENMEETINGS-2843] - Group admin can managed other groups
+    * [OPENMEETINGS-2845] - User password is not mark as required
+    * [OPENMEETINGS-2846] - AskPermission confirmation prevents start recording
+    * [OPENMEETINGS-2847] - Insufficient checks on user creation
+    * [OPENMEETINGS-2848] - StreamProcessorActions.addListener missing required check
+
+* Improvement
+    * [OPENMEETINGS-2833] - Remember login should be dropped
+    * [OPENMEETINGS-2839] - Arbitrary delay should be added to AppointmentManager.testConnection
+    * [OPENMEETINGS-2840] - Room file upload form should be improved
+
+* Task
+    * [OPENMEETINGS-2824] - (9.2.0) Libraries should be updated
+    * [OPENMEETINGS-2844] - Migrate to RAT 0.18 configuration
+    * [OPENMEETINGS-2849] - (9.2.0) All translations from PoEditor should be synced
+
+
 Release Notes - Openmeetings - Version 9.1.0
 ================================================================================================================
 

@@ -59,11 +59,31 @@ See the [CHANGELOG.md](/CHANGELOG.md) file for a detailed log.
 
 
 <details>
+	<summary>Release 9.2.0 - Security.</summary>
+
+9.2.0
+-----
+[Release 9.2.0](https://www.apache.org/dyn/closer.lua/openmeetings/9.2.0), provides following improvements:
+
+IMPORTANT: Java 21 and KMS 7.3.0+ are required
+
+Security:
+* More security checks in SOAP/REST web services
+* More security checks for room files and multimedia streams
+* More security checks for OAuth login
+* 'Remember me' functionality is dropped
+* All libraries are updated to most recent versions
+
+***18 security vulnerabilities were addressed***
+
+Some other fixes and improvements, 26 issues were addressed
+</details>
+<details>
 	<summary>Release 9.1.0 - Security.</summary>
 
 9.1.0
 -----
-[Release 9.1.0](https://www.apache.org/dyn/closer.lua/openmeetings/9.1.0), provides following improvements:
+[Release 9.1.0](https://www.apache.org/dist/openmeetings/9.1.0), provides following improvements:
 
 IMPORTANT: Java 21 and KMS 7.3.0+ are required
 
@@ -100,7 +120,7 @@ UI:
 Some other fixes and improvements, 15 issues were addressed
 </details>
 <details>
-	<summary>Release 8.1.0 - Security updates.</summary>
+	<summary>Older Releases Details:</summary>
 
 8.1.0
 -----
@@ -113,9 +133,7 @@ WB:
 * Whiteboard video player controls are fixed
 
 Some other fixes and improvements, 9 issues were addressed
-</details>
-<details>
-	<summary>Older Releases Details:</summary>
+
 
 8.0.0
 -----

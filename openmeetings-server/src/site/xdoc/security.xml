@@ -63,6 +63,264 @@
 				Please NOTE: only security issues should be reported to this list.
 			</p>
 		</section>
+		<section name="CVE-2026-79096: Apache OpenMeetings, Apache OpenMeetings Docker: Missing Event description sanitizing during CalDAV import">
+			<p>Severity: low</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 3.3.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Improper neutralization of alternate XSS syntax vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				The attacker can create an appointment with XSS in description and it will be imported to OM as-is via CalDAV import.
+				XSS may bypass the same-origin policy and can steal sensitive browser data like cookies or session tokens,
+				redirect users, or let attackers rewrite page content. Severity is low due this functionality seems to be
+				(almost) unused (no feedback/issues since it was introduced).<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-79096">CVE-2026-79096</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>Arpit Jain (GitHub handle: arpitjain099)</code></p>
+		</section>
+		<section name="CVE-2026-80232: Apache OpenMeetings, Apache OpenMeetings Docker: Room private files are accessible to any authenticated user">
+			<p>Severity: critical</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 3.3.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Authorization bypass through User-Controlled key vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				A regular authenticated user can list private-room root file metadata for a room they are not authorized to enter by
+				requesting the room file listing endpoint with parentId=-2. File contents can be retrieved by calling room file
+				web service with manually changed uid field.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-80232">CVE-2026-80232</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>Dilrevx NSSL, SJTU</code>, <code>n0mi1k</code> and <code>Muted Cybersecurity</code></p>
+		</section>
+		<section name="CVE-2026-80257: Apache OpenMeetings, Apache OpenMeetings Docker: User impersonation via &quot;Generate URL&quot; functionality">
+			<p>Severity: critical</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 2.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Authentication bypass by capture-replay vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Attacker can use "Generate URL" UI dialog to capture valid request and resend it with modified parameters to
+				get invitation URL and be authorized as any other OM user.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-80257">CVE-2026-80257</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>Dilrevx NSSL, SJTU</code></p>
+		</section>
+		<section name="CVE-2026-80334: Apache OpenMeetings, Apache OpenMeetings Docker: Authenticated user can export/delete any other user's entire private-chat history">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Incomplete filtering of special elements vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Any authenticated user can export and delete any other user's entire private-chat history.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-80334">CVE-2026-80334</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>meifukun</code> and <code>n0mi1k</code></p>
+		</section>
+		<section name="CVE-2026-81037: Apache OpenMeetings, Apache OpenMeetings Docker: User with extended rights in one room can perform admin actions in other rooms">
+			<p>Severity: important</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Incorrect Authorization vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Any user is moderator in their private room. As moderator they can grant/deny rights (and kick/mute)
+				participants in any other room.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-81037">CVE-2026-81037</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>meifukun</code> and <code>n0mi1k</code></p>
+		</section>
+		<section name="CVE-2026-86459: Apache OpenMeetings, Apache OpenMeetings Docker: SIP Dialer AMI Command Injection">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Improper neutralization of CRLF sequences ('CRLF injection') vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				If server has active Asterisk integration. An attacker can inject custom command via extension number
+				with CRLF delimited payload.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-86459">CVE-2026-86459</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>MopMonk AI</code></p>
+		</section>
+		<section name="CVE-2026-86549: Apache OpenMeetings, Apache OpenMeetings Docker: OAuth2 Login Flow Does Not Validate the state Parameter">
+			<p>Severity: important</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Cross-Site request forgery (CSRF) vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				When OAuth2 login is enabled, <code>state</code> value for the authorization request is not used.
+				An attacker can force a victim browser to complete login into an attacker-controlled OAuth-linked account.
+				This is login CSRF and can support phishing, data confusion, or actions performed under the wrong
+				account context.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-86549">CVE-2026-86549</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>meifukun</code></p>
+		</section>
+		<section name="CVE-2026-87728: Apache OpenMeetings, Apache OpenMeetings Docker: Appointment ownership can be taken by any authenticated user">
+			<p>Severity: important</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Authorization bypass through User-Controlled key vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Any OM user can take ownership of any calendar appointment via crafted webservice call.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-87728">CVE-2026-87728</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>n0mi1k</code>, <code>Dilrevx NSSL, SJTU</code> and <code>Ivan Iushkevich</code></p>
+		</section>
+		<section name="CVE-2026-88468: Apache OpenMeetings, Apache OpenMeetings Docker: Any authenticated user can read private appointment details">
+			<p>Severity: important</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Authorization bypass through User-Controlled key vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Any authenticated user can read private appointment details for arbitrary appointments by id,
+				bypassing the calendar visibility model.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-88468">CVE-2026-88468</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>meifukun</code></p>
+		</section>
+		<section name="CVE-2026-89194: Apache OpenMeetings, Apache OpenMeetings Docker: WebSession for password protected invitation is created without password check">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Improper Authentication vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				An attacker can get authenticated WebSession by following password-protected invitation link without
+				entering password. As a result room files and/or recordings can be accessed by "guessing" their ID.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-89194">CVE-2026-89194</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>n0mi1k</code></p>
+		</section>
+		<section name="CVE-2026-92089: Apache OpenMeetings, Apache OpenMeetings Docker: Room file upload places files into arbitrary storage">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 5.0.1 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: External control of Assumed-Immutable web parameter vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Authenticated attacker with PRESENTER right in any room can upload file to the private room files of any
+				user, room private files of any room, or group specific files of any group.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-92089">CVE-2026-92089</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>n0mi1k</code></p>
+		</section>
+		<section name="CVE-2026-92840: Apache OpenMeetings, Apache OpenMeetings Docker: Whiteboard File References Allow Cross-User File Reads">
+			<p>Severity: important</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Authorization bypass through User-Controlled key vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				A room participant with WHITEBOARD or PRESENTER rights can plant a whiteboard object that references
+				another user's file id. The download endpoint fetches the file by unscoped id and only checks that the
+				attacker's own whiteboard contains a matching reference, allowing the attacker to download private files.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-92840">CVE-2026-92840</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>meifukun</code>, <code>n0mi1k</code> and <code>Zept</code></p>
+		</section>
+		<section name="CVE-2026-107933: Apache OpenMeetings, Apache OpenMeetings Docker: Group admin can manage other groups">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Incorrect Authorization vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				User with GROUP_ADMIN rights can edit any user in managed group including: remove ADMIN rights, remove user
+				from any group (included unmanaged), change personal data.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-107933">CVE-2026-107933</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>Dilrevx NSSL, SJTU</code></p>
+		</section>
+		<section name="CVE-2026-112162: Apache OpenMeetings, Apache OpenMeetings Docker: LDAP authentication bypass via empty password">
+			<p>Severity: important</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Authentication bypass using an alternate path or channel vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Precondition: this works only against a directory that accepts an unauthenticated bind (RFC 4513 5.1.2 -
+				simple bind, non-empty DN, zero-length password). An unauthenticated remote attacker can log in as any
+				existing LDAP-backed user by submitting that user's login with an EMPTY password.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-112162">CVE-2026-112162</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>Dilrevx NSSL, SJTU</code></p>
+		</section>
+		<section name="CVE-2026-115625: Apache OpenMeetings, Apache OpenMeetings Docker: Profile Image pictureUri Path Traversal Allows Arbitrary File Read">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Relative path traversal vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Prerequisite: Attacker got SOAP level access and set pictureUri of any user to be relative path to desired
+				resource. A logged-in user can read arbitrary files readable by the JVM once a traversal <code>pictureUri</code>
+				is present, including configuration files, database files, keystores, and other secrets.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-115625">CVE-2026-115625</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>meifukun</code></p>
+		</section>
+		<section name="CVE-2026-115626: Apache OpenMeetings, Apache OpenMeetings Docker: Stored XSS via unvalidated profilePictureUri">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Improper neutralization of input during web page generation ('cross-site scripting') vulnerability in Apache OpenMeetings.<br/>
+				<br/>
+				Prerequisite: Attacker got SOAP level access and set pictureUri of any user to have javascript in it.
+				As a result injected javascript will be executed in browser of any logged-in OM user.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-115626">CVE-2026-115626</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>NGUYỄN DUY THẢO (https://github.com/duythao2004)</code></p>
+		</section>
+		<section name="CVE-2026-134747: Apache OpenMeetings, Apache OpenMeetings Docker: Any room can be modified by any authenticated user">
+			<p>Severity: critical</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 4.0.0 before 9.2.0. Apache OpenMeetings Docker: from 5.1.0 before 9.2.0.</p>
+			<p>Description: Authorization bypass through User-Controlled key vulnerability in Apache OpenMeetings, Apache OpenMeetings Docker.<br/>
+				<br/>
+				Any OM user can modify any Room in a system via crafted webservice call.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-134747">CVE-2026-134747</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>Zept</code></p>
+		</section>
+		<section name="CVE-2026-135119: Apache OpenMeetings, Apache OpenMeetings Docker: Unauthorized access to private audio/video streams">
+			<p>Severity: moderate</p>
+			<p>Vendor: The Apache Software Foundation</p>
+			<p>Versions Affected: Apache OpenMeetings: from 6.0.0 before 9.2.0. Apache OpenMeetings Docker: from 6.0.0 before 9.2.0.</p>
+			<p>Description: Improper Restriction of Communication Channel to Intended Endpoints vulnerability in Apache OpenMeetings, Apache OpenMeetings Docker.<br/>
+				<br/>
+				Knowledge of a valid stream UID is sufficient to access the media stream. Because UIDs are unguessable,
+				this affects anyone with prior room access - a current participant, a user who left the room, or one
+				who was kicked.<br/>
+				<a href="https://www.cve.org/CVERecord?id=CVE-2026-135119">CVE-2026-135119</a>
+			</p>
+			<p>The issue was fixed in 9.2.0<br/>
+				All users are recommended to upgrade to Apache OpenMeetings 9.2.0</p>
+			<p>Credit: This issue was identified by <code>Zept</code></p>
+		</section>
 		<section name="CVE-2026-49488: Apache OpenMeetings: Arbitrary File Read">
 			<p>Severity: critical</p>
 			<p>Vendor: The Apache Software Foundation</p>
@@ -75,7 +333,7 @@
 			</p>
 			<p>The issue was fixed in 9.1.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 9.1.0</p>
-			<p>Credit: This issue was identified by follycat and Y0n3er</p>
+			<p>Credit: This issue was identified by <code>follycat</code> and <code>Y0n3er</code></p>
 		</section>
 		<section name="CVE-2026-33005: Apache OpenMeetings: Insufficient checks in FileWebService">
 			<p>Severity: moderate</p>
@@ -90,7 +348,7 @@
 			</p>
 			<p>The issue was fixed in 9.0.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 9.0.0</p>
-			<p>Credit: This issue was identified by 4ra2n (A code security AI agent)</p>
+			<p>Credit: This issue was identified by <code>4ra2n (A code security AI agent)</code></p>
 		</section>
 		<section name="CVE-2026-33266: Apache OpenMeetings: Hardcoded Remember-Me Cookie Encryption Key and Salt">
 			<p>Severity: important</p>
@@ -105,7 +363,7 @@
 			</p>
 			<p>The issue was fixed in 9.0.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 9.0.0</p>
-			<p>Credit: This issue was identified by 4ra2n (A code security AI agent)</p>
+			<p>Credit: This issue was identified by <code>4ra2n (A code security AI agent)</code></p>
 		</section>
 		<section name="CVE-2026-34020: Apache OpenMeetings: Login Credentials Passed via GET Query Parameters">
 			<p>Severity: moderate</p>
@@ -119,7 +377,7 @@
 			</p>
 			<p>The issue was fixed in 9.0.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 9.0.0</p>
-			<p>Credit: This issue was identified by 4ra2n (A code security AI agent)</p>
+			<p>Credit: This issue was identified by <code>4ra2n (A code security AI agent)</code></p>
 		</section>
 		<section name="CVE-2024-54676: Apache OpenMeetings: Deserialisation of untrusted data in cluster mode">
 			<p>Severity: important</p>
@@ -138,7 +396,7 @@
 			</p>
 			<p>The issue was fixed in 8.0.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 8.0.0</p>
-			<p>Credit: This issue was identified by m0d9 from Tencent Yunding Lab</p>
+			<p>Credit: This issue was identified by <code>m0d9 from Tencent Yunding Lab</code></p>
 		</section>
 		<section name="CVE-2023-28936: Apache OpenMeetings: insufficient check of invitation hash">
 			<p>Severity: Critical</p>
@@ -149,7 +407,7 @@
 			</p>
 			<p>The issue was fixed in 7.1.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 7.1.0</p>
-			<p>Credit: This issue was identified by Stefan Schiller</p>
+			<p>Credit: This issue was identified by <code>Stefan Schiller</code></p>
 		</section>
 		<section name="CVE-2023-29032: Apache OpenMeetings: allows bypass authentication">
 			<p>Severity: Important</p>
@@ -160,7 +418,7 @@
 			</p>
 			<p>The issue was fixed in 7.1.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 7.1.0</p>
-			<p>Credit: This issue was identified by Stefan Schiller</p>
+			<p>Credit: This issue was identified by <code>Stefan Schiller</code></p>
 		</section>
 		<section name="CVE-2023-29246: Apache OpenMeetings: allows null-byte Injection">
 			<p>Severity: Important</p>
@@ -171,7 +429,7 @@
 			</p>
 			<p>The issue was fixed in 7.1.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 7.1.0</p>
-			<p>Credit: This issue was identified by Stefan Schiller</p>
+			<p>Credit: This issue was identified by <code>Stefan Schiller</code></p>
 		</section>
 		<section name="CVE-2023-28326: Apache OpenMeetings: allows user impersonation">
 			<p>Severity: Critical</p>
@@ -182,7 +440,7 @@
 			</p>
 			<p>The issue was fixed in 7.0.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 7.0.0</p>
-			<p>Credit: This issue was identified by Dennis Zimmt</p>
+			<p>Credit: This issue was identified by <code>Dennis Zimmt</code></p>
 		</section>
 		<section name="CVE-2021-27576 - Apache OpenMeetings: bandwidth can be overloaded with public web service">
 			<p>Severity: Low</p>
@@ -193,7 +451,7 @@
 			</p>
 			<p>The issue was fixed in 6.0.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 6.0.0</p>
-			<p>Credit: This issue was identified by Trung Le, Chi Tran, Linh Cua</p>
+			<p>Credit: This issue was identified by <code>Trung Le</code>, <code>Chi Tran</code> and <code>Linh Cua</code></p>
 		</section>
 		<section name="CVE-2020-13951 - Apache Openmeetings: DoS via public web service">
 			<p>Severity: High</p>
@@ -204,7 +462,7 @@
 			</p>
 			<p>The issue was fixed in 5.0.1<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 5.0.1</p>
-			<p>Credit: This issue was identified by Trung Le, Chi Tran, Ngo Van Thien</p>
+			<p>Credit: This issue was identified by <code>Trung Le</code>, <code>Chi Tran</code> and <code>Linh Cua</code></p>
 		</section>
 		<section name="CVE-2018-1325 - Wicket jQuery UI: XSS while displaying value in WYSIWYG editor">
 			<p>Severity: High</p>
@@ -215,7 +473,7 @@
 			</p>
 			<p>The issue was fixed in 6.29.1, 7.10.2, 8.0.0-M9.2<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 4.0.3</p>
-			<p>Credit: This issue was identified by Kamil Sevi</p>
+			<p>Credit: This issue was identified by <code>Kamil Sevi</code></p>
 		</section>
 		<section name="CVE-2017-15719 - Wicket jQuery UI: XSS in WYSIWYG editor">
 			<p>Severity: High</p>
@@ -226,7 +484,7 @@
 			</p>
 			<p>The issue was fixed in 6.28.1, 7.9.2, 8.0.0-M8.1<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 4.0.2</p>
-			<p>Credit: This issue was identified by Sahil Dhar of Security Innovation Inc</p>
+			<p>Credit: This issue was identified by <code>Sahil Dhar of Security Innovation Inc</code></p>
 		</section>
 		<section name="CVE-2018-1286 - Apache OpenMeetings - Insufficient Access Controls">
 			<p>Severity: Medium</p>
@@ -238,7 +496,7 @@
 			</p>
 			<p>The issue was fixed in 4.0.2<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 4.0.2</p>
-			<p>Credit: This issue was identified by Sahil Dhar of Security Innovation Inc</p>
+			<p>Credit: This issue was identified by <code>Sahil Dhar of Security Innovation Inc</code></p>
 		</section>
 		<section name="CVE-2017-7663 - Apache OpenMeetings - XSS in chat">
 			<p>Severity: High</p>
@@ -249,7 +507,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7664 - Apache OpenMeetings - Missing XML Validation">
 			<p>Severity: High</p>
@@ -260,7 +518,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7666 - Apache OpenMeetings Missing Secure Headers">
 			<p>Severity: High</p>
@@ -272,7 +530,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7673 - Apache OpenMeetings  Insufficient check in dialogs with passwords">
 			<p>Severity: High</p>
@@ -285,7 +543,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7680 - Apache OpenMeetings - Insecure crossdomain.xml policy">
 			<p>Severity: Low</p>
@@ -298,7 +556,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7681 - Apache OpenMeetings - SQL injection in web services">
 			<p>Severity: High</p>
@@ -312,7 +570,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7682 - Apache OpenMeetings - Business Logic Bypass">
 			<p>Severity: Medium</p>
@@ -324,7 +582,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7683 - Apache OpenMeetings - Information Disclosure">
 			<p>Severity: Lowest</p>
@@ -336,7 +594,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7684 - Apache OpenMeetings - Insecure File Upload">
 			<p>Severity: Low</p>
@@ -349,7 +607,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7685 - Apache OpenMeetings - Insecure HTTP Methods">
 			<p>Severity: Lowest</p>
@@ -361,7 +619,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-7688 - Apache OpenMeetings - Insecure Password Update">
 			<p>Severity: Low</p>
@@ -372,7 +630,7 @@
 			</p>
 			<p>The issue was fixed in 3.3.0<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.3.0</p>
-			<p>Credit: This issue was identified by Security Innovation</p>
+			<p>Credit: This issue was identified by <code>Security Innovation</code></p>
 		</section>
 		<section name="CVE-2017-5878 - RED5/AMF Unmarshalling RCE">
 			<p>Severity: Critical</p>
@@ -385,7 +643,7 @@
 			</p>
 			<p>The issue was fixed in 3.1.4<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.1.4</p>
-			<p>Credit: This issue was identified by Moritz Bechler</p>
+			<p>Credit: This issue was identified by <code>Moritz Bechler</code></p>
 		</section>
 		<section name="CVE-2016-8736 - Apache Openmeetings RMI Registry Java Deserialization RCE">
 			<p>Severity: Moderate</p>
@@ -396,7 +654,7 @@
 			</p>
 			<p>The issue was fixed in 3.1.2<br/>
 				All users are recommended to upgrade to Apache OpenMeetings 3.1.3</p>
-			<p>Credit: This issue was identified by Jacob Baines, Tenable Network Security</p>
+			<p>Credit: This issue was identified by <code>Jacob Baines, Tenable Network Security</code></p>
 		</section>
 		<section name="CVE-2016-3089 - Apache OpenMeetings XSS in SWF panel">
 			<p>Severity: Moderate</p>
@@ -407,7 +665,7 @@
 				<a href="https://www.cve.org/CVERecord?id=CVE-2016-3089">CVE-2016-3089</a>
 			</p>
 			<p>All users are recommended to upgrade to Apache OpenMeetings 3.1.2</p>
-			<p>Credit: This issue was identified by Matthew Daley</p>
+			<p>Credit: This issue was identified by <code>Matthew Daley</code></p>
 		</section>
 		<section name="CVE-2016-0783 - Predictable password reset token">
 			<p>Severity: Critical</p>
@@ -420,7 +678,7 @@
 				<a href="https://www.cve.org/CVERecord?id=CVE-2016-0783">CVE-2016-0783</a>
 			</p>
 			<p>All users are recommended to upgrade to Apache OpenMeetings 3.1.1</p>
-			<p>Credit: This issue was identified by Andreas Lindh</p>
+			<p>Credit: This issue was identified by <code>Andreas Lindh</code></p>
 		</section>
 		<section name="CVE-2016-0784 - ZIP file path traversal">
 			<p>Severity: Moderate</p>
@@ -436,7 +694,7 @@
 				<a href="https://www.cve.org/CVERecord?id=CVE-2016-0784">CVE-2016-0784</a>
 			</p>
 			<p>All users are recommended to upgrade to Apache OpenMeetings 3.1.1</p>
-			<p>Credit: This issue was identified by Andreas Lindh</p>
+			<p>Credit: This issue was identified by <code>Andreas Lindh</code></p>
 		</section>
 		<section name="CVE-2016-2163 - Stored Cross Site Scripting in Event description">
 			<p>Severity: Moderate</p>
@@ -450,7 +708,7 @@
 				<a href="https://www.cve.org/CVERecord?id=CVE-2016-2163">CVE-2016-2163</a>
 			</p>
 			<p>All users are recommended to upgrade to Apache OpenMeetings 3.1.1</p>
-			<p>Credit: This issue was identified by Andreas Lindh</p>
+			<p>Credit: This issue was identified by <code>Andreas Lindh</code></p>
 		</section>
 		<section name="CVE-2016-2164 - Arbitrary file read via SOAP API">
 			<p>Severity: Critical</p>
@@ -462,7 +720,7 @@
 				<a href="https://www.cve.org/CVERecord?id=CVE-2016-2164">CVE-2016-2164</a>
 			</p>
 			<p>All users are recommended to upgrade to Apache OpenMeetings 3.1.1</p>
-			<p>Credit: This issue was identified by Andreas Lindh</p>
+			<p>Credit: This issue was identified by <code>Andreas Lindh</code></p>
 		</section>
 	</body>
 </document>

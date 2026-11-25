@@ -1,6 +1,53 @@
 <!--
 Licensed under the Apache License, Version 2.0 (the "License") http://www.apache.org/licenses/LICENSE-2.0
 -->
+
+# Release 9.1.0
+
+{{% card class="om-callout border-info" %}}
+
+<!--
+<card-body>
+	<h4 class="card-title">Version 9.1.0 released!</h4>
+	<p class="card-text">
+		Release 9.1.0, provides following improvements:<br/>
+		<div class="om-callout border-danger">
+			Security vulnerabilities:<br/>
+			<b>CVE-2026-49488: Apache OpenMeetings: Arbitrary File Read</b><br/>
+			were fixed, please check <a href="security.html">Security Page</a><br/>
+		</div>
+		<div class="om-callout border-info">
+			IMPORTANT: Java 21 and KMS 7.3.0+ are required
+		</div>
+		<br/>
+
+		Security:
+		<ul>
+			<li>More security checks in WB download service</li>
+			<li>Default git branches are protected</li>
+			<li>All libraries are updated to most recent versions</li>
+		</ul>
+
+		<br/>
+		<br/>
+		Other fixes and improvements
+		<br/>
+
+		<span>
+			5 issues are fixed please check <br/>
+			<a href="https://www.apache.org/dist/openmeetings/9.1.0/CHANGELOG.md">CHANGELOG</a> and
+			<a href="https://issues.apache.org/jira/secure/ReleaseNote.jspa?projectId=12312720&version=12356827">Detailed list</a>
+		</span>
+	</p>
+	<footer>
+		<span> See <a href="https://archive.apache.org/dist/openmeetings/9.1.0">Archived download</a>.</span>
+		<span class="text-info float-right">(2026-07-08)</span>
+	</footer>
+</card-body>
+-->
+
+{{% /card %}}
+
 # Release 9.0.0
 
 {{% card class="om-callout border-info" %}}

@@ -85,12 +85,29 @@ will receive no updates anymore. The website at Apache is the only place that re
 
 <!--
 <card-body>
-	<h4 class="card-title">Version 9.1.0 released!</h4>
+	<h4 class="card-title">Version 9.2.0 released!</h4>
 	<p class="card-text">
-		Release 9.1.0, provides following improvements:<br/>
+		Release 9.2.0, provides following improvements:<br/>
 		<div class="om-callout border-danger">
 			Security vulnerabilities:<br/>
-			<b>CVE-2026-49488: Apache OpenMeetings: Arbitrary File Read</b><br/>
+			<b>CVE-2026-79096: Missing Event description sanitizing during CalDAV import</b><br/>
+			<b>CVE-2026-80232: Room private files are accessible to any authenticated user</b><br/>
+			<b>CVE-2026-80257: User impersonation via "Generate URL" functionality</b><br/>
+			<b>CVE-2026-80334: Authenticated user can export/delete any other user's entire private-chat history</b><br/>
+			<b>CVE-2026-81037: User with extended rights in one room can perform admin actions in other rooms</b><br/>
+			<b>CVE-2026-86459: SIP Dialer AMI Command Injection</b><br/>
+			<b>CVE-2026-86549: OAuth2 Login Flow Does Not Validate the `state` Parameter</b><br/>
+			<b>CVE-2026-87728: Appointment ownership can be taken by any authenticated user</b><br/>
+			<b>CVE-2026-88468: Any authenticated user can read private appointment details</b><br/>
+			<b>CVE-2026-89194: WebSession for password protected invitation is created without password check</b><br/>
+			<b>CVE-2026-92089: Room file upload places files into arbitrary storage</b><br/>
+			<b>CVE-2026-92840: Whiteboard File References Allow Cross-User File Reads</b><br/>
+			<b>CVE-2026-107933: Group admin can manage other groups</b><br/>
+			<b>CVE-2026-112162: LDAP authentication bypass via empty password</b><br/>
+			<b>CVE-2026-115625: Profile Image `pictureUri` Path Traversal Allows Arbitrary File Read</b><br/>
+			<b>CVE-2026-115626: Stored XSS via unvalidated profilePictureUri</b><br/>
+			<b>CVE-2026-134747: Any room can be modified by any authenticated user</b><br/>
+			<b>CVE-2026-135119: Unauthorized access to private audio/video streams</b><br/>
 			were fixed, please check <a href="security.html">Security Page</a><br/>
 		</div>
 		<div class="om-callout border-info">
@@ -100,8 +117,10 @@ will receive no updates anymore. The website at Apache is the only place that re
 
 		Security:
 		<ul>
-			<li>More security checks in WB download service</li>
-			<li>Default git branches are protected</li>
+			<li>More security checks in SOAP/REST web services</li>
+			<li>More security checks for room files and multimedia streams</li>
+			<li>More security checks for OAuth login</li>
+			<li>'Remember me' functionality is dropped</li>
 			<li>All libraries are updated to most recent versions</li>
 		</ul>
 
@@ -111,14 +130,14 @@ will receive no updates anymore. The website at Apache is the only place that re
 		<br/>
 
 		<span>
-			5 issues are fixed please check <br/>
-			<a href="https://www.apache.org/dist/openmeetings/9.1.0/CHANGELOG.md">CHANGELOG</a> and
-			<a href="https://issues.apache.org/jira/secure/ReleaseNote.jspa?projectId=12312720&version=12356827">Detailed list</a>
+			26 issues are fixed please check <br/>
+			<a href="https://www.apache.org/dist/openmeetings/9.2.0/CHANGELOG.md">CHANGELOG</a> and
+			<a href="https://issues.apache.org/jira/secure/ReleaseNote.jspa?projectId=12312720&version=12357250">Detailed list</a>
 		</span>
 	</p>
 	<footer>
 		<span> See <a href="downloads.html">Downloads page</a>.</span>
-		<span class="text-info float-right">(2026-07-08)</span>
+		<span class="text-info float-right">(2026-11-25)</span>
 	</footer>
 </card-body>
 -->
