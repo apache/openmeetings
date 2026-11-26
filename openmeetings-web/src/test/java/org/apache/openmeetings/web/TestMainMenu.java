@@ -57,7 +57,7 @@ class TestMainMenu extends AbstractWicketTesterTest {
 			} else {
 				path += ":component:dropdown-menu:buttons:" + subMenuIdx + ":button";
 			}
-			tester.executeBehavior((AbstractAjaxBehavior)menu.get(path).getBehaviorById(0));
+			tester.executeBehavior(menu.get(path).getBehaviors(AbstractAjaxBehavior.class).get(0));
 
 			tester.assertComponent(PATH_CHILD, clazz);
 		});

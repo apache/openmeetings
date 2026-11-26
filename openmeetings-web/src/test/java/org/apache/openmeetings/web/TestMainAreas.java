@@ -274,7 +274,7 @@ class TestMainAreas extends AbstractWicketTesterTest {
 	private void testRoom(Long id) throws OmException {
 		checkArea(AreaKeys.ROOM, String.valueOf(id), RoomPanel.class, p -> {
 			RoomPanel rp = (RoomPanel)p.get(PATH_CHILD);
-			tester.executeBehavior((AbstractAjaxBehavior)rp.get("roomContainer").getBehaviorById(0)); //room enter
+			tester.executeBehavior(rp.get("roomContainer").getBehaviors(AbstractAjaxBehavior.class).get(0)); //room enter
 			tester.assertComponent(PATH_CHILD + ":roomContainer:wb-area:whiteboard", AbstractWbPanel.class);
 		}, REGULAR_USERNAME);
 	}

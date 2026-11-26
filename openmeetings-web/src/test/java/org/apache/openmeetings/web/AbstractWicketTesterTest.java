@@ -36,6 +36,7 @@ import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.pages.MainPage;
 import org.apache.openmeetings.util.OmException;
+import org.apache.wicket.Component;
 import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.feedback.ExactLevelFeedbackMessageFilter;
 import org.apache.wicket.feedback.FeedbackMessage;
@@ -106,7 +107,8 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 
 	public static <T extends Serializable> AbstractAjaxBehavior getButtonBehavior(WicketTester tester, String path, int idx) {
 		Args.notNull(path, "path");
-		return (AbstractAjaxBehavior)tester.getComponentFromLastRenderedPage(path + ":dialog:footer:buttons:" + idx + ":button").getBehaviorById(0);
+		Component btn = tester.getComponentFromLastRenderedPage(path + ":dialog:footer:buttons:" + idx + ":button");
+		return btn.getBehaviors(AbstractAjaxBehavior.class).get(0);
 	}
 
 	protected void testArea(String user, Consumer<MainPage> consumer) throws OmException {

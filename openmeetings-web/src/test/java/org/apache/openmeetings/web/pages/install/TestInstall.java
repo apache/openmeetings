@@ -137,7 +137,7 @@ public class TestInstall {
 		//check enabled, add check for other buttons on other steps
 		assertFalse(prev.isEnabled(), "Prev button should be disabled");
 		WizardButton next = getWizardButton("next");
-		AbstractAjaxBehavior finish = (AbstractAjaxBehavior)getWizardButton("finish").getBehaviorById(0);
+		AbstractAjaxBehavior finish = getWizardButton("finish").getBehaviors(AbstractAjaxBehavior.class).get(0);
 		FormTester wizardTester = tester.newFormTester(FORM_PATH);
 		wizardTester.submit(next);
 		wizardTester = tester.newFormTester(FORM_PATH);

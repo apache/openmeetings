@@ -86,9 +86,9 @@
 
 		<!-- dependency versions -->
 		<junit.version>6.1.3</junit.version>
-		<wicket.version>10.12.0</wicket.version>
-		<wicketstuff.version>10.12.0</wicketstuff.version>
-		<wicket-bootstrap.version>7.0.16</wicket-bootstrap.version>
+		<wicket.version>11.1.0-SNAPSHOT</wicket.version>
+		<wicketstuff.version>11.0.0</wicketstuff.version>
+		<wicket-bootstrap.version>8.0.1</wicket-bootstrap.version>
 		<fullcalendar.version>7.1.0</fullcalendar.version>
 		<spring.version>7.1.0</spring.version>
 		<tomcat.version>11.0.29</tomcat.version>
@@ -1564,8 +1564,8 @@
 					</dependencies>
 				</plugin>
 				<plugin>
-					<groupId>org.eclipse.jetty.ee10</groupId>
-					<artifactId>jetty-ee10-webapp</artifactId>
+					<groupId>org.eclipse.jetty.ee11</groupId>
+					<artifactId>jetty-ee11-webapp</artifactId>
 					<version>${jetty.version}</version>
 					<configuration>
 						<systemProperties>

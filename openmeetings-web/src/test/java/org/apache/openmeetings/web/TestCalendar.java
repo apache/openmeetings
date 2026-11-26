@@ -32,10 +32,10 @@ import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.web.user.calendar.CalendarPanel;
 import org.apache.openmeetings.util.OmException;
+import org.apache.wicket.Component;
 import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.Test;
-
 import org.wicketstuff.jquery.ui.calendar7.CalendarView;
 
 import de.agilecoders.wicket.core.markup.html.bootstrap.navbar.Navbar;
@@ -49,7 +49,8 @@ class TestCalendar extends AbstractWicketTesterTest {
 		testArea(REGULAR_USERNAME, p -> {
 			Navbar menu = (Navbar)p.get(PATH_MENU);
 			assertNotNull(menu);
-			tester.executeBehavior((AbstractAjaxBehavior)menu.get("container:collapse:navLeftListEnclosure:navLeftList:0:component:dropdown-menu:buttons:1:button").getBehaviorById(0));
+			Component btn = menu.get("container:collapse:navLeftListEnclosure:navLeftList:0:component:dropdown-menu:buttons:1:button");
+			tester.executeBehavior(btn.getBehaviors(AbstractAjaxBehavior.class).get(0));
 
 			tester.assertComponent(PATH_CHILD, CalendarPanel.class);
 			CalendarPanel cal = (CalendarPanel)p.get(PATH_CHILD);
@@ -61,7 +62,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 			tester.getRequest().setParameter("startDate", LocalDateTime.of(2017, Month.NOVEMBER, 13, 13, 13).atOffset(UTC).format(ISO_OFFSET_DATE_TIME));
 			tester.getRequest().setParameter("endDate", LocalDateTime.of(2017, Month.NOVEMBER, 13, 13, 13).atOffset(UTC).format(ISO_OFFSET_DATE_TIME));
 			tester.getRequest().setParameter("viewName", CalendarView.dayGridMonth.name());
-			tester.executeBehavior((AbstractAjaxBehavior)cal.get("form:calendar").getBehaviorById(0)); //select-event
+			tester.executeBehavior(cal.get("form:calendar").getBehaviors(AbstractAjaxBehavior.class).get(1)); //OnSelectAjaxBehavior
 			FormTester appTester = tester.newFormTester(PATH_APPOINTMENT_DLG_FRM);
 			//check inviteeType:groupContainer:groups is invisible for regular user
 			String title = "title" + randomUUID();
