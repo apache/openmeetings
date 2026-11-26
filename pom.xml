@@ -1658,10 +1658,12 @@
 					<groupId>net.nicoulaj.maven.plugins</groupId>
 					<artifactId>checksum-maven-plugin</artifactId>
 					<configuration>
-						<shasumSummary>true</shasumSummary>
+						<individualFiles>true</individualFiles>
+						<appendFilename>true</appendFilename>
 						<algorithms>
 							<algorithm>SHA-512</algorithm>
 						</algorithms>
+						<csvSummary>false</csvSummary>
 					</configuration>
 				</plugin>
 				<plugin>
