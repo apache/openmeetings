@@ -344,6 +344,8 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 			case CONFIG_OTP_ENABLED:
 				reloadOtpEnabled();
 				break;
+			case CONFIG_CLUSTER_KEY:
+				reloadClusterKey();
 			default:
 				break;
 		}
@@ -497,6 +499,10 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 		setOtpEnabled(getBool(CONFIG_OTP_ENABLED, false));
 	}
 
+	public void reloadClusterKey() {
+		setClusterKey(getString(CONFIG_CLUSTER_KEY, "no-op"));
+	}
+
 	public void reinit() {
 		reloadMaxUpload();
 		reloadCrypt();
@@ -526,6 +532,7 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 		reloadRecordingEnabled();
 		reloadTheme();
 		reloadOtpEnabled();
+		reloadClusterKey();
 
 		updateCsp();
 	}

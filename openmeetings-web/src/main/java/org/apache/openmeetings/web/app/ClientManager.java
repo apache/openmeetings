@@ -18,13 +18,17 @@
  */
 package org.apache.openmeetings.web.app;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.apache.openmeetings.core.util.WebSocketHelper.sendRoom;
 import static org.apache.openmeetings.web.app.WebSession.getUserId;
 import static org.apache.openmeetings.web.pages.auth.SignInPage.TOKEN_PARAM;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.getClusterKey;
 
 import java.io.Serializable;
+import java.util.Base64;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -35,6 +39,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
 import org.apache.openmeetings.db.dao.log.ConferenceLogDao;
 import org.apache.openmeetings.db.entity.basic.Client;
 import org.apache.openmeetings.db.entity.log.ConferenceLog;
@@ -44,6 +51,7 @@ import org.apache.openmeetings.db.util.ws.RoomMessage;
 import org.apache.openmeetings.db.util.ws.TextRoomMessage;
 import org.apache.openmeetings.mediaserver.KurentoHandler;
 import org.apache.openmeetings.web.pages.auth.SignInPage;
+import org.apache.wicket.WicketRuntimeException;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.string.StringValue;
 import org.slf4j.Logger;
@@ -374,7 +382,11 @@ public class ClientManager implements IClientManager {
 
 	Optional<InstantToken> getToken(StringValue uuid) {
 		log.debug("Cluster:: Checking token {}, full list: {}", uuid, tokens().entrySet());
-		return uuid.isEmpty() ? Optional.empty() : Optional.ofNullable(tokens().remove(uuid.toString()));
+		if (uuid.isEmpty()) {
+			return Optional.empty();
+		}
+		InstantToken token = tokens().remove(uuid.toString());
+		return token == null || !token.isValid() ? Optional.empty() : Optional.of(token);
 	}
 
 	public class ClientListener implements
@@ -481,14 +493,29 @@ public class ClientManager implements IClientManager {
 
 	public static class InstantToken implements Serializable {
 		private static final long serialVersionUID = 1L;
+		private static final String ALG = "HmacSHA256";
 		private final long userId;
 		private final long roomId;
+		private final String hmac;
 		private final long created;
 
 		InstantToken(long userId, long roomId) {
 			this.userId = userId;
 			this.roomId = roomId;
+			hmac = calcHmac();
 			created = System.currentTimeMillis();
+		}
+
+		private String calcHmac() {
+			try {
+				Mac mac = Mac.getInstance(ALG);
+				SecretKeySpec keySpec = new SecretKeySpec(Base64.getDecoder().decode(getClusterKey()), ALG);
+				mac.init(keySpec);
+				mac.update(("user: " + userId + "; room: " + roomId).getBytes(UTF_8));
+				return HexFormat.of().formatHex(mac.doFinal());
+			} catch (Exception e) {
+				throw new WicketRuntimeException("Unable to calculate hmac", e);
+			}
 		}
 
 		public long getUserId() {
@@ -497,6 +524,10 @@ public class ClientManager implements IClientManager {
 
 		public long getRoomId() {
 			return roomId;
+		}
+
+		public boolean isValid() {
+			return calcHmac().equals(hmac);
 		}
 	}
 }

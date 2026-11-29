@@ -28,9 +28,11 @@
 				between all servers to allow access to the files/recording.
 
 			</p>
-			<div class="om-callout border-danger">NOTE: Below is the example configutaion. <br/>
-				All non-public ports <b>SHOULD</b> be closed. Hazelcast/OpenJPA interconnection should be setup using
-				non-public IP addresses (i.e. such network should be available for OM nodes but should be <b>CLOSED</b> for public)
+			<div class="om-callout border-danger">NOTE: Below is the example configuration. <br/>
+				All non-public ports <b>MUST</b> be closed. Hazelcast/OpenJPA interconnection should be setup using
+				non-public IP addresses (i.e. such network should be available for OM nodes but should be <b>CLOSED</b> for public)<br/>
+				<br/>
+				Carefully read Hazelcast/Tomcat/OpenJPA documentation, and ensure your servers are secured
 			</div>
 		</section>
 		<section name="Configuration">
@@ -131,17 +133,25 @@
 					<li>
 						<p>In the file <code>/opt/om/webapps/openmeetings/WEB-INF/classes/hazelcast.xml</code>:</p>
 						<ul>
+							<li>Set <code>cluster-name</code> at each server to common value <b>Change the default!</b></li>
 							<li>Set <code>instance-name</code> for each server to unique value</li>
 							<li>Set <code>server.url</code> for each server to full <strong>public</strong> URL of this server (please NOTE using of numeric IP address might broke HTTPS))</li>
 							<li>
 								Comment out/delete following blocks:
 								<source><![CDATA[
 <network>
+	<interfaces enabled="true">
+		<interface>127.0.0.1</interface>
+	</interfaces>
 	<join>
 		<auto-detection enabled="false"/>
 		<multicast enabled="false"/>
 		<tcp-ip enabled="false"/>
 		<aws enabled="false"/>
+		<gcp enabled="false"/>
+		<azure enabled="false"/>
+		<kubernetes enabled="false"/>
+		<eureka enabled="false"/>
 	</join>
 </network>
 								]]></source>

@@ -21,6 +21,7 @@ package org.apache.openmeetings.web.app;
 import static org.apache.openmeetings.web.pages.HashPage.INVITATION_HASH;
 import static org.apache.openmeetings.web.user.rooms.RoomEnterBehavior.getRoomUrlFragment;
 import static org.apache.openmeetings.web.util.OmUrlFragment.PROFILE_MESSAGES;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_CLUSTER_KEY;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_EXT_PROCESS_TTL;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getApplicationName;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getBaseUrl;
@@ -35,12 +36,15 @@ import static org.wicketstuff.dashboard.DashboardContextInitializer.DASHBOARD_CO
 
 import java.io.File;
 import java.net.UnknownHostException;
+import java.security.SecureRandom;
 import java.text.MessageFormat;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -56,6 +60,7 @@ import org.apache.openmeetings.db.dao.label.LabelDao;
 import org.apache.openmeetings.db.dao.record.RecordingDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.basic.Client;
+import org.apache.openmeetings.db.entity.basic.Configuration;
 import org.apache.openmeetings.db.entity.basic.Client.Activity;
 import org.apache.openmeetings.db.entity.record.Recording;
 import org.apache.openmeetings.db.entity.room.Invitation;
@@ -146,6 +151,7 @@ import com.hazelcast.config.Config;
 import com.hazelcast.config.XmlConfigBuilder;
 import com.hazelcast.core.Hazelcast;
 import com.hazelcast.core.HazelcastInstance;
+import com.hazelcast.map.IMap;
 import com.hazelcast.topic.ITopic;
 
 import de.agilecoders.wicket.core.Bootstrap;
@@ -203,65 +209,7 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 		getExceptionSettings().setUnexpectedExceptionDisplay(ExceptionSettings.SHOW_INTERNAL_ERROR_PAGE);
 		getComponentInstantiationListeners().add(new SpringComponentInjector(this, ctx, true));
 
-		Config cfg = new XmlConfigBuilder().build();
-		cfg.setClassLoader(getClass().getClassLoader());
-		hazelcast = Hazelcast.getOrCreateHazelcastInstance(cfg);
-		serverId = hazelcast.getName();
-		hazelcast.getCluster().getMembers().forEach(m -> cm.serverAdded(m.getAttribute(NAME_ATTR_KEY), m.getAttribute(SERVER_URL_ATTR_KEY)));
-		hazelWsTopic = hazelcast.getTopic("default");
-		hazelWsTopic.addMessageListener(msg -> {
-			String mServerId = msg.getPublishingMember().getAttribute(NAME_ATTR_KEY);
-			if (mServerId.equals(serverId)) {
-				return;
-			}
-			IClusterWsMessage wsMsg = msg.getMessageObject();
-			if (WbWebSocketHelper.send(wsMsg)) {
-				return;
-			}
-			if (ChatWebSocketHelper.send(msg.getMessageObject())) {
-				return;
-			}
-			WebSocketHelper.send(msg.getMessageObject());
-		});
-		hazelcast.getCluster().addMembershipListener(new MembershipListener() {
-			@Override
-			public void memberRemoved(MembershipEvent evt) {
-				//server down, need to remove all online clients, process persistent addresses
-				String downId = evt.getMember().getAttribute(NAME_ATTR_KEY);
-				cm.serverRemoved(downId);
-				updateJpaAddresses();
-			}
-
-			@Override
-			public void memberAdded(MembershipEvent evt) {
-				//no-op
-				//server added, need to process persistent addresses
-				updateJpaAddresses();
-				//check for duplicate instance-names
-				Set<String> names = new HashSet<>();
-				for (Member m : evt.getMembers()) {
-					if (evt.getMember().getUuid().equals(m.getUuid())) {
-						continue;
-					}
-					String duplicateId = m.getAttribute(NAME_ATTR_KEY);
-					names.add(duplicateId);
-				}
-				String newServerId = evt.getMember().getAttribute(NAME_ATTR_KEY);
-				log.warn("Name added: {}", newServerId);
-				cm.serverAdded(newServerId, evt.getMember().getAttribute(SERVER_URL_ATTR_KEY));
-				if (names.contains(newServerId)) {
-					log.warn("Duplicate cluster instance with name {} found {}", newServerId, evt.getMember());
-				}
-			}
-		});
-		setPageManagerProvider(new DefaultPageManagerProvider(this) {
-			@Override
-			protected IPageStore newAsynchronousStore(IPageStore pageStore) {
-				return new SerializingPageStore(
-						new HazelcastDataStore(getName(), hazelcast)
-						, getFrameworkSettings().getSerializer());
-			}
-		});
+		initHazelcast();
 		//Add custom resource loader at the beginning, so it will be checked first in the
 		//chain of Resource Loaders, if not found it will search in Wicket's internal
 		//Resource Loader for a the property key
@@ -363,6 +311,107 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 			log.error("[appStart]", err);
 		}
 		warmup();
+	}
+
+	private void initHazelcast() {
+		Config cfg = new XmlConfigBuilder().build();
+		cfg.setClassLoader(getClass().getClassLoader());
+		hazelcast = Hazelcast.getOrCreateHazelcastInstance(cfg);
+		// metadata
+		IMap<String, String> metaMap = hazelcast.getMap("cluster-metadata");
+		final String metaKey = "CLUSTER_UNIQUE_KEY";
+		boolean locked = false;
+		try {
+			locked = metaMap.tryLock(metaKey
+				, 10, TimeUnit.SECONDS
+				, 20, TimeUnit.SECONDS // this one should be redundant
+			); // 10 sec should be enough for everything
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			log.error("[initHazelcast] interrupted while acquiring metadata lock", e);
+		} catch (Exception e) {
+			throw new WicketRuntimeException("[initHazelcast] cannot acquire metadata lock", e);
+		}
+		if (!locked) {
+			// no lock - no start
+			throw new WicketRuntimeException("[initHazelcast] cannot acquire metadata lock");
+		}
+		try {
+			final String stubValue = "stub";
+			String prevVal = metaMap.putIfAbsent(metaKey, stubValue);
+			if (prevVal == null) {
+				byte[] keyBytes = new byte[32];
+				new SecureRandom().nextBytes(keyBytes);
+				String newSecret = Base64.getEncoder().withoutPadding().encodeToString(keyBytes);
+				Configuration omCfg = new Configuration(CONFIG_CLUSTER_KEY, newSecret
+							, Configuration.Type.STRING, "n/a", "9.3.0");
+				cfgDao.update(omCfg, null);
+			}
+		} finally {
+			try {
+				metaMap.unlock(metaKey);
+			} catch (IllegalMonitorStateException e) {
+				log.warn("[initHazelcast] metadata lock lease expired, nothing to unlock", e);
+			}
+		}
+		cfgDao.reloadClusterKey();
+
+		serverId = hazelcast.getName();
+		hazelcast.getCluster().getMembers().forEach(m -> cm.serverAdded(m.getAttribute(NAME_ATTR_KEY), m.getAttribute(SERVER_URL_ATTR_KEY)));
+		hazelWsTopic = hazelcast.getTopic("default");
+		hazelWsTopic.addMessageListener(msg -> {
+			String mServerId = msg.getPublishingMember().getAttribute(NAME_ATTR_KEY);
+			if (mServerId.equals(serverId)) {
+				return;
+			}
+			IClusterWsMessage wsMsg = msg.getMessageObject();
+			if (WbWebSocketHelper.send(wsMsg)) {
+				return;
+			}
+			if (ChatWebSocketHelper.send(msg.getMessageObject())) {
+				return;
+			}
+			WebSocketHelper.send(msg.getMessageObject());
+		});
+		hazelcast.getCluster().addMembershipListener(new MembershipListener() {
+			@Override
+			public void memberRemoved(MembershipEvent evt) {
+				//server down, need to remove all online clients, process persistent addresses
+				String downId = evt.getMember().getAttribute(NAME_ATTR_KEY);
+				cm.serverRemoved(downId);
+				updateJpaAddresses();
+			}
+
+			@Override
+			public void memberAdded(MembershipEvent evt) {
+				//no-op
+				//server added, need to process persistent addresses
+				updateJpaAddresses();
+				//check for duplicate instance-names
+				Set<String> names = new HashSet<>();
+				for (Member m : evt.getMembers()) {
+					if (evt.getMember().getUuid().equals(m.getUuid())) {
+						continue;
+					}
+					String duplicateId = m.getAttribute(NAME_ATTR_KEY);
+					names.add(duplicateId);
+				}
+				String newServerId = evt.getMember().getAttribute(NAME_ATTR_KEY);
+				log.warn("Name added: {}", newServerId);
+				cm.serverAdded(newServerId, evt.getMember().getAttribute(SERVER_URL_ATTR_KEY));
+				if (names.contains(newServerId)) {
+					log.warn("Duplicate cluster instance with name {} found {}", newServerId, evt.getMember());
+				}
+			}
+		});
+		setPageManagerProvider(new DefaultPageManagerProvider(this) {
+			@Override
+			protected IPageStore newAsynchronousStore(IPageStore pageStore) {
+				return new SerializingPageStore(
+						new HazelcastDataStore(getName(), hazelcast)
+						, getFrameworkSettings().getSerializer());
+			}
+		});
 	}
 
 	private void warmup() {

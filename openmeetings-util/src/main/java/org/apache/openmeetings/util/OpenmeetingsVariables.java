@@ -122,6 +122,7 @@ public class OpenmeetingsVariables {
 	public static final String CONFIG_RECORDING_ENABLED = "recording.enabled";
 	public static final String CONFIG_THEME = "ui.theme";
 	public static final String CONFIG_OTP_ENABLED = "otp.enabled";
+	public static final String CONFIG_CLUSTER_KEY = "cluster.key";
 
 	public static final int RECENT_ROOMS_COUNT = 5;
 	public static final int USER_LOGIN_MINIMUM_LENGTH = 4;
@@ -190,6 +191,7 @@ public class OpenmeetingsVariables {
 	private static boolean recordingsEnabled = true;
 	private static String theme = "Sandstone";
 	private static boolean otpEnabled = false;
+	private static String clusterKey = null;
 	public static int defaultSipMaxContacts = 1;
 	public static String defaultSipTransport = "transport-udp";
 
@@ -667,5 +669,13 @@ public class OpenmeetingsVariables {
 
 	public static void setDefaultSipTransport(String transport) {
 		defaultSipTransport = transport;
+	}
+
+	public static String getClusterKey() {
+		return clusterKey;
+	}
+
+	public static void setClusterKey(String key) {
+		clusterKey = key;
 	}
 }
