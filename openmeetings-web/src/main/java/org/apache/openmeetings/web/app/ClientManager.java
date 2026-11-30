@@ -36,6 +36,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
@@ -56,6 +57,7 @@ import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.string.StringValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.hazelcast.core.EntryEvent;
@@ -87,6 +89,8 @@ public class ClientManager implements IClientManager {
 	private KurentoHandler kHandler;
 	@Inject
 	private TimerService timerService;
+	@Value("${instant.token.ttl}")
+	private int instantTokenTtl = 15;
 
 	private IMap<String, Client> map() {
 		return app.hazelcast.getMap(ONLINE_USERS_KEY);
@@ -366,7 +370,7 @@ public class ClientManager implements IClientManager {
 		}
 		UnaryOperator<String> generator = inGenerator == null ? baseUrl -> {
 			String uuid = UUID.randomUUID().toString();
-			tokens().put(uuid, new InstantToken(getUserId(), r.getId()));
+			tokens().put(uuid, new InstantToken(getUserId(), r.getId()), instantTokenTtl, TimeUnit.SECONDS);
 			return Application.urlForPage(SignInPage.class, new PageParameters().add(TOKEN_PARAM, uuid), baseUrl);
 		} : inGenerator;
 		Optional<Map.Entry<String, ServerInfo>> existing = onlineServers.entrySet().stream()
@@ -497,13 +501,11 @@ public class ClientManager implements IClientManager {
 		private final long userId;
 		private final long roomId;
 		private final String hmac;
-		private final long created;
 
 		InstantToken(long userId, long roomId) {
 			this.userId = userId;
 			this.roomId = roomId;
 			hmac = calcHmac();
-			created = System.currentTimeMillis();
 		}
 
 		private String calcHmac() {
