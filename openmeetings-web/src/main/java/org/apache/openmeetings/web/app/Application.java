@@ -343,8 +343,13 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 				byte[] keyBytes = new byte[32];
 				new SecureRandom().nextBytes(keyBytes);
 				String newSecret = Base64.getEncoder().withoutPadding().encodeToString(keyBytes);
-				Configuration omCfg = new Configuration(CONFIG_CLUSTER_KEY, newSecret
+				Configuration omCfg = cfgDao.get(CONFIG_CLUSTER_KEY);
+				if (omCfg == null) {
+					omCfg = new Configuration(CONFIG_CLUSTER_KEY, newSecret
 							, Configuration.Type.STRING, "n/a", "9.3.0");
+				} else {
+					omCfg.setValue(newSecret);
+				}
 				cfgDao.update(omCfg, null);
 			}
 		} finally {
