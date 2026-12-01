@@ -29,7 +29,6 @@ import java.util.Date;
 
 import org.apache.openmeetings.db.dao.calendar.AppointmentDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
-import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.dto.basic.ServiceResult;
 import org.apache.openmeetings.db.dto.calendar.AppointmentDTO;
 import org.apache.openmeetings.db.dto.calendar.MeetingMemberDTO;
@@ -57,15 +56,12 @@ class BaseCalendarServiceTest extends AbstractWebServiceTest {
 
 	protected void actualTest(Room r) throws Exception {
 		User u = getUser(randomUUID().toString());
-		webCreateUser(u);
-		u.addGroup(getBean(GroupDao.class).get(1L));
-		u = getBean(UserDao.class).get(u.getId());
-		ServiceResult sr = login(u.getLogin(), createPass());
+		String sid = loginUser(u);
 		Appointment a = createAppointment(r, u);
 
 		AppointmentDTO app = getClient(getCalendarUrl())
 				.path("/room/" + a.getRoom().getId())
-				.query("sid", sr.getMessage())
+				.query("sid", sid)
 				.get(AppointmentDTO.class);
 		assertNotNull(app, "Valid DTO should be returned");
 	}
@@ -101,8 +97,11 @@ class BaseCalendarServiceTest extends AbstractWebServiceTest {
 	}
 
 	protected String loginNewUser() throws Exception {
-		String uuid = randomUUID().toString();
-		User u = getUser(uuid);
+		User u = getUser(randomUUID().toString());
+		return loginUser(u);
+	}
+
+	protected String loginUser(User u) throws Exception {
 		u.addGroup(getBean(GroupDao.class).get(1L));
 		webCreateUser(u);
 		ServiceResult sr = login(u.getLogin(), createPass());
@@ -131,16 +130,14 @@ class BaseCalendarServiceTest extends AbstractWebServiceTest {
 	protected static AppointmentDTO createEventWithGuests(String sid) throws Exception {
 		JSONObject o = createAppointment("test")
 				.put("meetingMembers", new JSONArray()
-						.put(new JSONObject().put("user", new JSONObject()
-								.put("firstname", "John 1")
-								.put("lastname", "Doe")
-								.put("address", new JSONObject().put("email", "john1@doe.email"))
-								))
-						.put(new JSONObject().put("user", new JSONObject()
-								.put("firstname", "John 2")
-								.put("lastname", "Doe")
-								.put("address", new JSONObject().put("email", "john2@doe.email"))
-								))
+						.put(new JSONObject()
+								.put("firstName", "John 1")
+								.put("lastName", "Doe")
+								.put("email", "john1@doe.email"))
+						.put(new JSONObject()
+								.put("firstName", "John 2")
+								.put("lastName", "Doe")
+								.put("email", "john2@doe.email"))
 						);
 
 		Response resp = getClient(getCalendarUrl())
@@ -155,7 +152,7 @@ class BaseCalendarServiceTest extends AbstractWebServiceTest {
 		assertNotNull(dto.getId(), "DTO id should be valid");
 		assertEquals(2, dto.getMeetingMembers().size(), "DTO should have 2 attendees");
 		for (MeetingMemberDTO mm : dto.getMeetingMembers()) {
-			assertNotNull("Email should be valid", mm.getUser().getAddress().getEmail());
+			assertNotNull(mm.getEmail(), "Email should be valid");
 		}
 
 		return dto;

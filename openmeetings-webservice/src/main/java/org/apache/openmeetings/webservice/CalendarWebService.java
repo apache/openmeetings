@@ -326,16 +326,19 @@ public class CalendarWebService extends BaseWebService {
 						return false;
 					}
 				}
-				for (RoomFileDTO file : room.getFiles()) {
-					if (!fileDao.isAllowedToUser(fileDao.getAny(file.getId()), room.getId(), u.getId())) {
-						return false;
-					}
+				if (room.getFiles().stream()
+						.map(RoomFileDTO::getFileId)
+						.anyMatch(fileId -> !fileDao.isAllowedToUser(fileDao.getAny(fileId), room.getId(), u.getId())))
+				{
+					return false;
 				}
+				// trust no-one!
 				if (appointment.getId() != null) {
 					Appointment a = dao.get(appointment.getId());
-					// trust no-one!
 					appointment.setOwner(new UserDTO(a.getOwner()));
 					return a.getOwner().getId().equals(u.getId());
+				} else {
+					appointment.setOwner(new UserDTO(u));
 				}
 				return true;
 			}, sd -> {

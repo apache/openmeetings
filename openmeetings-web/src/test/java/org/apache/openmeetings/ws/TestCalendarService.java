@@ -20,8 +20,6 @@ package org.apache.openmeetings.ws;
 
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.util.CalendarHelper.getDate;
-import static org.apache.openmeetings.web.AbstractOmServerTest.createPass;
-import static org.apache.openmeetings.web.AbstractOmServerTest.createUser;
 import static org.apache.openmeetings.web.AbstractOmServerTest.getUser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,13 +31,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import org.apache.openmeetings.db.dao.calendar.MeetingMemberDao;
 import org.apache.openmeetings.db.dao.room.InvitationDao;
 import org.apache.openmeetings.db.dao.room.RoomDao;
-import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.dto.basic.ServiceResult;
 import org.apache.openmeetings.db.dto.calendar.AppointmentDTO;
@@ -107,6 +103,28 @@ class TestCalendarService extends BaseCalendarServiceTest {
 	@Test
 	void testCreate() throws Exception {
 		createApp("test");
+	}
+
+	@Test
+	void testCreateWrongOwner() throws Exception {
+		JSONObject o1 = createAppointment("SOAP event")
+			.put("owner", new JSONObject().put("id", 1L));
+
+		User u = getUser(randomUUID().toString());
+		String sid = loginUser(u);
+
+		Response resp1 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid)
+				.form(new Form().param("appointment", o1.toString()));
+
+		assertNotNull(resp1, "Valid AppointmentDTO should be returned");
+		assertEquals(Response.Status.OK.getStatusCode(), resp1.getStatus(), "Call should be successful");
+		AppointmentDTO dto = resp1.readEntity(AppointmentDTO.class);
+		assertNotNull(dto, "Valid DTO should be returned");
+		assertNotNull(dto.getId(), "DTO id should be valid");
+
+		assertEquals(u.getId(), dto.getOwner().getId(), "Appointment Owner");
 	}
 
 	@Test
@@ -185,19 +203,14 @@ class TestCalendarService extends BaseCalendarServiceTest {
 	@Test
 	void testCreateWithOmMm() throws Exception {
 		JSONObject o = createAppointment("test")
-				.put("meetingMembers", new JSONArray(List.of(
-						new JSONObject(Map.of("user", new JSONObject(Map.of("id", 1))))
-				)));
+				.put("meetingMembers", new JSONArray()
+					.put(new JSONObject().put("userId", 1)));
 
-		String uuid = randomUUID().toString();
-		User u = getUser(uuid);
-		u.addGroup(getBean(GroupDao.class).get(1L));
-		u = createUser(getBean(UserDao.class), u);
-		ServiceResult sr = login(u.getLogin(), createPass());
+		String sid = loginNewUser();
 
 		Response resp = getClient(getCalendarUrl())
 				.path("/")
-				.query("sid", sr.getMessage())
+				.query("sid", sid)
 				.form(new Form().param("appointment", o.toString()));
 
 		assertNotNull(resp, "Valid AppointmentDTO should be returned");
@@ -215,8 +228,7 @@ class TestCalendarService extends BaseCalendarServiceTest {
 		//try to change MM list
 		JSONObject o1 = dto.toJson()
 				.put("meetingMembers", new JSONArray()
-						.put(new JSONObject().put("user", new JSONObject()
-								.put("id", 1))));
+						.put(new JSONObject().put("userId", 1)));
 
 		Response resp = getClient(getCalendarUrl())
 				.path("/")

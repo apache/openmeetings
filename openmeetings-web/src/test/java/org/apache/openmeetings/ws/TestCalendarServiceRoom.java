@@ -18,6 +18,12 @@
  */
 package org.apache.openmeetings.ws;
 
+import static java.util.UUID.randomUUID;
+
+import static org.apache.openmeetings.web.AbstractOmServerTest.createPass;
+import static org.apache.openmeetings.web.AbstractOmServerTest.createUser;
+import static org.apache.openmeetings.web.AbstractOmServerTest.getUser;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -31,6 +37,7 @@ import org.apache.openmeetings.db.dao.file.FileItemDao;
 import org.apache.openmeetings.db.dao.room.RoomDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
+import org.apache.openmeetings.db.dto.basic.ServiceResult;
 import org.apache.openmeetings.db.dto.calendar.AppointmentDTO;
 import org.apache.openmeetings.db.dto.room.RoomDTO;
 import org.apache.openmeetings.db.dto.room.RoomFileDTO;
@@ -40,6 +47,8 @@ import org.apache.openmeetings.db.entity.file.FileItem;
 import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.room.RoomFile;
 import org.apache.openmeetings.db.entity.user.Group;
+import org.apache.openmeetings.db.entity.user.User;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -51,6 +60,15 @@ import jakarta.ws.rs.core.Form;
 import jakarta.ws.rs.core.Response;
 
 class TestCalendarServiceRoom extends BaseCalendarServiceTest {
+	private static User goodFilesUser = null;
+
+	@BeforeAll
+	static void setupAll() throws Exception {
+		goodFilesUser = getUser(randomUUID().toString());
+		goodFilesUser.addGroup(getBean(GroupDao.class).get(1L));
+		createUser(getBean(UserDao.class), goodFilesUser);
+	}
+
 	private static List<JSONObject> wrongRoom() throws Exception {
 		JSONObject appt = createAppointment("tempAppt");
 		List<JSONObject> rooms = new ArrayList<>();
@@ -176,6 +194,51 @@ class TestCalendarServiceRoom extends BaseCalendarServiceTest {
 				.form(new Form().param("appointment", jsonAppt1.toString()));
 
 		assertNotEquals(Response.Status.OK.getStatusCode(), resp.getStatus(), "Call should NOT be successful");
+	}
+
+	private static List<JSONArray> goodFiles() {
+		List<JSONArray> files = new ArrayList<>();
+		FileItemDao fileDao = getBean(FileItemDao.class);
+		// self file
+		{
+			FileItem fi = new FileItem();
+			fi.setType(FileItem.Type.IMAGE);
+			fi.setOwnerId(goodFilesUser.getId());
+			fileDao.update(fi);
+			files.add(get(fi));
+		}
+		// same group
+		{
+			FileItem fi = new FileItem();
+			fi.setType(FileItem.Type.VIDEO);
+			fi.setGroupId(Long.valueOf(1L));
+			fileDao.update(fi);
+			files.add(get(fi));
+		}
+		return files;
+	}
+
+	@ParameterizedTest
+	@MethodSource("goodFiles")
+	void testCreateGoodFile(JSONArray files) throws Exception {
+		JSONObject jsonAppt1 = createAppointment("SOAP event");
+		jsonAppt1.getJSONObject("room").put("files", files);
+
+		ServiceResult sr = login(goodFilesUser.getLogin(), createPass());
+
+		Response resp = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sr.getMessage())
+				.form(new Form().param("appointment", jsonAppt1.toString()));
+
+		assertEquals(Response.Status.OK.getStatusCode(), resp.getStatus(), "Call should NOT be successful");
+		AppointmentDTO dto = resp.readEntity(AppointmentDTO.class);
+		assertNotNull(dto, "Valid DTO should be returned");
+		assertNotNull(dto.getId(), "DTO id should be valid");
+		assertEquals(1, dto.getRoom().getFiles().size(), "Amount of files");
+		assertEquals(files.getJSONObject(0).getLong("fileId")
+			, dto.getRoom().getFiles().getFirst().getFileId()
+			, "File Id");
 	}
 
 	@Test

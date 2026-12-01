@@ -21,13 +21,15 @@ package org.apache.openmeetings.db.dto.calendar;
 import static org.apache.openmeetings.db.util.DtoHelper.optLong;
 
 import java.io.Serializable;
+import java.util.Optional;
 
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
-import org.apache.openmeetings.db.dto.user.UserDTO;
 import org.apache.openmeetings.db.entity.calendar.MeetingMember;
+import org.apache.openmeetings.db.entity.user.Address;
+import org.apache.openmeetings.db.entity.user.User;
 
 import com.github.openjson.JSONObject;
 
@@ -36,7 +38,11 @@ import com.github.openjson.JSONObject;
 public class MeetingMemberDTO implements Serializable {
 	private static final long serialVersionUID = 1L;
 	private Long id;
-	private UserDTO user;
+	private Long userId;
+	private String displayName;
+	private String firstName;
+	private String lastName;
+	private String email;
 
 	public MeetingMemberDTO() {
 		//def constructor
@@ -44,7 +50,15 @@ public class MeetingMemberDTO implements Serializable {
 
 	public MeetingMemberDTO(MeetingMember mm) {
 		this.id = mm.getId();
-		this.user = new UserDTO(mm.getUser());
+		this.userId = mm.getUser().getId();
+		this.displayName = mm.getUser().getDisplayName();
+		if (User.Type.CONTACT == mm.getUser().getType()) {
+			this.firstName = mm.getUser().getFirstname();
+			this.lastName = mm.getUser().getLastname();
+			this.email = Optional.ofNullable(mm.getUser().getAddress())
+				.map(Address::getEmail)
+				.orElse(null);
+		}
 	}
 
 	public Long getId() {
@@ -55,25 +69,59 @@ public class MeetingMemberDTO implements Serializable {
 		this.id = id;
 	}
 
-	public UserDTO getUser() {
-		return user;
+	public Long getUserId() {
+		return userId;
 	}
 
-	public void setUser(UserDTO user) {
-		this.user = user;
+	public void setUserId(Long userId) {
+		this.userId = userId;
+	}
+
+	public String getDisplayName() {
+		return displayName;
+	}
+
+	public void setDisplayName(String displayName) {
+		this.displayName = displayName;
+	}
+
+	public String getFirstName() {
+		return firstName;
+	}
+
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+
+	public String getLastName() {
+		return lastName;
+	}
+
+	public void setLastName(String lastName) {
+		this.lastName = lastName;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setEmail(String email) {
+		this.email = email;
 	}
 
 	public static MeetingMemberDTO get(JSONObject o) {
 		MeetingMemberDTO m = new MeetingMemberDTO();
 		m.id = optLong(o, "id");
-		m.user = UserDTO.get(o.optJSONObject("user"));
+		m.userId = optLong(o, "userId");;
+		m.displayName = o.optString("displayName");
+		m.firstName = o.optString("firstName");
+		m.lastName = o.optString("lastName");
+		m.email = o.optString("email");
 		return m;
 	}
 
 	public JSONObject toJson() {
-		return new JSONObject()
-			.put("id", id)
-			.put("user", user.toJson());
+		return new JSONObject(this);
 	}
 
 	@Override

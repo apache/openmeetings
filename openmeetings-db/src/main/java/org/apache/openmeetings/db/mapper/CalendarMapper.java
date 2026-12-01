@@ -27,11 +27,12 @@ import org.apache.openmeetings.db.dao.calendar.AppointmentDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.dto.calendar.AppointmentDTO;
 import org.apache.openmeetings.db.dto.calendar.MeetingMemberDTO;
-import org.apache.openmeetings.db.dto.user.UserDTO;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.calendar.MeetingMember;
 import org.apache.openmeetings.db.entity.user.User;
+import org.apache.wicket.extensions.validation.validator.RfcCompliantEmailAddressValidator;
 import org.apache.wicket.util.string.Strings;
+import org.apache.wicket.validation.Validatable;
 import org.springframework.stereotype.Component;
 
 import jakarta.inject.Inject;
@@ -42,8 +43,6 @@ public class CalendarMapper {
 	private UserDao userDao;
 	@Inject
 	private AppointmentDao appointmentDao;
-	@Inject
-	private UserMapper uMapper;
 	@Inject
 	private RoomMapper rMapper;
 
@@ -93,30 +92,18 @@ public class CalendarMapper {
 	public MeetingMember get(MeetingMemberDTO dto, User owner) {
 		MeetingMember mm = new MeetingMember();
 		mm.setId(dto.getId());
-		if (dto.getUser().getId() != null) {
-			mm.setUser(userDao.get(dto.getUser().getId()));
+		if (dto.getUserId() != null) {
+			mm.setUser(userDao.get(dto.getUserId()));
 		} else {
 			User u = null;
-			UserDTO user = dto.getUser();
-			if (User.Type.EXTERNAL == user.getType()) {
-				// try to get ext. user
-				u = userDao.getExternalUser(user.getExternalId(), user.getExternalType());
-			}
-			if (u == null && user.getAddress() != null) {
-				u = userDao.getContact(user.getAddress().getEmail()
-						, user.getFirstname()
-						, user.getLastname()
-						, user.getLanguageId()
-						, user.getTimeZoneId()
-						, owner);
-			}
-			if (u == null) {
-				user.setType(User.Type.CONTACT);
-				u = uMapper.get(user);
-				u.getRights().clear();
-			}
-			if (Strings.isEmpty(u.getTimeZoneId())) {
-				u.setTimeZoneId(owner.getTimeZoneId());
+			if (!Strings.isEmpty(dto.getEmail())) {
+				Validatable<String> valEmail = new Validatable<>(dto.getEmail());
+				RfcCompliantEmailAddressValidator.getInstance().validate(valEmail);
+				if (valEmail.isValid()) {
+					u = userDao.getContact(dto.getEmail(), dto.getFirstName(), dto.getLastName(), owner.getId());
+				} else {
+					throw new RuntimeException("Invalid email was provided");
+				}
 			}
 			mm.setUser(u);
 		}

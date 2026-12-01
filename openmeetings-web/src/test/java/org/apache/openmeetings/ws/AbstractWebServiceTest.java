@@ -105,13 +105,13 @@ public abstract class AbstractWebServiceTest {
 	}
 
 	@BeforeAll
-	public static void initialize() throws Exception {
+	static void initialize() throws Exception {
 		port = tomcatExt.getPort();
+		ensureSchema(getBean(UserDao.class), getBean(ImportInitvalues.class));
 	}
 
 	@BeforeEach
 	public void setUp(TestInfo testInfo) throws Exception {
-		ensureSchema(getBean(UserDao.class), getBean(ImportInitvalues.class));
 		log.info("Test started: {} ---", getTestCoordinates(testInfo));
 	}
 

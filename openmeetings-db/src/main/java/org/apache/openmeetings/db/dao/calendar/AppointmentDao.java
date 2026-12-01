@@ -42,7 +42,6 @@ import jakarta.persistence.TypedQuery;
 import org.apache.openmeetings.db.dao.IDataProviderDao;
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.room.RoomDao;
-import org.apache.openmeetings.db.dto.calendar.AppointmentDTO;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.calendar.Appointment.Reminder;
 import org.apache.openmeetings.db.entity.calendar.MeetingMember;
@@ -97,30 +96,33 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 		return update(a, userId, true);
 	}
 
-	public Appointment update(Appointment a, Long userId, boolean sendmails) {
-		Room r = a.getRoom();
+	public Appointment update(Appointment app, Long userId, boolean sendmails) {
+		Room r = app.getRoom();
 		if (r.getId() == null) {
-			r.setName(a.getTitle());
+			r.setName(app.getTitle());
 			r.setCapacity(cfgDao.getLong(CONFIG_CALENDAR_ROOM_CAPACITY, 50L));
 		}
-		a.setRoom(roomDao.update(r, userId));
-		final boolean newApp = a.getId() == null;
-		AppointmentDTO a0 = null;
-		Map<Long, MeetingMember> mms = Map.of();
-		if (sendmails && !newApp) {
-			Appointment prev = get(a.getId());
-			if (prev != null) {
-				a0 = new AppointmentDTO(prev);
-				mms = Optional.ofNullable(prev.getMeetingMembers()).orElse(List.of()).stream()
-						.peek(mm -> em.detach(mm)) // some will might be deleted
-						.collect(Collectors.toMap(MeetingMember::getId, Function.identity()));
-			}
+		app.setRoom(roomDao.update(r, userId));
+		final boolean newApp = app.getId() == null;
+		Appointment a0 = get(app.getId());
+		if (a0 != null) {
+			em.detach(a0);
 		}
-		if (newApp) {
-			a.setIcalId(randomUUID().toString());
-			em.persist(a);
+		final Map<Long, MeetingMember> mms;
+		if (sendmails && !newApp && a0 != null) {
+			mms = Optional.ofNullable(a0.getMeetingMembers()).orElse(List.of()).stream()
+				.peek(mm -> em.detach(mm)) // some will might be deleted
+				.collect(Collectors.toMap(MeetingMember::getId, Function.identity()));
 		} else {
-			a = em.merge(a);
+			mms = Map.of();
+		}
+		final Appointment a;
+		if (newApp) {
+			app.setIcalId(randomUUID().toString());
+			em.persist(app);
+			a = app;
+		} else {
+			a = em.merge(app);
 		}
 		if (sendmails) {
 			// update meeting members
@@ -130,20 +132,15 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 					|| !CS.equals(a0.getLocation(), a.getLocation())
 					|| !a0.getStart().equals(a.getStart())
 					|| !a0.getEnd().equals(a.getEnd());
-			List<MeetingMember> mmList = a.getMeetingMembers();
-			if (mmList != null){
-				for (MeetingMember mm : mmList) {
-					if (mm.getId() == null || !mms.containsKey(mm.getId())) {
-						invitationManager.processInvitation(a, mm, MessageType.CREATE);
-					} else {
-						mms.remove(mm.getId());
-						invitationManager.processInvitation(a, mm, MessageType.UPDATE, sendMail);
-					}
+			Optional.ofNullable(a.getMeetingMembers()).orElse(List.of()).forEach(mm -> {
+				if (mm.getId() == null || !mms.containsKey(mm.getId())) {
+					invitationManager.processInvitation(a, mm, MessageType.CREATE);
+				} else {
+					mms.remove(mm.getId());
+					invitationManager.processInvitation(a, mm, MessageType.UPDATE, sendMail);
 				}
-			}
-			for (Map.Entry<Long, MeetingMember> e : mms.entrySet()) {
-				invitationManager.processInvitation(a, e.getValue(), MessageType.CANCEL);
-			}
+			});
+			mms.entrySet().forEach(e -> invitationManager.processInvitation(a, e.getValue(), MessageType.CANCEL));
 			//notify owner
 			MeetingMember owner = new MeetingMember();
 			owner.setUser(a.getOwner());
