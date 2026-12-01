@@ -112,6 +112,7 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 			if (prev != null) {
 				a0 = new AppointmentDTO(prev);
 				mms = Optional.ofNullable(prev.getMeetingMembers()).orElse(List.of()).stream()
+						.peek(mm -> em.detach(mm)) // some will might be deleted
 						.collect(Collectors.toMap(MeetingMember::getId, Function.identity()));
 			}
 		}
