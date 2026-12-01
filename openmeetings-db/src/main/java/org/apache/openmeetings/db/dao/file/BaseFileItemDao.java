@@ -30,8 +30,11 @@ import jakarta.persistence.PersistenceContext;
 import org.apache.openmeetings.db.dao.IDataProviderDao;
 import org.apache.openmeetings.db.dao.room.RoomDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
+import org.apache.openmeetings.db.dao.user.GroupUserDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.file.BaseFileItem;
+import org.apache.openmeetings.db.entity.file.FileItem;
+import org.apache.openmeetings.db.entity.record.Recording;
 import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.user.Group;
 import org.apache.openmeetings.db.entity.user.User;
@@ -56,6 +59,8 @@ public class BaseFileItemDao implements IDataProviderDao<BaseFileItem> {
 	private GroupDao groupDao;
 	@Inject
 	private UserDao userDao;
+	@Inject
+	private GroupUserDao groupUserDao;
 
 	public <T extends BaseFileItem> T get(String hash, Class<T> clazz) {
 		return getAny("getFileByHash", hash, clazz);
@@ -172,5 +177,29 @@ public class BaseFileItemDao implements IDataProviderDao<BaseFileItem> {
 			item = get(item.getParentId());
 		}
 		return item;
+	}
+
+	public boolean isAllowedToUser(BaseFileItem entity, Long roomId, Long userId) {
+		if (entity == null) {
+			// non-existing file requested
+			return false;
+		}
+		if (userId.equals(entity.getOwnerId())) {
+			// allowed for owner
+			return true;
+		}
+		if (entity instanceof Recording && entity.getOwnerId() == null && entity.getGroupId() == null) {
+			// public
+			return true;
+		}
+		if (entity instanceof FileItem && roomId != null && roomId.equals(entity.getRoomId())) {
+			// room public
+			return true;
+		}
+		if (entity.getGroupId() != null && groupUserDao.isUserInGroup(entity.getGroupId(), userId)) {
+			// Allowed for group
+			return true;
+		}
+		return false;
 	}
 }

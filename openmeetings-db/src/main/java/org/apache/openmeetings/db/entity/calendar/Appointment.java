@@ -415,8 +415,8 @@ public class Appointment extends HistoricalEntity {
 		return meetingMembers;
 	}
 
-	public void setMeetingMembers(List<MeetingMember> meetingMembers) {
-		this.meetingMembers = meetingMembers;
+	public void setMeetingMembers(List<MeetingMember> members) {
+		this.meetingMembers = members;
 	}
 
 	public Room getRoom() {

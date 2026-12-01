@@ -24,11 +24,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.apache.openmeetings.web.AbstractOmServerTest;
+import org.apache.openmeetings.db.dao.file.FileItemDao;
 import org.apache.openmeetings.db.dao.room.RoomDao;
+import org.apache.openmeetings.db.entity.file.FileItem;
 import org.apache.openmeetings.db.entity.room.Room;
+import org.apache.openmeetings.db.entity.room.RoomFile;
 import org.apache.openmeetings.db.entity.room.Room.RoomElement;
 import org.apache.openmeetings.db.entity.user.User;
 import org.junit.jupiter.api.Test;
@@ -42,6 +46,8 @@ class TestRoomDao extends AbstractOmServerTest {
 	private static final Logger log = LoggerFactory.getLogger(TestRoomDao.class);
 	@Inject
 	protected RoomDao roomDao;
+	@Inject
+	protected FileItemDao fileDao;
 
 	@Test
 	void testMicStatusHidden() throws Exception {
@@ -78,5 +84,40 @@ class TestRoomDao extends AbstractOmServerTest {
 			types.add(r.getType());
 		}
 		assertEquals(Room.Type.values().length, types.size(), "All room types should be listed");
+	}
+
+	@Test
+	void testRoomFiles() {
+		Room r = new Room();
+		r.setName("TestRoomDao#testRoomFiles");
+		r.setType(Room.Type.PRESENTATION);
+		List<RoomFile> rFiles = r.getFiles();
+		{
+			FileItem file = new FileItem();
+			file.setName("Null Room id");
+			file.setType(FileItem.Type.FOLDER);
+			fileDao.update(file);
+			rFiles.add(new RoomFile(null, file, 0)); // null roomId
+		}
+		{
+			FileItem file = new FileItem();
+			file.setName("1L Room id");
+			file.setType(FileItem.Type.IMAGE);
+			fileDao.update(file);
+			rFiles.add(new RoomFile(1L, file, 0));
+		}
+		{
+			FileItem file = new FileItem();
+			file.setName("Long.MAX_VALUE Room id");
+			file.setType(FileItem.Type.PRESENTATION);
+			fileDao.update(file);
+			rFiles.add(new RoomFile(Long.MAX_VALUE, file, 0)); // non-existent roomId
+		}
+		assertNotNull(roomDao.update(r, null), "Room created");
+		assertNotNull(r.getId(), "Room id");
+		assertEquals(2, r.getFiles().size(), "Amount of files");
+		for (RoomFile rf : r.getFiles()) {
+			assertEquals(r.getId(), rf.getRoomId(), rf.getFile().getName() + " -> Wrong id");
+		}
 	}
 }

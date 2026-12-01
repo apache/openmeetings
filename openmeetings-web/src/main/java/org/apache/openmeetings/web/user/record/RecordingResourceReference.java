@@ -22,7 +22,6 @@ import static org.apache.openmeetings.web.app.WebSession.getRecordingId;
 import static org.apache.openmeetings.web.app.WebSession.getUserId;
 
 import org.apache.openmeetings.db.dao.record.RecordingDao;
-import org.apache.openmeetings.db.dao.user.GroupUserDao;
 import org.apache.openmeetings.db.entity.basic.Client;
 import org.apache.openmeetings.db.entity.file.BaseFileItem.Type;
 import org.apache.openmeetings.db.entity.record.Recording;
@@ -44,8 +43,6 @@ public abstract class RecordingResourceReference extends FileItemResourceReferen
 	private RecordingDao recDao;
 	@Inject
 	private ClientManager cm;
-	@Inject
-	private GroupUserDao groupUserDao;
 
 	protected RecordingResourceReference(String name) {
 		super(name);
@@ -98,15 +95,7 @@ public abstract class RecordingResourceReference extends FileItemResourceReferen
 		if (isAtWb(c, ruid, wbItemId, r.getId())) {
 			return r; // item IS on WB
 		}
-		if (r.getOwnerId() == null && r.getGroupId() == null) {
-			//public
-			return r;
-		}
-		if (r.getOwnerId() != null && getUserId().equals(r.getOwnerId())) {
-			//own
-			return r;
-		}
-		if (r.getGroupId() != null && groupUserDao.isUserInGroup(r.getGroupId(), getUserId())) {
+		if (recDao.isAllowedToUser(r, null, getUserId())) {
 			return r;
 		}
 		return null;

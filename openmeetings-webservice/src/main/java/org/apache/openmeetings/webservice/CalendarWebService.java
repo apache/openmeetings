@@ -45,6 +45,7 @@ import org.apache.openmeetings.db.dto.basic.ServiceResult;
 import org.apache.openmeetings.db.dto.basic.ServiceResult.Type;
 import org.apache.openmeetings.db.dto.calendar.AppointmentDTO;
 import org.apache.openmeetings.db.dto.room.RoomDTO;
+import org.apache.openmeetings.db.dto.room.RoomFileDTO;
 import org.apache.openmeetings.db.dto.user.UserDTO;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.room.Room;
@@ -321,7 +322,14 @@ public class CalendarWebService extends BaseWebService {
 				RoomDTO room = appointment.getRoom();
 				if (room.getId() != null) {
 					Room r = roomDao.get(room.getId());
-					return manager.isRoomAllowedToUser(r, u);
+					if (!manager.isAllowedToUser(r, u)) {
+						return false;
+					}
+				}
+				for (RoomFileDTO file : room.getFiles()) {
+					if (!fileDao.isAllowedToUser(fileDao.getAny(file.getId()), room.getId(), u.getId())) {
+						return false;
+					}
 				}
 				if (appointment.getId() != null) {
 					Appointment a = dao.get(appointment.getId());
@@ -329,7 +337,7 @@ public class CalendarWebService extends BaseWebService {
 					appointment.setOwner(new UserDTO(a.getOwner()));
 					return a.getOwner().getId().equals(u.getId());
 				}
-				return appointment.getId() == null;
+				return true;
 			}, sd -> {
 				User u = userDao.get(sd.getUserId());
 				Appointment a = calMapper.get(appointment, u);

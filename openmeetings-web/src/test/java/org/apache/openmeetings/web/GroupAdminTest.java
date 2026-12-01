@@ -93,7 +93,7 @@ public class GroupAdminTest extends AbstractWicketTesterTest {
 		assertTrue(hasGroupAdminLevel(attackerReloaded.getRights()) || attackerReloaded.getGroupUsers().stream().anyMatch(GroupUser::isModerator));
 		assertFalse(hasAdminLevel(attackerReloaded.getRights()), "attacker must not be global ADMIN");
 		assertTrue(groupIds(victimBefore).containsAll(Set.of(groupA.getId(), groupB.getId())));
-		assertTrue(roomManager.isRoomAllowedToUser(roomBefore, victimBefore), "victim initially reaches B-only room");
+		assertTrue(roomManager.isAllowedToUser(roomBefore, victimBefore), "victim initially reaches B-only room");
 
 		login(attacker.getLogin(), createPass());
 		MainPage page = tester.startPage(MainPage.class);
@@ -131,7 +131,7 @@ public class GroupAdminTest extends AbstractWicketTesterTest {
 		User victimAfter = userDao.get(victim.getId());
 		Room roomAfter = roomDao.get(room.getId());
 		Set<Long> afterGroups = groupIds(victimAfter);
-		boolean accessAfter = roomManager.isRoomAllowedToUser(roomAfter, victimAfter);
+		boolean accessAfter = roomManager.isAllowedToUser(roomAfter, victimAfter);
 		assertTrue(afterGroups.contains(groupA.getId()));
 		assertFalse(afterGroups.contains(groupB.getId()), "B membership must be deleted by persisted form collection");
 		assertFalse(accessAfter, "victim must lose B-only room access after B membership deletion");

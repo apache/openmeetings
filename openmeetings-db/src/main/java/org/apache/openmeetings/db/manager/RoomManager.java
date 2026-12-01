@@ -18,6 +18,8 @@
  */
 package org.apache.openmeetings.db.manager;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -50,7 +52,7 @@ public class RoomManager {
 			log.debug("[isRoomAllowedToUser] appointed room, Owner entered");
 			return true;
 		}
-		return a.getMeetingMembers().stream()
+		return Optional.ofNullable(a.getMeetingMembers()).orElse(List.of()).stream()
 				.map(MeetingMember::getUser)
 				.map(User::getId)
 				.anyMatch(userId -> userId.equals(u.getId()));
@@ -70,7 +72,7 @@ public class RoomManager {
 				.anyMatch(roomGroups::contains);
 	}
 
-	public boolean isRoomAllowedToUser(Room r, User u) {
+	public boolean isAllowedToUser(Room r, User u) {
 		if (r == null) {
 			return false;
 		}

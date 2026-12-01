@@ -579,13 +579,15 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 		Room r = i.getRoom();
 		User u = i.getInvitee();
 		PageParameters pp = new PageParameters();
-		pp.add(INVITATION_HASH, i.getHash());
+		if (i.getHash() != null) {
+			pp.add(INVITATION_HASH, i.getHash());
+		}
 		if (u.getLanguageId() > 0) {
 			pp.add("language", u.getLanguageId());
 		}
 		if (r != null) {
 			if ((i.isPasswordProtected() && !r.isOwner(u.getId())) // invitation is password-protected and invitee is not owner
-					|| Type.CONTACT == u.getType() || Type.EXTERNAL == u.getType() || !get().roomManager.isRoomAllowedToUser(r, u)) // no-access
+					|| Type.CONTACT == u.getType() || Type.EXTERNAL == u.getType() || !get().roomManager.isAllowedToUser(r, u)) // no-access
 			{
 				link = urlForPage(HashPage.class, pp, baseUrl);
 			} else {

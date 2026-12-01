@@ -334,8 +334,12 @@ public class RoomDTO implements Serializable {
 		return r;
 	}
 
+	public JSONObject toJson() {
+		return new JSONObject(this);
+	}
+
 	@Override
 	public String toString() {
-		return new JSONObject(this).toString();
+		return toJson().toString();
 	}
 }

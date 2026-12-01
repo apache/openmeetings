@@ -29,7 +29,10 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -63,8 +66,6 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 	@PersistenceContext
 	private EntityManager em;
 
-	@Inject
-	private MeetingMemberDao meetingMemberDao;
 	@Inject
 	private RoomDao roomDao;
 	@Inject
@@ -105,13 +106,14 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 		a.setRoom(roomDao.update(r, userId));
 		final boolean newApp = a.getId() == null;
 		AppointmentDTO a0 = null;
-		Set<Long> mmIds = Set.of();
+		Map<Long, MeetingMember> mms = Map.of();
 		if (sendmails && !newApp) {
 			Appointment prev = get(a.getId());
 			if (prev != null) {
 				a0 = new AppointmentDTO(prev);
+				mms = Optional.ofNullable(prev.getMeetingMembers()).orElse(List.of()).stream()
+						.collect(Collectors.toMap(MeetingMember::getId, Function.identity()));
 			}
-			mmIds = meetingMemberDao.getMeetingMemberIdsByAppointment(a.getId());
 		}
 		if (newApp) {
 			a.setIcalId(randomUUID().toString());
@@ -130,16 +132,16 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 			List<MeetingMember> mmList = a.getMeetingMembers();
 			if (mmList != null){
 				for (MeetingMember mm : mmList) {
-					if (mm.getId() == null || !mmIds.contains(mm.getId())) {
+					if (mm.getId() == null || !mms.containsKey(mm.getId())) {
 						invitationManager.processInvitation(a, mm, MessageType.CREATE);
 					} else {
-						mmIds.remove(mm.getId());
+						mms.remove(mm.getId());
 						invitationManager.processInvitation(a, mm, MessageType.UPDATE, sendMail);
 					}
 				}
 			}
-			for (long id : mmIds) {
-				invitationManager.processInvitation(a, meetingMemberDao.get(id), MessageType.CANCEL);
+			for (Map.Entry<Long, MeetingMember> e : mms.entrySet()) {
+				invitationManager.processInvitation(a, e.getValue(), MessageType.CANCEL);
 			}
 			//notify owner
 			MeetingMember owner = new MeetingMember();

@@ -52,8 +52,6 @@ import org.apache.openmeetings.db.entity.user.User;
 @NamedQuery(name="getMeetingMemberById"
 		, query="SELECT mm FROM MeetingMember mm WHERE mm.deleted = false AND mm.id = :id")
 @NamedQuery(name="getMeetingMembers", query="SELECT mm FROM MeetingMember mm ORDER BY mm.id")
-@NamedQuery(name="getMeetingMemberIdsByAppointment"
-		, query="SELECT mm.id FROM MeetingMember mm WHERE mm.deleted = false AND mm.appointment.id = :id")
 @XmlRootElement(name = MMEMBER_NODE)
 @XmlAccessorType(XmlAccessType.FIELD)
 public class MeetingMember extends HistoricalEntity {

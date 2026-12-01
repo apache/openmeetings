@@ -20,23 +20,18 @@ package org.apache.openmeetings.db.dao.calendar;
 
 import static org.apache.openmeetings.db.util.DaoHelper.only;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
 import org.apache.openmeetings.db.entity.calendar.MeetingMember;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @Transactional
 public class MeetingMemberDao {
-	private static final Logger log = LoggerFactory.getLogger(MeetingMemberDao.class);
 	@PersistenceContext
 	private EntityManager em;
 
@@ -47,14 +42,6 @@ public class MeetingMemberDao {
 
 	public List<MeetingMember> get() {
 		return em.createNamedQuery("getMeetingMembers", MeetingMember.class).getResultList();
-	}
-
-	public Set<Long> getMeetingMemberIdsByAppointment(Long appointmentId) {
-		log.debug("getMeetingMemberIdsByAppointment: {}", appointmentId);
-
-		return new HashSet<>(em.createNamedQuery("getMeetingMemberIdsByAppointment", Long.class)
-				.setParameter("id", appointmentId)
-				.getResultList());
 	}
 
 	/**
@@ -68,9 +55,7 @@ public class MeetingMemberDao {
 		if (meetingMember.getId() == null) {
 			em.persist(meetingMember);
 		} else {
-			if (!em.contains(meetingMember)) {
-				meetingMember = em.merge(meetingMember);
-			}
+			meetingMember = em.merge(meetingMember);
 		}
 		return meetingMember;
 	}

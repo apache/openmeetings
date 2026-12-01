@@ -338,7 +338,7 @@ public class RoomPanel extends BasePanel {
 		} else if (r.getId().equals(WebSession.get().getRoomId())) {
 			// secureHash/invitationHash, already checked
 		} else {
-			boolean allowed = roomManager.isRoomAllowedToUser(r, c.getUser());
+			boolean allowed = roomManager.isAllowedToUser(r, c.getUser());
 			String deniedMessage = null;
 			if (r.isAppointment()) {
 				Appointment a = apptDao.getByRoom(r.getId());

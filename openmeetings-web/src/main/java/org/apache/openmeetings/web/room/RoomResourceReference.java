@@ -28,7 +28,6 @@ import static org.apache.openmeetings.util.OmFileHelper.getImagesDir;
 import java.io.File;
 
 import org.apache.openmeetings.db.dao.file.FileItemDao;
-import org.apache.openmeetings.db.dao.user.GroupUserDao;
 import org.apache.openmeetings.db.entity.basic.Client;
 import org.apache.openmeetings.db.entity.file.BaseFileItem;
 import org.apache.openmeetings.db.entity.file.FileItem;
@@ -51,8 +50,6 @@ public class RoomResourceReference extends FileItemResourceReference<FileItem> {
 	private ClientManager cm;
 	@Inject
 	private FileItemDao fileDao;
-	@Inject
-	private GroupUserDao groupUserDao;
 
 	public RoomResourceReference() {
 		this(DEFAULT_NAME);
@@ -102,16 +99,13 @@ public class RoomResourceReference extends FileItemResourceReference<FileItem> {
 			return null;
 		}
 		FileItem f = (FileItem)fileDao.getAny(id);
-		if (f == null) {
-			return null;
+		if (fileDao.isAllowedToUser(f, c.getRoomId(), c.getUserId())) {
+			return f;
 		}
 		String ruid = params.get("ruid").toString();
 		String wuid = params.get("wuid").toString();
 		if (isAtWb(c, ruid, wuid, f.getId())) {
 			return f; // item IS on WB
-		}
-		if (f.getGroupId() != null && groupUserDao.isUserInGroup(f.getGroupId(), getUserId())) {
-			return f;
 		}
 		return null;
 	}

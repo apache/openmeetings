@@ -94,4 +94,8 @@ public class RoomFileDTO implements Serializable {
 		rf.wbIdx = optLong(o, "wbIdx");
 		return rf;
 	}
+
+	public JSONObject toJson() {
+		return new JSONObject(this);
+	}
 }

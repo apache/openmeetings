@@ -42,12 +42,10 @@ import jakarta.ws.rs.core.MediaType;
 import org.apache.cxf.feature.Features;
 import org.apache.cxf.jaxrs.ext.multipart.Multipart;
 import org.apache.openmeetings.core.data.file.FileProcessor;
-import org.apache.openmeetings.db.dao.user.GroupUserDao;
 import org.apache.openmeetings.db.dto.basic.ServiceResult;
 import org.apache.openmeetings.db.dto.basic.ServiceResult.Type;
 import org.apache.openmeetings.db.dto.file.FileExplorerObject;
 import org.apache.openmeetings.db.dto.file.FileItemDTO;
-import org.apache.openmeetings.db.entity.file.BaseFileItem;
 import org.apache.openmeetings.db.entity.file.FileItem;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Right;
@@ -91,8 +89,6 @@ public class FileWebService extends BaseWebService {
 
 	@Inject
 	private FileProcessor fileProcessor;
-	@Inject
-	private GroupUserDao groupUserDao;
 	@Inject
 	private RoomManager roomManager;
 
@@ -343,26 +339,9 @@ public class FileWebService extends BaseWebService {
 					return true;
 				} else if (parentId < 0) {
 					// will get files by room
-					return roomManager.isRoomAllowedToUser(roomDao.get(roomId), userDao.get(userId));
+					return roomManager.isAllowedToUser(roomDao.get(roomId), userDao.get(userId));
 				}
-				BaseFileItem root = fileDao.getRoot(parentId);
-				if (root == null) {
-					// non-existing file requested
-					return false;
-				}
-				if (userId.equals(root.getOwnerId())) {
-					// allowed for owner
-					return true;
-				}
-				if (Long.valueOf(roomId).equals(root.getRoomId())) {
-					// room public
-					return true;
-				}
-				if (root.getGroupId() != null && groupUserDao.isUserInGroup(root.getGroupId(), userId)) {
-					// Allowed for group
-					return true;
-				}
-				return false;
+				return fileDao.isAllowedToUser(fileDao.getRoot(parentId), roomId, userId);
 			}, sd -> {
 			List<FileItem> list;
 			if (parentId == -1) {

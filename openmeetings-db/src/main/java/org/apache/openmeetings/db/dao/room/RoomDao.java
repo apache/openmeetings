@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TimeZone;
 
@@ -47,6 +48,7 @@ import jakarta.persistence.criteria.Root;
 import org.apache.openmeetings.db.dao.IGroupAdminDataProviderDao;
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
+import org.apache.openmeetings.db.entity.file.FileItem;
 import org.apache.openmeetings.db.entity.log.ConferenceLog;
 import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.room.Room.RoomElement;
@@ -213,6 +215,14 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 
 	@Override
 	public Room update(Room entity, Long userId) {
+		// sync passed roomId and filter-out FOLDERs
+		if (entity.getFiles() != null && !entity.getFiles().isEmpty()) {
+			entity.setFiles(entity.getFiles().stream()
+				.filter(Objects::nonNull)
+				.filter(java.util.function.Predicate.not(rf -> FileItem.Type.FOLDER == rf.getFile().getType()))
+				.peek(rf -> rf.setRoomId(entity.getId()))
+				.toList());
+		}
 		if (entity.getId() == null) {
 			em.persist(entity);
 		}
@@ -227,8 +237,7 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 			entity.setConfno(null);
 			entity.setPin(null);
 		}
-		entity = em.merge(entity);
-		return entity;
+		return em.merge(entity);
 	}
 
 	@Override
