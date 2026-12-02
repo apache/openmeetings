@@ -69,7 +69,7 @@ function _findUser(uid) {
 	if (u.length === 1) {
 		u[0].scrollIntoView();
 		u.addClass('bg-warning');
-		for(let i = 0; i < 10; i++) {
+		for (let i = 0; i < 10; i++) {
 			u.animate({marginTop: '-='+m}, t)
 				.animate({marginTop: '+='+m}, t);
 		}

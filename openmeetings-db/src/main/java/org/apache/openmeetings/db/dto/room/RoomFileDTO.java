@@ -21,8 +21,8 @@ package org.apache.openmeetings.db.dto.room;
 import static org.apache.openmeetings.db.util.DtoHelper.optLong;
 
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
@@ -54,34 +54,34 @@ public class RoomFileDTO implements Serializable {
 		return id;
 	}
 
-	public void setId(Long id) {
+	public RoomFileDTO setId(Long id) {
 		this.id = id;
+		return this;
 	}
 
 	public long getFileId() {
 		return fileId;
 	}
 
-	public void setFileId(long fileId) {
+	public RoomFileDTO setFileId(long fileId) {
 		this.fileId = fileId;
+		return this;
 	}
 
 	public long getWbIdx() {
 		return wbIdx;
 	}
 
-	public void setWbIdx(long wbIdx) {
+	public RoomFileDTO setWbIdx(long wbIdx) {
 		this.wbIdx = wbIdx;
+		return this;
 	}
 
 	public static List<RoomFileDTO> get(List<RoomFile> rfl) {
-		List<RoomFileDTO> r = new ArrayList<>();
-		if (rfl != null) {
-			for (RoomFile rf : rfl) {
-				r.add(new RoomFileDTO(rf));
-			}
-		}
-		return r;
+		return Optional.ofNullable(rfl).orElse(List.of())
+				.stream()
+				.map(RoomFileDTO::new)
+				.toList();
 	}
 
 	public static RoomFileDTO get(JSONObject o) {

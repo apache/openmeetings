@@ -22,6 +22,10 @@ import static org.apache.openmeetings.db.util.FormatHelper.sanitize;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.apache.openmeetings.db.dao.calendar.AppointmentDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
@@ -61,17 +65,15 @@ public class CalendarMapper {
 		a.setReminder(dto.getReminder());
 		a.setRoom(rMapper.get(dto.getRoom()));
 		a.setIcalId(dto.getIcalId());
+		Map<Long, MeetingMember> existingMms = Optional.ofNullable(a.getMeetingMembers()).orElse(List.of())
+				.stream()
+				.collect(Collectors.toMap(MeetingMember::getId, Function.identity()));
 		List<MeetingMember> mml = new ArrayList<>();
-		for(MeetingMemberDTO mm : dto.getMeetingMembers()) {
+		for (MeetingMemberDTO mm : dto.getMeetingMembers()) {
 			MeetingMember m = null;
 			if (mm.getId() != null) {
 				//if ID is NOT null it should already be in the list
-				for (MeetingMember m1 : a.getMeetingMembers()) {
-					if (m1.getId().equals(mm.getId())) {
-						m = m1;
-						break;
-					}
-				}
+				m = existingMms.get(mm.getId());
 				if (m == null) {
 					throw new RuntimeException("Weird guest from different appointment is passed");
 				}

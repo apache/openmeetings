@@ -24,6 +24,8 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
@@ -33,7 +35,6 @@ import org.apache.openmeetings.db.dto.room.RoomDTO;
 import org.apache.openmeetings.db.dto.user.UserDTO;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.calendar.Appointment.Reminder;
-import org.apache.openmeetings.db.entity.calendar.MeetingMember;
 
 import com.github.openjson.JSONArray;
 import com.github.openjson.JSONObject;
@@ -80,11 +81,10 @@ public class AppointmentDTO implements Serializable {
 		reminder = a.getReminder();
 		room = new RoomDTO(a.getRoom());
 		icalId = a.getIcalId();
-		if (a.getMeetingMembers() != null) {
-			for(MeetingMember mm : a.getMeetingMembers()) {
-				meetingMembers.add(new MeetingMemberDTO(mm));
-			}
-		}
+		meetingMembers = Optional.ofNullable(a.getMeetingMembers()).orElse(List.of())
+			.stream()
+			.map(MeetingMemberDTO::new)
+			.collect(Collectors.toCollection(ArrayList::new));
 		languageId = a.getLanguageId();
 		passwordProtected = a.isPasswordProtected();
 		connectedEvent = a.isConnectedEvent();
@@ -236,11 +236,7 @@ public class AppointmentDTO implements Serializable {
 	}
 
 	public static List<AppointmentDTO> list(List<Appointment> list) {
-		List<AppointmentDTO> result = new ArrayList<>(list.size());
-		for (Appointment a : list) {
-			result.add(new AppointmentDTO(a));
-		}
-		return result;
+		return list.stream().map(AppointmentDTO::new).toList();
 	}
 
 	public String getPassword() {

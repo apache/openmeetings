@@ -24,6 +24,10 @@ import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.time.FastDateFormat;
 import org.apache.openmeetings.db.dao.file.FileItemDao;
@@ -88,31 +92,30 @@ public class RoomMapper {
 		r.setWaitRecording(dto.isWaitRecording());
 		r.setAudioOnly(dto.isAudioOnly());
 		r.setHiddenElements(dto.getHiddenElements());
-		r.setFiles(get(dto.getId(), dto.getFiles()));
+		r.setFiles(get(dto.getId(), dto.getFiles(), r.getFiles()));
 		return r;
 	}
 
-	public RoomFile get(RoomFileDTO dto, Long roomId) {
-		RoomFile f = new RoomFile();
-		f.setId(dto.getId());
-		f.setRoomId(roomId);
-		f.setFile(fileDao.getBase(dto.getFileId()));
-		f.setWbIdx(dto.getWbIdx());
-		return f;
-	}
-
-	public List<RoomFile> get(Long roomId, List<RoomFileDTO> rfl) {
-		List<RoomFile> r = new ArrayList<>();
-		if (rfl != null) {
-			for (RoomFileDTO rf : rfl) {
-				RoomFile f = get(rf, roomId);
-				if (f.getFile() == null) {
-					continue;
-				}
-				r.add(f);
+	private RoomFile get(RoomFileDTO dto, Long roomId, Map<Long, RoomFile> existing) {
+		if (dto.getId() != null) {
+			RoomFile f = existing.get(dto.getId());
+			if (f == null) {
+				throw new RuntimeException("Weird RoomFile from different Room");
 			}
+			return f;
 		}
-		return r;
+		return new RoomFile(roomId, fileDao.getBase(dto.getFileId()), dto.getWbIdx());
+	}
+
+	private List<RoomFile> get(Long roomId, List<RoomFileDTO> rfl, List<RoomFile> original) {
+		Map<Long, RoomFile> existing = Optional.ofNullable(original).orElse(List.of())
+				.stream()
+				.collect(Collectors.toMap(RoomFile::getId, Function.identity()));
+		return Optional.ofNullable(rfl).orElse(List.of())
+			.stream()
+			.map(rf -> get(rf, roomId, existing))
+			.filter(f -> f.getFile() != null)
+			.collect(Collectors.toCollection(ArrayList::new));
 	}
 
 

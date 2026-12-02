@@ -337,7 +337,7 @@ public class CalendarWebService extends BaseWebService {
 					Appointment a = dao.get(appointment.getId());
 					appointment.setOwner(new UserDTO(a.getOwner()));
 					return a.getOwner().getId().equals(u.getId());
-				} else {
+				} else if (!AuthLevelUtil.hasWebServiceLevel(u.getRights())) {
 					appointment.setOwner(new UserDTO(u));
 				}
 				return true;
@@ -349,6 +349,8 @@ public class CalendarWebService extends BaseWebService {
 					Room r = roomDao.get(a.getRoom().getId());
 					if (r.isAppointment()) {
 						r.setIspublic(false);
+						// files for private appointment room only
+						r.setFiles(room.getFiles());
 					}
 					a.setRoom(r); // trust no-one
 				} else {

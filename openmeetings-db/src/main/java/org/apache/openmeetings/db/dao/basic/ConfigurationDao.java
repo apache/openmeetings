@@ -577,7 +577,7 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 
 	private void addCspRule(CSPHeaderConfiguration cspConfig, CSPDirective key, String val, boolean remove) {
 		if (!Strings.isEmpty(val)) {
-			for(String str : val.split(",")) {
+			for (String str : val.split(",")) {
 				if (!Strings.isEmpty(str)) {
 					try {
 						cspConfig.add(key, str.trim());
