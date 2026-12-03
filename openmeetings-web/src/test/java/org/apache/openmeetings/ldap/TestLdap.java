@@ -34,7 +34,6 @@ import static org.apache.openmeetings.util.OmFileHelper.loadLdapConf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -168,10 +167,10 @@ public class TestLdap extends AbstractWicketTesterTest {
 	@Test
 	void testSbndSessionLogin() throws OmException {
 		LdapConfig cfg = CFG_MAP.get(CFG_SEARCH_BIND);
-		assertTrue(WebSession.get().signIn(USER1, USER_PASS, User.Type.LDAP, cfg.getId()), "Login should be successful");
+		signIn(USER1, USER_PASS, User.Type.LDAP, cfg.getId());
 		//do login second time
 		WebSession.get().invalidateNow();
-		assertTrue(WebSession.get().signIn(USER1, USER_PASS, User.Type.LDAP, cfg.getId()), "Login should be successful");
+		signIn(USER1, USER_PASS, User.Type.LDAP, cfg.getId());
 		//check DB
 		assertEquals(1, userDao.count(USER1), "There should be exactly one user after multiple logins");
 	}
@@ -179,7 +178,7 @@ public class TestLdap extends AbstractWicketTesterTest {
 	@Test
 	void testPhoto1() throws OmException {
 		LdapConfig cfg = CFG_MAP.get(CFG_SEARCH_BIND);
-		assertTrue(WebSession.get().signIn(USER2, USER_PASS, User.Type.LDAP, cfg.getId()), "Login should be successful");
+		signIn(USER2, USER_PASS, User.Type.LDAP, cfg.getId());
 		User u = userDao.getByLogin(USER2, User.Type.LDAP, cfg.getId());
 		assertNotNull(u);
 		assertEquals("profile.png", u.getPictureUri());
@@ -188,7 +187,7 @@ public class TestLdap extends AbstractWicketTesterTest {
 	@Test
 	void testPhoto2() throws OmException {
 		LdapConfig cfg = CFG_MAP.get(CFG_SEARCH_BIND);
-		assertTrue(WebSession.get().signIn(USER3, USER_PASS, User.Type.LDAP, cfg.getId()), "Login should be successful");
+		signIn(USER3, USER_PASS, User.Type.LDAP, cfg.getId());
 		User u = userDao.getByLogin(USER3, User.Type.LDAP, cfg.getId());
 		assertNotNull(u);
 		assertEquals("user.jpg", u.getPictureUri());
@@ -197,25 +196,25 @@ public class TestLdap extends AbstractWicketTesterTest {
 	@Test
 	void testSbndSessionLoginBadPassword() {
 		LdapConfig cfg = CFG_MAP.get(CFG_SEARCH_BIND);
-		assertThrows(OmException.class, () -> WebSession.get().signIn(USER1, BAD_PASSWORD, User.Type.LDAP, cfg.getId()));
+		assertThrows(OmException.class, () -> signIn(USER1, BAD_PASSWORD, User.Type.LDAP, cfg.getId()));
 	}
 
 	@Test
 	void testSbndSearchHijack() {
 		LdapConfig cfg = CFG_MAP.get(CFG_SEARCH_BIND);
-		assertThrows(OmException.class, () -> WebSession.get().signIn("admin)(|(uid=*", BAD_PASSWORD, User.Type.LDAP, cfg.getId()));
+		assertThrows(OmException.class, () -> signIn("admin)(|(uid=*", BAD_PASSWORD, User.Type.LDAP, cfg.getId()));
 	}
 
 	@Test
 	void testSimpleBndHijack() {
 		LdapConfig cfg = CFG_MAP.get(CFG_SIMPLE_BIND);
-		assertThrows(OmException.class, () -> WebSession.get().signIn("admin)(|(uid=*", BAD_PASSWORD, User.Type.LDAP, cfg.getId()));
+		assertThrows(OmException.class, () -> signIn("admin)(|(uid=*", BAD_PASSWORD, User.Type.LDAP, cfg.getId()));
 	}
 
 	@ParameterizedTest
 	@NullAndEmptySource
 	void testSimpleBndNoPaswd(String passwd) {
 		LdapConfig cfg = CFG_MAP.get(CFG_SIMPLE_BIND);
-		assertThrows(OmException.class, () -> WebSession.get().signIn(USER2, passwd, User.Type.LDAP, cfg.getId()));
+		assertThrows(OmException.class, () -> signIn(USER2, passwd, User.Type.LDAP, cfg.getId()));
 	}
 }

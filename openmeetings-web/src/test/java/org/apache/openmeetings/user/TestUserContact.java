@@ -77,7 +77,7 @@ class TestUserContact extends AbstractWicketTesterTest {
 
 	@Test
 	void addContactByOwner() throws Exception {
-		login(null, null);
+		login(ADMIN_USERNAME, USER_PASS);
 
 		List<User> users = userDao.getAllUsers();
 		assertNotNull(users, "User list should not be null ");

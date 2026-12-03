@@ -22,7 +22,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Supplier;
 
-import jakarta.annotation.Nonnull;
 import jakarta.servlet.ServletContext;
 
 import org.apache.openmeetings.db.entity.room.Invitation;
@@ -49,7 +48,7 @@ public interface IApplication {
 	void updateJpaAddresses();
 
 	//WS
-	void publishWsTopic(@Nonnull IClusterWsMessage msg);
+	void publishWsTopic(IClusterWsMessage msg);
 	Set<String> getWsUrls();
 
 	void updateTheme();

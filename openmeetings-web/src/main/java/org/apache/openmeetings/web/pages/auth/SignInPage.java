@@ -20,12 +20,9 @@ package org.apache.openmeetings.web.pages.auth;
 
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isAllowRegisterFrontend;
 
-import java.io.IOException;
-
+import org.apache.commons.lang3.function.FailableBiConsumer;
 import org.apache.openmeetings.db.dao.server.OAuth2Dao;
-import org.apache.openmeetings.db.entity.server.OAuthServer;
 import org.apache.openmeetings.db.entity.user.User;
-import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.web.app.UserManager;
 import org.apache.openmeetings.web.app.WebSession;
@@ -46,8 +43,6 @@ import org.apache.wicket.util.string.StringValue;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.github.openjson.JSONException;
-
 import de.agilecoders.wicket.core.markup.html.bootstrap.dialog.Modal;
 import de.agilecoders.wicket.core.markup.html.bootstrap.dialog.TextContentModal;
 import jakarta.inject.Inject;
@@ -56,34 +51,17 @@ public class SignInPage extends BaseInitedPage {
 	private static final long serialVersionUID = 1L;
 	private static final Logger log = LoggerFactory.getLogger(SignInPage.class);
 	public static final String TOKEN_PARAM = "token";
-	private SignInDialog signin;
-	private final Modal<String> kick = new IconTextModal("kick") {
-		private static final long serialVersionUID = 1L;
-		{
-			withLabel(new ResourceModel("606"));
-			withErrorIcon();
-			setCloseOnEscapeKey(false);
-			show(true);
-			setUseCloseHandler(true);
-			addButton(OmModalCloseButton.of("54"));
-		}
-
-		@Override
-		protected void onClose(IPartialPageRequestHandler target) {
-			WebSession.setKickedByAdmin(false);
-			Application.get().restartResponseAtSignInPage();
-		}
-	};
-	private final Modal<String> forgetInfoDialog = new TextContentModal("forgetInfo", new ResourceModel("321")) {
+	private final SignInDialog signinDlg = new SignInDialog("signin");
+	private final Modal<String> forgetInfoDlg = new TextContentModal("forgetInfo", new ResourceModel("321")) {
 		private static final long serialVersionUID = 1L;
 
 		@Override
 		protected void onClose(IPartialPageRequestHandler handler) {
-			signin.show(handler);
+			signinDlg.show(handler);
 		}
 	};
-	private final ForgetPasswordDialog forget = new ForgetPasswordDialog("forget");
-	private final Modal<String> registerInfoDialog = new TextContentModal("registerInfo", Model.of("")) {
+	private final ForgetPasswordDialog forgetDlg = new ForgetPasswordDialog("forget");
+	private final Modal<String> registerInfoDlg = new TextContentModal("registerInfo", Model.of("")) {
 		private static final long serialVersionUID = 1L;
 
 		@Override
@@ -102,11 +80,11 @@ public class SignInPage extends BaseInitedPage {
 
 		@Override
 		protected void onClose(IPartialPageRequestHandler handler) {
-			signin.show(handler);
+			signinDlg.show(handler);
 		}
 	};
-	RegisterDialog r = new RegisterDialog("register");
-	private final OtpDialog otpDialog = new OtpDialog("otpDialog", Model.of());
+	RegisterDialog registerDlg = new RegisterDialog("register");
+	private final OtpDialog otpDlg = new OtpDialog("otpDialog", Model.of());
 
 	@Inject
 	private UserManager userManager;
@@ -124,6 +102,14 @@ public class SignInPage extends BaseInitedPage {
 		if (WebSession.get().isSignedIn()) {
 			setResponsePage(Application.get().getHomePage());
 		}
+		final FailableBiConsumer<User, Boolean, OmException> onOtp = (u, checkOtp) -> {
+			if (checkOtp) {
+				otpDlg.setModelObject(u);
+				otpDlg.show(true);
+				return;
+			}
+			finalStep(u);
+		};
 		StringValue oauthId = p.get("oauthid");
 		StringValue oauthState = p.get("state");
 		if (!oauthId.isEmpty() && ws.getOauthState() != null && !oauthState.isEmpty()
@@ -131,22 +117,12 @@ public class SignInPage extends BaseInitedPage {
 		{ // oauth2 login
 			try {
 				ws.setOauthState(null);
-				long serverId = oauthId.toLong(-1);
-				OAuthServer server = oauthDao.get(serverId);
-				log.debug("OAuthServer={}", server);
-				if (server == null) {
-					log.warn("OAuth server id={} not found", serverId);
-					return;
-				}
-
-				User u = userManager.loginOAuth(p.get("code").toOptionalString(), server);
-
-				if (u != null && ws.signIn(u)) {
-					setResponsePage(Application.get().getHomePage());
-				} else {
-					log.error("Failed to login via OAuth2!");
-				}
-			} catch (IOException|JSONException e) {
+				userManager.authenticate(oauthId.toString()
+					, p.get("code").toOptionalString()
+					, User.Type.OAUTH, null
+					, onOtp
+				);
+			} catch (OmException e) {
 				log.error("OAuth2 login error", e);
 			}
 		}
@@ -155,11 +131,11 @@ public class SignInPage extends BaseInitedPage {
 		StringValue login = pp.getParameterValue("login"), password = pp.getParameterValue("password");
 		if (!login.isEmpty() && !password.isEmpty()) {
 			try {
-				if (ws.signIn(login.toString(), password.toString(), Type.USER, null)) {
-					setResponsePage(Application.get().getHomePage());
-				} else {
-					log.error("Failed to login using POST parameters passed");
-				}
+				userManager.authenticate(login.toString()
+					, password.toString()
+					, User.Type.USER, null
+					, onOtp
+				);
 			} catch (OmException e) {
 				log.error("Exception while login with POST parameters passed", e);
 			}
@@ -170,20 +146,40 @@ public class SignInPage extends BaseInitedPage {
 	protected void onInitialize() {
 		super.onInitialize();
 
-		signin = new SignInDialog("signin");
-		add(signin.setVisible(!WebSession.get().isKickedByAdmin()),
-				r.setVisible(allowRegister()), forget, kick.setVisible(WebSession.get().isKickedByAdmin()));
-		add(forgetInfoDialog
+		final var kickDlg = new IconTextModal("kick") {
+			private static final long serialVersionUID = 1L;
+			{
+				withLabel(new ResourceModel("606"));
+				withErrorIcon();
+				setCloseOnEscapeKey(false);
+				setUseCloseHandler(true);
+				addButton(OmModalCloseButton.of("54"));
+			}
+
+			public boolean isShow() {
+				return showImmediately();
+			}
+
+			@Override
+			protected void onClose(IPartialPageRequestHandler target) {
+				WebSession.setKickedByAdmin(false);
+				Application.get().restartResponseAtSignInPage();
+			}
+		};
+
+		add(otpDlg, forgetDlg, registerDlg.setVisible(allowRegister()));
+		add(kickDlg.show(WebSession.get().isKickedByAdmin()));
+		add(signinDlg.show(!otpDlg.isShow() && !kickDlg.isShow()));
+		add(forgetInfoDlg
 				.header(new ResourceModel("312"))
 				.addButton(OmModalCloseButton.of("54"))
 				.setUseCloseHandler(true)
 		);
-		add(registerInfoDialog
+		add(registerInfoDlg
 				.header(new ResourceModel("235"))
 				.addButton(OmModalCloseButton.of("54"))
 				.setUseCloseHandler(true)
 		);
-		add(otpDialog);
 	}
 
 	@Override
@@ -208,5 +204,14 @@ public class SignInPage extends BaseInitedPage {
 	@Override
 	protected void onParameterArrival(IRequestParameters params, AjaxRequestTarget arg1) {
 		WebSession.get().setArea(getUrlFragment(params));
+	}
+
+	// package private for OTP-Dialog
+	void finalStep(User u) {
+		if (WebSession.get().signIn(u)) {
+			setResponsePage(Application.get().getHomePage());
+		} else {
+			log.error("Failed to login via OAuth2!");
+		}
 	}
 }

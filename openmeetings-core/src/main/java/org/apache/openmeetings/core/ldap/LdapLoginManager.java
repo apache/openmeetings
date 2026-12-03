@@ -21,8 +21,8 @@ package org.apache.openmeetings.core.ldap;
 import static org.apache.openmeetings.db.dao.user.UserDao.getNewUserInstance;
 import static org.apache.openmeetings.db.util.LocaleHelper.validateCountry;
 import static org.apache.openmeetings.db.util.TimezoneUtil.getTimeZone;
-import static org.apache.openmeetings.util.OmException.BAD_CREDENTIALS;
-import static org.apache.openmeetings.util.OmException.UNKNOWN;
+import static org.apache.openmeetings.util.OmException.BAD_CREDENTIALS_KEY;
+import static org.apache.openmeetings.util.OmException.UNKNOWN_KEY;
 import static org.apache.openmeetings.util.OmFileHelper.loadLdapConf;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getDefaultGroup;
 
@@ -196,7 +196,7 @@ public class LdapLoginManager {
 		log.trace("getByLogin:: authenticated ? {}, login = '{}', domain = {}, user = {}", authenticated, login, domainId, u);
 		if (u == null && Provisionning.AUTOCREATE != w.options.prov) {
 			log.error("User not found in OM DB and Provisionning.AUTOCREATE was not set");
-			throw BAD_CREDENTIALS;
+			throw new OmException(BAD_CREDENTIALS_KEY);
 		}
 		if (authenticated && entry == null) {
 			if (w.options.useAdminForAttrs) {
@@ -238,7 +238,7 @@ public class LdapLoginManager {
 		}
 		if (passwd == null || passwd.isEmpty()) {
 			log.error("Password is required");
-			throw BAD_CREDENTIALS;
+			throw new OmException(BAD_CREDENTIALS_KEY);
 		}
 
 		User u = null;
@@ -248,7 +248,7 @@ public class LdapLoginManager {
 			u = doLogin(w, login, passwd, domainId);
 		} catch (LdapAuthenticationException ae) {
 			log.error("Not authenticated.", ae);
-			throw BAD_CREDENTIALS;
+			throw new OmException(BAD_CREDENTIALS_KEY);
 		} catch (OmException e) {
 			throw e;
 		} catch (Exception e) {
@@ -278,7 +278,7 @@ public class LdapLoginManager {
 					Entry e = cursor.get();
 					if (userDn != null) {
 						log.error("more than 1 user found in LDAP");
-						throw UNKNOWN;
+						throw new OmException(UNKNOWN_KEY);
 					}
 					userDn = e.getDn();
 					if (w.options.useAdminForAttrs) {
@@ -291,7 +291,7 @@ public class LdapLoginManager {
 		}
 		if (userDn == null) {
 			log.error("NONE users found in LDAP");
-			throw BAD_CREDENTIALS;
+			throw new OmException(BAD_CREDENTIALS_KEY);
 		}
 		w.conn.bind(userDn, passwd);
 		return new AbstractMap.SimpleEntry<>(userDn, entry);
@@ -314,7 +314,7 @@ public class LdapLoginManager {
 			}
 		} catch (LdapAuthenticationException ae) {
 			log.error("Not authenticated.", ae);
-			throw BAD_CREDENTIALS;
+			throw new OmException(BAD_CREDENTIALS_KEY);
 		} catch (OmException e) {
 			throw e;
 		} catch (Exception e) {
@@ -442,7 +442,7 @@ public class LdapLoginManager {
 		public User getUser(Entry entry, User user) throws LdapException, CursorException, OmException, IOException {
 			if (entry == null) {
 				log.error("LDAP entry is null, search or lookup by Dn failed");
-				throw BAD_CREDENTIALS;
+				throw new OmException(BAD_CREDENTIALS_KEY);
 			}
 			User u = user == null ? create(entry) : user;
 			u.setLastname(getStringAttr(config, entry, CONFIGKEY_LDAP_KEY_LASTNAME, LDAP_KEY_LASTNAME));

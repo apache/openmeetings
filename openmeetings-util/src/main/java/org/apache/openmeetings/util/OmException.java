@@ -20,8 +20,8 @@ package org.apache.openmeetings.util;
 
 public class OmException extends Exception {
 	private static final long serialVersionUID = 1L;
-	public static final OmException UNKNOWN = new OmException("error.unknown");
-	public static final OmException BAD_CREDENTIALS = new OmException("error.bad.credentials");
+	public static final String UNKNOWN_KEY = "error.unknown";
+	public static final String BAD_CREDENTIALS_KEY = "error.bad.credentials";
 	private final String key;
 
 	public OmException(String key) {

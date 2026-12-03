@@ -22,19 +22,17 @@ import static org.apache.openmeetings.web.app.UserManager.showAuth;
 import static org.apache.openmeetings.web.pages.HashPage.APP_KEY;
 import static org.apache.openmeetings.web.pages.HashPage.APP_TYPE_NETWORK;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_DEFAULT_LDAP_ID;
-import static org.apache.openmeetings.util.OpenmeetingsVariables.isOtpEnabled;
 
 import java.util.List;
 
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.server.LdapConfigDao;
 import org.apache.openmeetings.db.dao.server.OAuth2Dao;
-import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.server.LdapConfig;
 import org.apache.openmeetings.db.entity.server.OAuthServer;
-import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.web.app.Application;
+import org.apache.openmeetings.web.app.UserManager;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.common.OmAjaxClientInfoBehavior;
 import org.apache.openmeetings.web.pages.HashPage;
@@ -89,10 +87,11 @@ public class SignInDialog extends Modal<String> {
 	@Inject
 	private OAuth2Dao oauthDao;
 	@Inject
-	private UserDao userDao;
+	private UserManager userManager;
 
 	public SignInDialog(String id) {
 		super(id);
+		show(true);
 		add(new OmAjaxClientInfoBehavior());
 	}
 
@@ -101,7 +100,6 @@ public class SignInDialog extends Modal<String> {
 		Form<String> form = new SignInForm("signin");
 		add(form);
 		header(new ResourceModel("108"));
-		show(true);
 		setCloseOnEscapeKey(false);
 		setBackdrop(Backdrop.STATIC);
 		addButton(new SpinnerAjaxButton(BUTTON_MARKUP_ID, new ResourceModel("112"), form, Buttons.Type.Outline_Primary)); // Login
@@ -235,68 +233,29 @@ public class SignInDialog extends Modal<String> {
 			RequestCycle.get().find(AjaxRequestTarget.class).ifPresent(this::onSubmit);
 		}
 
-		private void processOtp(final String login, AjaxRequestTarget target) {
-			boolean signedIn = false;
-			boolean checkOtp = false;
-			final String password = passField.getModelObject();
-			User u = null;
-			try {
-				u = userDao.login(login, password);
-				signedIn = u != null;
-				checkOtp = signedIn && u.getOtpSecret() != null;
-			} catch (OmException e) {
-				error(getString(e.getKey()));
-				target.add(feedback);
-			}
-			if (signedIn) {
-				if (checkOtp) {
-					OtpDialog otp = (OtpDialog)getPage().get("otpDialog");
-					otp.setModelObject(u);
-					SignInDialog.this.close(target);
-					otp.show(target);
-					return;
-				}
-				WebSession ws = WebSession.get();
-				ws.signIn(u);
-			}
-			finalStep(signedIn, Type.USER, target);
-		}
-
 		protected void onSubmit(AjaxRequestTarget target) {
 			final String login = getLogin();
 			final String password = passField.getModelObject();
-			WebSession ws = WebSession.get();
 			Type type = domain.getId() > 0 ? Type.LDAP : Type.USER;
-			if (isOtpEnabled() && Type.USER == type) {
-				processOtp(login, target);
-				return;
-			}
-			boolean signedIn = false;
 			try {
-				signedIn = ws.signIn(login, password, type, domain.getId());
+				userManager.authenticate(login, password, type, domain.getId(), (u, checkOtp) -> {
+					if (checkOtp) {
+						OtpDialog otp = (OtpDialog)getPage().get("otpDialog");
+						otp.setModelObject(u);
+						SignInDialog.this.close(target);
+						otp.show(target);
+						return;
+					}
+					((SignInPage)getPage()).finalStep(u);
+				});
 			} catch (OmException e) {
 				error(getString(e.getKey()));
 				target.add(feedback);
 			}
-			finalStep(signedIn, type, target);
 		}
-
 	}
 
 	private String getLogin() {
 		return String.format(domain.getAddDomainToUserName() ? "%s@%s" : "%s", loginField.getModelObject(), domain.getDomain());
-	}
-
-	// package private for OTP-Dialog
-	void finalStep(boolean signedIn, final Type type, AjaxRequestTarget target) {
-		if (signedIn) {
-			setResponsePage(Application.get().getHomePage());
-		} else {
-			if (!hasErrorMessage()) {
-				error(getString("error.bad.credentials"));
-				target.add(feedback);
-			}
-			UserDao.badPwdPenalty();
-		}
 	}
 }

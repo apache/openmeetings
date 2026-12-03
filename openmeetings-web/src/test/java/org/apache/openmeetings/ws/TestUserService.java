@@ -46,6 +46,7 @@ import org.apache.openmeetings.db.dto.user.ExternalUserDTO;
 import org.apache.openmeetings.db.dto.user.UserDTO;
 import org.apache.openmeetings.db.entity.user.Address;
 import org.apache.openmeetings.db.entity.user.User;
+import org.apache.openmeetings.web.app.UserManager;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.util.OmException;
 import org.apache.wicket.util.string.StringValue;
@@ -122,8 +123,9 @@ class TestUserService extends AbstractWebServiceTest {
 	@Test
 	void hashTest() throws OmException {
 		ensureApplication(-1L); // to ensure WebSession is attached
-		WebSession ws = WebSession.get();
-		assertTrue(ws.signIn(ADMIN_USERNAME, USER_PASS, User.Type.USER, null));
+		getBean(UserManager.class).authenticate(ADMIN_USERNAME, USER_PASS, User.Type.USER, null, (u, checkOtp) -> {
+			assertTrue(WebSession.get().signIn(u), "Login should be successful");
+		});
 		Long userId0 = WebSession.getUserId();
 		Long userId1 = getAndcheckHash(userId0);
 		Long userId2 = getAndcheckHash(userId0);

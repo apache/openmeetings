@@ -20,8 +20,6 @@ package org.apache.openmeetings.db.entity.basic;
 
 import static java.util.UUID.randomUUID;
 
-import jakarta.annotation.Nonnull;
-
 /**
  * Temporary class for test recording, will be unified
  *
@@ -49,7 +47,6 @@ public class WsClient implements IWsClient {
 	}
 
 	@Override
-	@Nonnull
 	public String getUid() {
 		return uid;
 	}

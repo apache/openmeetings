@@ -19,8 +19,7 @@
 package org.apache.openmeetings.web.app;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.apache.openmeetings.web.AbstractWicketTesterTest;
 import org.apache.openmeetings.db.entity.user.User;
@@ -33,19 +32,10 @@ class TestWebSession extends AbstractWicketTesterTest {
 		WebSession ws = WebSession.get();
 		assertFalse(ws.isSignedIn(), "Should not be signed in");
 
-		try {
-			ws.signIn(ADMIN_USERNAME, "", User.Type.CONTACT, null);
-			fail("Exception should be thrown");
-		} catch(OmException exc) {
-			assertTrue(true, "Expected exception");
-		}
-		assertFalse(ws.signIn(ADMIN_USERNAME, "", User.Type.USER, null));
-		assertTrue(ws.signIn(ADMIN_USERNAME, USER_PASS, User.Type.USER, null));
-		try {
-			ws.signIn(ADMIN_USERNAME, USER_PASS, User.Type.LDAP, null);
-			fail("Exception should be thrown");
-		} catch(OmException exc) {
-			assertTrue(true, "Expected exception");
-		}
+		assertThrows(OmException.class, () -> signIn(ADMIN_USERNAME, "", User.Type.CONTACT, null));
+
+		assertThrows(OmException.class, () -> signIn(ADMIN_USERNAME, "", User.Type.USER, null));
+		signIn(ADMIN_USERNAME, USER_PASS, User.Type.USER, null);
+		assertThrows(OmException.class, () -> signIn(ADMIN_USERNAME, USER_PASS, User.Type.LDAP, null));
 	}
 }

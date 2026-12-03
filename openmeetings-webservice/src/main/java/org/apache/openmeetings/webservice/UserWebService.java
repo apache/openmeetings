@@ -48,8 +48,8 @@ import org.apache.openmeetings.core.util.StrongPasswordValidator;
 import org.apache.openmeetings.db.dao.label.LabelDao;
 import org.apache.openmeetings.db.dao.server.SOAPLoginDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
+import org.apache.openmeetings.db.dao.user.IOtpManager;
 import org.apache.openmeetings.db.dao.user.IUserManager;
-import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.dto.basic.ServiceResult;
 import org.apache.openmeetings.db.dto.basic.ServiceResult.Type;
 import org.apache.openmeetings.db.dto.room.RoomOptionsDTO;
@@ -108,6 +108,8 @@ public class UserWebService extends BaseWebService {
 	@Inject
 	private GroupDao groupDao;
 	@Inject
+	private IOtpManager otpManager;
+	@Inject
 	private UserMapper uMapper;
 
 	/**
@@ -129,17 +131,18 @@ public class UserWebService extends BaseWebService {
 		)
 	public ServiceResult login(
 			@Parameter(required = true, description = "login or email of Openmeetings user with admin or SOAP-rights") @WebParam(name="user") @FormParam("user") String user
-			, @Parameter(required = true, description = "password") @WebParam(name="pass") @FormParam("pass") String pass) {
+			, @Parameter(required = true, description = "password") @WebParam(name="pass") @FormParam("pass") String pass
+			, @Parameter(required = false, description = "otp") @WebParam(name="otp") @FormParam("otp") String otp)
+	{
 		try {
 			log.debug("Login user");
-			User u = userDao.login(user, pass);
-			if (u == null) {
-				UserDao.badPwdPenalty();
-				return new ServiceResult("error.bad.credentials", Type.ERROR);
-			}
-
-			Sessiondata sd = sessionDao.create(u.getId(), u.getLanguageId());
-			log.debug("Login user: {}", u.getId());
+			User usr = userManager.authenticate(user, pass, User.Type.USER, null, (u, checkOtp) -> {
+				if (checkOtp) {
+					otpManager.verify(u, otp);
+				}
+			});
+			Sessiondata sd = sessionDao.create(usr.getId(), usr.getLanguageId());
+			log.debug("Login user: {}", usr.getId());
 			return new ServiceResult(sd.getSessionId(), Type.SUCCESS);
 		} catch (OmException oe) {
 			return oe.getKey() == null ? UNKNOWN : new ServiceResult(oe.getKey(), Type.ERROR);

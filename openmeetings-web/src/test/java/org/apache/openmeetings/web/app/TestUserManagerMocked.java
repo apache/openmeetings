@@ -26,6 +26,7 @@ import static org.apache.openmeetings.util.OpenmeetingsVariables.setCryptClassNa
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -36,6 +37,7 @@ import java.io.IOException;
 import java.net.http.HttpRequest;
 
 import org.apache.openmeetings.web.RegularTest;
+import org.apache.openmeetings.db.dao.server.OAuth2Dao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.server.OAuthServer;
@@ -45,6 +47,7 @@ import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.db.manager.IClientManager;
 import org.apache.openmeetings.service.mail.EmailManager;
+import org.apache.openmeetings.util.OmException;
 import org.apache.openmeetings.util.crypt.SCryptImplementation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -63,6 +66,8 @@ class TestUserManagerMocked {
 	@Mock
 	private UserDao userDao;
 	@Mock
+	private OAuth2Dao oauthDao;
+	@Mock
 	private EmailManager emailManager;
 	@Mock
 	private IClientManager cm;
@@ -70,24 +75,7 @@ class TestUserManagerMocked {
 	private UserManager userManager = Mockito.spy(new UserManager());
 
 	@Test
-	void oauthTest() throws IOException, InterruptedException {
-		OAuthServer server = new OAuthServer()
-				.setName("Google")
-				.setIconUrl("https://www.google.com/images/google_favicon_128.png")
-				.setEnabled(false)
-				.setClientId("secret-client-id")
-				.setClientSecret("secret-client-secret")
-				.setRequestKeyUrl("https://accounts.google.com/o/oauth2/auth?redirect_uri={$redirect_uri}&response_type=code&client_id={$client_id}"
-						+ "&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile")
-				.setRequestTokenUrl("https://accounts.google.com/o/oauth2/token")
-				.setRequestTokenMethod(RequestTokenMethod.POST)
-				.setRequestTokenAttributes("code={$code}&client_id={$client_id}&client_secret={$client_secret}&redirect_uri={$redirect_uri}&grant_type=authorization_code")
-				.setRequestInfoUrl("https://www.googleapis.com/oauth2/v1/userinfo?access_token={$access_token}")
-				.setRequestInfoMethod(RequestInfoMethod.GET)
-				.addMapping(PARAM_LOGIN, "preferred_username")
-				.addMapping(PARAM_EMAIL, "email")
-				.addMapping(PARAM_FNAME, "given_name")
-				.addMapping(PARAM_LNAME, "family_name");
+	void oauthTest() throws OmException, IOException, InterruptedException {
 		setCryptClassName(SCryptImplementation.class.getCanonicalName());
 		doReturn(true).when(userDao).validLogin(anyString());
 		doReturn(true).when(userDao).checkEmail(eq("openmeetings@pod.land"), eq(Type.OAUTH), nullable(Long.class), nullable(Long.class));
@@ -111,10 +99,28 @@ class TestUserManagerMocked {
 				return userJson;
 			}
 		}).when(userManager).doRequest(any(HttpRequest.class));
+		doReturn(new OAuthServer()
+				.setName("Google")
+				.setIconUrl("https://www.google.com/images/google_favicon_128.png")
+				.setEnabled(false)
+				.setClientId("secret-client-id")
+				.setClientSecret("secret-client-secret")
+				.setRequestKeyUrl("https://accounts.google.com/o/oauth2/auth?redirect_uri={$redirect_uri}&response_type=code&client_id={$client_id}"
+						+ "&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile")
+				.setRequestTokenUrl("https://accounts.google.com/o/oauth2/token")
+				.setRequestTokenMethod(RequestTokenMethod.POST)
+				.setRequestTokenAttributes("code={$code}&client_id={$client_id}&client_secret={$client_secret}&redirect_uri={$redirect_uri}&grant_type=authorization_code")
+				.setRequestInfoUrl("https://www.googleapis.com/oauth2/v1/userinfo?access_token={$access_token}")
+				.setRequestInfoMethod(RequestInfoMethod.GET)
+				.addMapping(PARAM_LOGIN, "preferred_username")
+				.addMapping(PARAM_EMAIL, "email")
+				.addMapping(PARAM_FNAME, "given_name")
+				.addMapping(PARAM_LNAME, "family_name")).when(oauthDao).get(anyLong());
 
-		User u = userManager.loginOAuth("bla-bla-bla", server);
-		assertNotNull(u, "Valid user should be created");
-		assertEquals("openmeetings", u.getLogin(), "User should have valid login");
-		assertEquals("openmeetings@pod.land", u.getAddress().getEmail(), "User should have valid email");
+		userManager.authenticate("bla-bla-bla", "2", User.Type.OAUTH, null, (u, checkOtp) -> {
+			assertNotNull(u, "Valid user should be created");
+			assertEquals("openmeetings", u.getLogin(), "User should have valid login");
+			assertEquals("openmeetings@pod.land", u.getAddress().getEmail(), "User should have valid email");
+		});
 	}
 }

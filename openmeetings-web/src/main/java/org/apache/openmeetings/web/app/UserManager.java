@@ -22,11 +22,13 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.db.dao.user.UserDao.getNewUserInstance;
 import static org.apache.openmeetings.web.app.Application.urlForPage;
-import static org.apache.openmeetings.util.OmException.UNKNOWN;
+import static org.apache.openmeetings.util.OmException.BAD_CREDENTIALS_KEY;
+import static org.apache.openmeetings.util.OmException.UNKNOWN_KEY;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_IGNORE_BAD_SSL;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getBaseUrl;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getDefaultGroup;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getDefaultLang;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.isOtpEnabled;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isSendVerificationEmail;
 
 import java.io.IOException;
@@ -53,8 +55,11 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
+import org.apache.commons.lang3.function.FailableBiConsumer;
+import org.apache.openmeetings.core.ldap.LdapLoginManager;
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.label.LabelDao;
+import org.apache.openmeetings.db.dao.server.OAuth2Dao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.dao.user.IUserManager;
 import org.apache.openmeetings.db.dao.user.UserDao;
@@ -67,6 +72,7 @@ import org.apache.openmeetings.db.entity.user.User.Right;
 import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.db.manager.IClientManager;
 import org.apache.openmeetings.service.mail.EmailManager;
+import org.apache.openmeetings.util.OmException;
 import org.apache.openmeetings.util.crypt.CryptProvider;
 import org.apache.openmeetings.util.crypt.ICrypt;
 import org.apache.openmeetings.web.pages.auth.SignInPage;
@@ -81,6 +87,7 @@ import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Component;
 
+import com.github.openjson.JSONException;
 import com.github.openjson.JSONObject;
 import com.hazelcast.map.IMap;
 
@@ -107,11 +114,52 @@ public class UserManager implements IUserManager {
 	private EmailManager emailManager;
 	@Inject
 	private IClientManager cm;
+	@Inject
+	private LdapLoginManager ldapManager;
+	@Inject
+	private OAuth2Dao oauthDao;
+
 	private HttpClient httpClient;
 
 	private static boolean sendConfirmation() {
 		String baseURL = getBaseUrl();
 		return !Strings.isEmpty(baseURL) && isSendVerificationEmail();
+	}
+
+	/**
+	 * Performs authenticate with mandatory OTP check (if configured and enabled) + `badPwdPenalty`
+	 *
+	 * @param param1 - depends on type: login/OAUTH code
+	 * @param param2 - depends on type: password/OAUTH serverId
+	 * @param type - type of the user to login
+	 * @param domainId - LDAP domain id
+	 * @param onOtp - OTP processor
+	 * @throws OmException in case of error
+	 */
+	@Override
+	public User authenticate(String param1, String param2, Type type, Long domainId
+			, FailableBiConsumer<User, Boolean, OmException> onOtp) throws OmException
+	{
+		try {
+			User u = switch (type) {
+				case LDAP -> ldapManager.login(param1, param2, domainId);
+					/* we will allow login against internal DB in case user 'guess' LDAP password */
+				case USER -> userDao.login(param1, param2);
+				case OAUTH -> loginOAuth(param1, param2);
+				default -> throw new OmException(UNKNOWN_KEY);
+			};
+			if (u != null) {
+				onOtp.accept(u, isOtpEnabled() && u.getOtpSecret() != null);
+			} else {
+				throw new OmException(BAD_CREDENTIALS_KEY);
+			}
+			return u;
+		} catch (JSONException je) {
+			throw new OmException(je);
+		} catch (OmException e) {
+			UserDao.badPwdPenalty();
+			throw e;
+		}
 	}
 
 	/**
@@ -152,14 +200,14 @@ public class UserManager implements IUserManager {
 			}
 			User created = userDao.update(user, null);
 			if (created == null || created.getId() == null) {
-				return UNKNOWN.getKey();
+				return UNKNOWN_KEY;
 			}
 			if (Type.EXTERNAL != created.getType()) {
 				emailManager.queueMail(login, email, ahash, sendConfirmation(), user.getLanguageId());
 			}
 			log.debug("Added user-Id {}", created.getId());
 			return created;
-		}, UNKNOWN.getKey());
+		}, UNKNOWN_KEY);
 	}
 
 	/**
@@ -278,7 +326,20 @@ public class UserManager implements IUserManager {
 		httpClient = builder.build();
 	}
 
-	public User loginOAuth(String code, OAuthServer server) throws IOException, InterruptedException {
+	private User loginOAuth(String code, String serverIdStr) throws OmException {
+		OAuthServer server;
+		try {
+			long serverId = Long.parseLong(serverIdStr);
+			server = oauthDao.get(serverId);
+			log.debug("OAuthServer={}", server);
+		} catch (NumberFormatException e) {
+			log.warn("OAuth server id={} not parsable", serverIdStr);
+			return null;
+		}
+		if (server == null) {
+			log.warn("OAuth server id={} not found", serverIdStr);
+			return null;
+		}
 		if (code == null) {
 			showAuth(server);
 			return null;
@@ -383,7 +444,7 @@ public class UserManager implements IUserManager {
 		return httpClient.send(request, BodyHandlers.ofString()).body();
 	}
 
-	private AuthInfo getToken(String code, OAuthServer server) throws IOException, InterruptedException {
+	private AuthInfo getToken(String code, OAuthServer server) throws OmException {
 		// build url params to request auth token
 		String requestTokenParams = prepareUrl(server.getRequestTokenAttributes(), getParams(server, code, null));
 		// request auth token
@@ -395,18 +456,23 @@ public class UserManager implements IUserManager {
 					.method(server.getRequestTokenMethod().name(), BodyPublishers.ofString(requestTokenParams))
 				).build();
 
-		String resp = doRequest(request);
-		// parse json result
-		AuthInfo result = new AuthInfo(resp);
-		// access token must be specified
-		if (result.accessToken == null) {
-			log.error("Response doesn't contain access_token field:\n {}", resp);
-			return null;
+		try {
+			String resp = doRequest(request);
+			// parse json result
+			AuthInfo result = new AuthInfo(resp);
+			// access token must be specified
+			if (result.accessToken == null) {
+				log.error("Response doesn't contain access_token field:\n {}", resp);
+			} else {
+				return result;
+			}
+		} catch (IOException|InterruptedException e) {
+			throw new OmException(e);
 		}
-		return result;
+		return null;
 	}
 
-	private OAuthUser getAuthParams(AuthInfo authInfo, String code, OAuthServer server) throws IOException, InterruptedException {
+	private OAuthUser getAuthParams(AuthInfo authInfo, String code, OAuthServer server) throws OmException {
 		// prepare url
 		String requestInfoUrl = prepareUrl(server.getRequestInfoUrl(), getParams(server, code, authInfo));
 		HttpRequest.Builder builder = setNoCache(HttpRequest.newBuilder().uri(URI.create(requestInfoUrl)));
@@ -417,10 +483,14 @@ public class UserManager implements IUserManager {
 			builder.method(server.getRequestInfoMethod().name(), BodyPublishers.noBody());
 		}
 
-		String json = doRequest(builder.build());
-		log.debug("User info={}", json);
-		// parse json result
-		return new OAuthUser(json, server);
+		try {
+			String json = doRequest(builder.build());
+			log.debug("User info={}", json);
+			// parse json result
+			return new OAuthUser(json, server);
+		} catch (IOException|InterruptedException e) {
+			throw new OmException(e);
+		}
 	}
 
 	private class LanguageConverter extends PropertyResolverConverter {

@@ -41,7 +41,6 @@ import java.util.TimeZone;
 
 import org.apache.commons.lang3.time.FastDateFormat;
 import org.apache.openmeetings.IWebSession;
-import org.apache.openmeetings.core.ldap.LdapLoginManager;
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.label.LabelDao;
 import org.apache.openmeetings.db.dao.room.InvitationDao;
@@ -63,7 +62,6 @@ import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.db.util.AuthLevelUtil;
 import org.apache.openmeetings.db.util.FormatHelper;
 import org.apache.openmeetings.db.util.LocaleHelper;
-import org.apache.openmeetings.util.OmException;
 import org.apache.openmeetings.web.pages.HashPage;
 import org.apache.openmeetings.web.user.dashboard.MyRoomsWidget;
 import org.apache.openmeetings.web.user.dashboard.MyRoomsWidgetDescriptor;
@@ -131,8 +129,6 @@ public class WebSession extends AbstractAuthenticatedWebSession implements IWebS
 	private GroupDao groupDao;
 	@Inject
 	private UserDao userDao;
-	@Inject
-	private LdapLoginManager ldapManager;
 	@Inject
 	private ConfigurationDao cfgDao;
 	@Inject
@@ -364,30 +360,6 @@ public class WebSession extends AbstractAuthenticatedWebSession implements IWebS
 		iso8601Format = FastDateFormat.getInstance(ISO8601_FULL_FORMAT_STRING, tz);
 		setLocale(LocaleHelper.getLocale(u));
 		sdf = FormatHelper.getDateTimeFormat(u);
-	}
-
-	public boolean signIn(String login, String password, Type type, Long domainId) throws OmException {
-		User u;
-		switch (type) {
-			case LDAP:
-				u = ldapManager.login(login, password, domainId);
-				break;
-			case USER:
-				/* we will allow login against internal DB in case user 'guess' LDAP password */
-				u = userDao.login(login, password);
-				break;
-			case OAUTH:
-				// we did all the checks at this stage, just set the user
-				u = userDao.getByLogin(login, Type.OAUTH, domainId);
-				break;
-			default:
-				throw new OmException("error.unknown");
-		}
-		if (u == null) {
-			return false;
-		}
-		signIn(u);
-		return true;
 	}
 
 	public boolean signIn(User u) {

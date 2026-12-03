@@ -24,9 +24,17 @@ import static org.apache.openmeetings.util.OmFileHelper.PNG_MIME_TYPE;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getApplicationName;
 
 import java.net.UnknownHostException;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.inject.Inject;
 
+import org.apache.openmeetings.db.dao.user.IOtpManager;
+import org.apache.openmeetings.db.dao.user.UserDao;
+import org.apache.openmeetings.db.entity.user.User;
+import org.apache.openmeetings.util.OmException;
 import org.apache.wicket.util.string.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,21 +58,24 @@ import dev.samstevens.totp.time.SystemTimeProvider;
 import dev.samstevens.totp.time.TimeProvider;
 
 @Service
-public class OtpManager {
+public class OtpManager implements IOtpManager {
 	private static final Logger log = LoggerFactory.getLogger(OtpManager.class);
 	// these properties are hardcoded into Google Authenticator :(
 	private static final int DIGITS = 6;
 	private static final int PERIOD = 30;
 	private static final HashingAlgorithm ALGORITHM = HashingAlgorithm.SHA1;
 
-	private final SecretGenerator secretGenerator = new DefaultSecretGenerator(128);
-	private CodeVerifier codeVerifier;
+	@Inject
+	private UserDao userDao;
 	@Value("${otp.issuer}")
 	private String issuer = "";
 	@Value("${otp.ntp.server}")
 	private String ntpServer = "pool.ntp.org";
 	@Value("${otp.ntp.timeout}")
 	private int ntpTimeout = 6;
+
+	private final SecretGenerator secretGenerator = new DefaultSecretGenerator(128);
+	private CodeVerifier codeVerifier;
 
 	@PostConstruct
 	public void init() throws UnknownHostException {
@@ -78,6 +89,7 @@ public class OtpManager {
 		}
 		final DefaultCodeVerifier verifier = new DefaultCodeVerifier(codeGenerator, timeProvider);
 		verifier.setTimePeriod(PERIOD);
+		verifier.setAllowedTimePeriodDiscrepancy(2);
 		codeVerifier = verifier;
 	}
 
@@ -109,7 +121,33 @@ public class OtpManager {
 		return recoveryCodes.generateCodes(16);
 	}
 
-	public boolean verify(String secret, String code) {
-		return codeVerifier.isValidCode(secret, code);
+	@Override
+	public void verify(User u, String otp) throws OmException {
+		try {
+			Integer.valueOf(otp);
+			if (!codeVerifier.isValidCode(u.getOtpSecret(), otp)) {
+				throw new OmException("otp.invalid");
+			}
+		} catch (NumberFormatException e) {
+			// fallback
+			final String[] codes = Strings.isEmpty(u.getOtpRecoveryCodes())
+					? new String[0] : u.getOtpRecoveryCodes().split(" ");
+
+			if (Stream.of(codes).anyMatch(str -> str.equalsIgnoreCase(otp))) {
+				// match found
+				// let's remove recovery code
+				u.setOtpRecoveryCodes(Stream.of(codes)
+						.filter(Predicate.not(Strings::isEmpty))
+						.filter(str -> !str.equalsIgnoreCase(otp))
+						.collect(Collectors.joining(" "))
+						);
+				userDao.update(u, u.getId());
+				return;
+			}
+			throw new OmException("otp.fallback.invalid");
+		} catch (OmException oe) {
+			UserDao.badPwdPenalty();
+			throw oe;
+		}
 	}
 }

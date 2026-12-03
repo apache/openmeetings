@@ -18,6 +18,8 @@
  */
 package org.apache.openmeetings.db.dto.basic;
 
+import static org.apache.openmeetings.util.OmException.UNKNOWN_KEY;
+
 import java.io.Serializable;
 
 import jakarta.xml.bind.annotation.XmlAccessType;
@@ -25,13 +27,11 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
 
-import org.apache.openmeetings.util.OmException;
-
 @XmlRootElement
 @XmlAccessorType(XmlAccessType.FIELD)
 public class ServiceResult implements Serializable {
 	private static final long serialVersionUID = 1L;
-	public static final ServiceResult UNKNOWN = new ServiceResult(OmException.UNKNOWN.getKey(), Type.ERROR);
+	public static final ServiceResult UNKNOWN = new ServiceResult(UNKNOWN_KEY, Type.ERROR);
 	public static final ServiceResult NO_PERMISSION = new ServiceResult("error.notallowed", Type.ERROR);
 	private String message;
 	private String type;

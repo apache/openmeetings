@@ -23,7 +23,6 @@ import static org.apache.openmeetings.web.common.OmWebSocketPanel.CONNECTED_MSG;
 import static org.apache.wicket.util.string.Strings.escapeMarkup;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.Serializable;
 import java.util.List;
@@ -33,6 +32,7 @@ import java.util.function.Consumer;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.web.app.Application;
+import org.apache.openmeetings.web.app.UserManager;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.pages.MainPage;
 import org.apache.openmeetings.util.OmException;
@@ -47,10 +47,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import jakarta.inject.Inject;
+
 public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 	private static final Logger log = LoggerFactory.getLogger(AbstractWicketTesterTest.class);
 	public static final String PATH_CHILD = "main-container:main:contents:child";
 	public static final String PATH_MENU = "main-container:main:topControls:menu:menu";
+
+	@Inject
+	protected UserManager userManager;
+
 	protected WicketTester tester;
 
 	public static WicketTester getWicketTester(Application app) {
@@ -77,6 +83,12 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 		return escapeMarkup(getString(lbl)).toString();
 	}
 
+	protected void signIn(String login, String pwd, User.Type type, Long domain) throws OmException {
+		userManager.authenticate(login, pwd, type, domain, (u, checkOtp) -> {
+			assertTrue(WebSession.get().signIn(u), "Login should be successful");
+		});
+	}
+
 	@BeforeEach
 	public void setUp() throws Exception {
 		tester = getWicketTester(app);
@@ -87,17 +99,9 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 		tester.getSession().setLocale(l);
 	}
 
-	public void login(String login, String password) {
-		WebSession s = WebSession.get();
-		try {
-			if (login != null && password != null) {
-				s.signIn(login, password, Type.USER, null);
-			} else {
-				s.signIn(ADMIN_USERNAME, USER_PASS, Type.USER, null);
-			}
-		} catch (OmException e) {
-			fail(e.getMessage());
-		}
+	public void login(String login, String password) throws OmException {
+		signIn(login, password, Type.USER, null);
+		final WebSession s = WebSession.get();
 		assertTrue(s.isSignedIn(), "Web session is not signed in for user: " + (login != null ? login : ADMIN_USERNAME));
 	}
 
@@ -112,7 +116,7 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 	}
 
 	protected void testArea(String user, Consumer<MainPage> consumer) throws OmException {
-		assertTrue(((WebSession)tester.getSession()).signIn(user, USER_PASS, User.Type.USER, null));
+		signIn(user, USER_PASS, Type.USER, null);
 		MainPage page = tester.startPage(MainPage.class);
 		tester.assertRenderedPage(MainPage.class);
 		tester.executeBehavior((AbstractAjaxBehavior)page.getBehaviorById(1));

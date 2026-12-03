@@ -23,7 +23,7 @@ import static org.apache.openmeetings.db.dao.user.UserDao.getNewUserInstance;
 import static org.apache.openmeetings.db.entity.user.User.DISPLAY_NAME_NA;
 import static org.apache.openmeetings.db.util.AuthLevelUtil.hasAdminLevel;
 import static org.apache.openmeetings.db.util.AuthLevelUtil.hasGroupAdminLevel;
-import static org.apache.openmeetings.util.OmException.UNKNOWN;
+import static org.apache.openmeetings.util.OmException.UNKNOWN_KEY;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getMinLoginLength;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isOtpEnabled;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isSendRegisterEmail;
@@ -315,7 +315,7 @@ public class UserForm extends AdminBaseForm<User> {
 				u = userDao.update(user, pass, getUserId());
 			} catch (Exception e) {
 				log.error("[onSaveSubmit]: ", e);
-				return UNKNOWN.getKey();
+				return UNKNOWN_KEY;
 			}
 			if (isNew && sendEmailAtRegister) {
 				emailManager.queueMail(login.getValue(), email, u.getActivatehash(), false, null);
@@ -325,7 +325,7 @@ public class UserForm extends AdminBaseForm<User> {
 				warning.show(target);
 			}
 			return u;
-		}, UNKNOWN.getKey());
+		}, UNKNOWN_KEY);
 
 		if (obj instanceof String err) {
 			error(getString(err));

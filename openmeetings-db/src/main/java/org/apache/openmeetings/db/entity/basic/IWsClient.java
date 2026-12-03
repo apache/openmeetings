@@ -20,8 +20,6 @@ package org.apache.openmeetings.db.entity.basic;
 
 import java.io.Serializable;
 
-import jakarta.annotation.Nonnull;
-
 /**
  * Necessary for temp clients being created on HashPage
  *
@@ -29,7 +27,7 @@ import jakarta.annotation.Nonnull;
  *
  */
 public interface IWsClient extends Serializable {
-	@Nonnull String getUid();
+	String getUid();
 	int getPageId();
 	String getSessionId();
 }

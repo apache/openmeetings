@@ -20,11 +20,14 @@ package org.apache.openmeetings.db.dao.user;
 
 import java.util.Locale;
 
+import org.apache.commons.lang3.function.FailableBiConsumer;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.util.OmException;
 
 //HACK to bypass cross project compilation
 public interface IUserManager {
+	User authenticate(String param1, String param2, User.Type type, Long domainId
+			, FailableBiConsumer<User, Boolean, OmException> onOtp) throws OmException;
 	Object registerUser(User u, String password, String hash) throws OmException;
 
 	Long getLanguage(Locale loc);

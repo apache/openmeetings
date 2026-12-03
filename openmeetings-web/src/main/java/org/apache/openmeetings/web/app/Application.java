@@ -48,7 +48,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import jakarta.annotation.Nonnull;
 import jakarta.websocket.WebSocketContainer;
 
 import org.apache.openmeetings.IApplication;
@@ -657,7 +656,7 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 	}
 
 	@Override
-	public void publishWsTopic(@Nonnull IClusterWsMessage msg) {
+	public void publishWsTopic(IClusterWsMessage msg) {
 		hazelWsTopic.publish(msg);
 	}
 
