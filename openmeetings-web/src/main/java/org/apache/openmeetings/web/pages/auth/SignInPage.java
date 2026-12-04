@@ -117,8 +117,8 @@ public class SignInPage extends BaseInitedPage {
 		{ // oauth2 login
 			try {
 				ws.setOauthState(null);
-				userManager.authenticate(oauthId.toString()
-					, p.get("code").toOptionalString()
+				userManager.authenticate(p.get("code").toOptionalString()
+					, oauthId.toString()
 					, User.Type.OAUTH, null
 					, onOtp
 				);
