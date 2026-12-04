@@ -166,6 +166,11 @@ public class GeneralUserForm extends Form<User> {
 				.setEnabled(isAdminForm));
 	}
 
+	@Override
+	protected void onModelChanged() {
+		super.onModelChanged();
+		((RestrictiveChoiceProvider<GroupUser>)groupSelect.getProvider()).reset();
+	}
 
 	@Override
 	public void renderHead(IHeaderResponse response) {
@@ -196,9 +201,9 @@ public class GeneralUserForm extends Form<User> {
 		if (!userDao.checkEmail(email.getConvertedInput(), u.getType(), u.getDomainId(), u.getId())) {
 			error(getString("error.email.inuse"));
 		}
-		if (u.getId() != null && isAdminForm && !hasAdminLevel(getRights())) {
+		if (isAdminForm && !hasAdminLevel(getRights())) {
 			// group admin, let's check group modifications
-			Set<Long> originalGroups = userDao.get(u.getId()).getGroupUsers().stream()
+			Set<Long> originalGroups = u.getId() == null ? Set.of() : userDao.get(u.getId()).getGroupUsers().stream()
 				.map(GroupUser::getGroup)
 				.map(Group::getId)
 				.collect(Collectors.toSet());

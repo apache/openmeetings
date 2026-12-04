@@ -18,9 +18,9 @@
  */
 package org.apache.openmeetings.web.util;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 import org.wicketstuff.select2.ChoiceProvider;
@@ -39,17 +39,16 @@ public abstract class RestrictiveChoiceProvider<T> extends ChoiceProvider<T> {
 		return id;
 	}
 
+	public void reset() {
+		ids.clear();
+	}
+
 	@Override
 	public final Collection<T> toChoices(Collection<String> inIds) {
-		Collection<T> c = new ArrayList<>();
-		for (String id : inIds) {
-			if (ids.contains(id)) {
-				T e = fromId(id);
-				if (e != null) {
-					c.add(e);
-				}
-			}
-		}
-		return c;
+		return inIds.stream()
+			.filter(id -> ids.contains(id))
+			.map(this::fromId)
+			.filter(Objects::nonNull)
+			.toList();
 	}
 }

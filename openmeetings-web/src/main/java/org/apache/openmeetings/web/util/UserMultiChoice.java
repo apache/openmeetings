@@ -38,6 +38,12 @@ public class UserMultiChoice extends OmSelect2MultiChoice<User> {
 	}
 
 	@Override
+	protected void onModelChanged() {
+		super.onModelChanged();
+		((RestrictiveChoiceProvider<User>)getProvider()).reset();
+	}
+
+	@Override
 	public void renderHead(IHeaderResponse response) {
 		super.renderHead(response);
 		response.render(new PriorityHeaderItem(JavaScriptHeaderItem.forReference(new JavaScriptResourceReference(getClass(), "user-multi-choice.js"), "user-multi-choice")));

@@ -23,7 +23,6 @@ import static org.apache.openmeetings.web.common.confirmation.ConfirmationHelper
 import org.apache.openmeetings.web.common.FormActionsPanel;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
-import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.model.Model;
@@ -32,7 +31,7 @@ public abstract class AdminActionsPanel<T> extends FormActionsPanel<T> {
 	private static final long serialVersionUID = 1L;
 	private final Label newRecord = new Label("newRecord", Model.of(""));
 	private final Form<T> form;
-	private AjaxButton newBtn;
+	private AjaxLink<Void> newBtn;
 	private AjaxLink<Void> delBtn;
 	private AjaxLink<Void> restoreBtn;
 
@@ -46,23 +45,16 @@ public abstract class AdminActionsPanel<T> extends FormActionsPanel<T> {
 		newRecord.setDefaultModelObject(getString("155"));
 		add(newRecord.setVisible(false).setOutputMarkupId(true));
 
-		newBtn = new AjaxButton("btn-new", form) {
+		newBtn = new AjaxLink<>("btn-new") {
 			private static final long serialVersionUID = 1L;
 
 			@Override
-			protected void onSubmit(AjaxRequestTarget target) {
+			public void onClick(AjaxRequestTarget target) {
 				// repaint the feedback panel so that it is hidden
 				target.add(feedback);
 				newRecord.setVisible(true);
 				target.add(newRecord);
 				onNewSubmit(target, form);
-			}
-
-			@Override
-			protected void onError(AjaxRequestTarget target) {
-				// repaint the feedback panel so errors are shown
-				target.add(feedback);
-				AdminActionsPanel.this.onError(target, form);
 			}
 		};
 		// add a cancel button that can be used to submit the form via ajax

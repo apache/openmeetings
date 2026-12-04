@@ -228,6 +228,7 @@ public class UserForm extends AdminBaseForm<User> {
 		setDelVisible(enabled && !isNew);
 		setRestoreVisible(enabled && !nd);
 		setPurgeVisible(enabled && !isNew);
+		((RestrictiveChoiceProvider<Right>)rightsSelect.getProvider()).reset();
 		password.setModelObject(null);
 		generalForm.updateModelObject(u, true);
 		passValidator.setUser(u);
@@ -412,10 +413,10 @@ public class UserForm extends AdminBaseForm<User> {
 		if (!userDao.checkLogin(login.getConvertedInput(), u.getType(), u.getDomainId(), u.getId())) {
 			error(getString("error.login.inuse"));
 		}
-		if (u.getId() != null && !isAdmin(getRights())) {
+		if (!isAdmin(getRights())) {
 			// group admin, let's check rights modifications
-			Set<Right> originalRights = userDao.get(u.getId()).getRights();
-			Set<Right> currentRights = Set.copyOf(rightsSelect.getConvertedInput());
+			Set<Right> originalRights = u.getId() == null ? Set.of() : userDao.get(u.getId()).getRights();
+			Set<Right> currentRights = rightsSelect.getConvertedInput() == null ? Set.of() : Set.copyOf(rightsSelect.getConvertedInput());
 			if (Stream.concat(originalRights.stream().filter(Predicate.not(currentRights::contains))
 					, currentRights.stream().filter(Predicate.not(originalRights::contains)))
 				.anyMatch(Predicate.not(Right::isGroupAdminAllowed)))

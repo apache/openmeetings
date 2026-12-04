@@ -120,6 +120,7 @@ public class RoomForm extends AdminBaseForm<Room> {
 	private IModel<User> moderator2add = Model.of((User)null);
 	private IModel<Collection<BaseFileItem>> files2add = new CollectionModel<>(new ArrayList<>());
 	private IModel<Long> wbIdx = Model.of(0L);
+	private OmSelect2MultiChoice<RoomGroup> groupsSelect = null;
 
 	@Inject
 	private GroupDao groupDao;
@@ -168,7 +169,7 @@ public class RoomForm extends AdminBaseForm<Room> {
 		for (Group org : orgList) {
 			orgRooms.add(new RoomGroup(org, getModelObject()));
 		}
-		add(new OmSelect2MultiChoice<>("groups", null, new RestrictiveChoiceProvider<RoomGroup>() {
+		groupsSelect = new OmSelect2MultiChoice<>("groups", null, new RestrictiveChoiceProvider<RoomGroup>() {
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -201,7 +202,8 @@ public class RoomForm extends AdminBaseForm<Room> {
 				Group g = groupDao.get(id);
 				return new RoomGroup(g, RoomForm.this.getModelObject());
 			}
-		}).setLabel(new ResourceModel("828")).setRequired(isGroupAdmin));
+		});
+		add(groupsSelect.setLabel(new ResourceModel("828")).setRequired(isGroupAdmin));
 
 		add(new CheckBox("isDemoRoom"));
 		TextField<Integer> demoTime = new TextField<>("demoTime");
@@ -415,6 +417,12 @@ public class RoomForm extends AdminBaseForm<Room> {
 				updateView(target);
 			}
 		}.setOutputMarkupId(true));
+	}
+
+	@Override
+	protected void onModelChanged() {
+		super.onModelChanged();
+		((RestrictiveChoiceProvider<RoomGroup>)groupsSelect.getProvider()).reset();
 	}
 
 	void updateClients(AjaxRequestTarget target) {
