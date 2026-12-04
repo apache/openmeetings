@@ -18,6 +18,7 @@
  */
 package org.apache.openmeetings.web.pages.auth;
 
+import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.util.OmException;
 import org.apache.openmeetings.web.app.OtpManager;
@@ -125,6 +126,7 @@ public class OtpDialog extends Modal<User> {
 			try {
 				otpManager.verify(OtpDialog.this.getModelObject(), otpField.getConvertedInput());
 			} catch (OmException e) {
+				UserDao.badPwdPenalty();
 				error(getString(e.getKey()));
 			}
 		}

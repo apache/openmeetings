@@ -145,9 +145,6 @@ public class OtpManager implements IOtpManager {
 				return;
 			}
 			throw new OmException("otp.fallback.invalid");
-		} catch (OmException oe) {
-			UserDao.badPwdPenalty();
-			throw oe;
 		}
 	}
 }
