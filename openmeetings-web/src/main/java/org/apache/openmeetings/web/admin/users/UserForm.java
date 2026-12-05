@@ -33,10 +33,12 @@ import static org.apache.wicket.validation.validator.StringValidator.minimumLeng
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.openmeetings.core.util.StrongPasswordValidator;
@@ -45,6 +47,8 @@ import org.apache.openmeetings.db.dao.server.OAuth2Dao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.server.LdapConfig;
 import org.apache.openmeetings.db.entity.server.OAuthServer;
+import org.apache.openmeetings.db.entity.user.Group;
+import org.apache.openmeetings.db.entity.user.GroupUser;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Right;
 import org.apache.openmeetings.db.entity.user.User.Type;
@@ -211,22 +215,13 @@ public class UserForm extends AdminBaseForm<User> {
 		super.onModelChanged();
 		User u = getModelObject();
 		boolean isNew = u.getId() == null;
-		// This form is enabled if:
-		boolean nd = !u.isDeleted(); // user is NOT deleted
-		boolean enabled = nd
-			&& (isAdmin(getRights()) // edited by 'full' admin
-				|| isNew // the user is new
-				// group admin can edit themselves
-				|| WebSession.getUserId().equals(u.getId())
-				// the user is NOT new and has only rights allowed for group admin
-				|| (!isNew && u.getRights().stream().allMatch(Right::isGroupAdminAllowed))
-			);
+		boolean enabled = isEditable(u);
 		mainContainer.setEnabled(enabled);
 		otpEnabled.setModelObject(u.getOtpSecret() != null)
 				.setEnabled(isOtpEnabled() && u.getOtpSecret() != null); // admin can only disable OTP
 		setSaveVisible(enabled);
 		setDelVisible(enabled && !isNew);
-		setRestoreVisible(enabled && !nd);
+		setRestoreVisible(enabled && u.isDeleted());
 		setPurgeVisible(enabled && !isNew);
 		((RestrictiveChoiceProvider<Right>)rightsSelect.getProvider()).reset();
 		password.setModelObject(null);
@@ -270,6 +265,41 @@ public class UserForm extends AdminBaseForm<User> {
 		} else {
 			saveUser(target, password.getConvertedInput());
 		}
+	}
+
+	// This form is enabled if:
+	private boolean isEditable(User u) {
+		if (u.isDeleted()) {
+			return false; // MUST 'restore' first
+		}
+		if (isAdmin(getRights()) // edited by 'full' admin
+			|| u.getId() == null // the user is new
+			// group admin can edit themselves
+			|| WebSession.getUserId().equals(u.getId())
+		) {
+			return true;
+		}
+		User curAdmin = userDao.get(getUserId());
+		Set<Long> curAdminedGroups = curAdmin.getGroupUsers().stream()
+			.filter(GroupUser::isModerator)
+			.map(GroupUser::getGroup)
+			.map(Group::getId)
+			.collect(Collectors.toSet());
+		Set<Long> userAdminedGroups = u.getGroupUsers().stream()
+			.filter(GroupUser::isModerator)
+			.map(GroupUser::getGroup)
+			.map(Group::getId)
+			.collect(Collectors.toCollection(HashSet::new));
+		userAdminedGroups.removeAll(curAdminedGroups);
+		if (!userAdminedGroups.isEmpty()) {
+			// user being edited moderates other groups than the current one
+			return false;
+		}
+		if (u.getRights().stream().allMatch(Right::isGroupAdminAllowed)) {
+			// the user has only rights allowed for group admin
+			return true;
+		}
+		return false;
 	}
 
 	private static boolean isAdmin(Set<User.Right> rights) {

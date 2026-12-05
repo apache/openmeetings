@@ -21,12 +21,14 @@ package org.apache.openmeetings.web.pages.admin;
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.web.util.OmUrlFragment.TYPE_USER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.apache.openmeetings.db.entity.user.Group;
+import org.apache.openmeetings.db.entity.user.GroupUser;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.util.OmException;
 import org.apache.openmeetings.web.AbstractWicketTesterTest;
@@ -38,12 +40,23 @@ import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.FormComponent;
 import org.apache.wicket.markup.repeater.Item;
+import org.apache.wicket.markup.repeater.data.DataView;
 import org.apache.wicket.util.string.StringValue;
 import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.Test;
 
 class TestAdminUser extends AbstractWicketTesterTest {
 	private static final String PATH_FORM = "form";
+
+	@SuppressWarnings("unchecked")
+	private Item<User> findUser(UsersPanel panel, String login) {
+		DataView<User> userList = (DataView<User>)panel.get("listContainer:userList");
+		return userList.streamChildren()
+			.filter(Item.class::isInstance)
+			.map(Item.class::cast)
+			.filter(i -> login.equals(((User)i.getModelObject()).getLogin()))
+			.findFirst().orElse(null);
+	}
 
 	@Test
 	void groupAdminCreateUser() throws OmException {
@@ -55,10 +68,10 @@ class TestAdminUser extends AbstractWicketTesterTest {
 			UsersPanel panel = (UsersPanel)p.get(PATH_CHILD);
 
 			// open admin
-			@SuppressWarnings("unchecked")
-			Item<User> adminItem = (Item<User>)panel.get("listContainer:userList:1");
+			Item<User> adminItem = findUser(panel, ADMIN_USERNAME);
+			assertNotNull(adminItem, "Admin should be in the list");
 			User admin = adminItem.getModelObject();
-			assertTrue(admin.getRights().contains(User.Right.ADMIN), "#1 should be admin user");
+			assertTrue(admin.getRights().contains(User.Right.ADMIN), "Admin user should have proper rights");
 			tester.executeBehavior(adminItem.getBehaviors(AjaxEventBehavior.class).getFirst());
 			@SuppressWarnings("unchecked")
 			Form<User> form = (Form<User>)panel.get(PATH_FORM);
@@ -91,6 +104,40 @@ class TestAdminUser extends AbstractWicketTesterTest {
 
 			tester.assertNoErrorMessage();
 			assertNotNull(userDao.getByLogin(login, User.Type.USER, null));
+		});
+	}
+
+	@Test
+	void groupAdminEditGroupAdmin() throws Exception {
+		final String prefix = "TestAdminUser_groupAdminEditGroupAdmin";
+		Group grp2 = new Group();
+		grp2.setName(prefix + "Grp" + randomUUID());
+		groupDao.update(grp2, null);
+
+		User admin2 = createUser();
+		admin2.addGroup(groupDao.get(GROUP));
+		GroupUser gu = new GroupUser(grp2, admin2);
+		gu.setModerator(true);
+		admin2.getGroupUsers().add(gu);
+		userDao.update(admin2, null);
+
+		testArea(GROUP_ADMIN_USERNAME, p -> {
+			tester.getRequest().setParameter(AreaKeys.ADMIN.zone(), TYPE_USER);
+			tester.executeBehavior(p.getBehaviors(AbstractAjaxBehavior.class).getFirst());
+			tester.assertComponent(PATH_CHILD, UsersPanel.class);
+
+			UsersPanel panel = (UsersPanel)p.get(PATH_CHILD);
+
+			// open admin2
+			Item<User> adminItem = findUser(panel, admin2.getLogin());
+			assertNotNull(adminItem, "Admin2 should be in the list");
+			User admin = adminItem.getModelObject();
+			assertFalse(admin.getRights().contains(User.Right.ADMIN), "Admin2 should NOT be admin user");
+			tester.executeBehavior(adminItem.getBehaviors(AjaxEventBehavior.class).getFirst());
+			@SuppressWarnings("unchecked")
+			Form<User> form = (Form<User>)panel.get(PATH_FORM);
+			assertEquals(admin.getId(), form.getModelObject().getId(), "Form was correctly updated");
+			assertFalse(form.get("adminForm").isEnabled(), "Form must be disabled");
 		});
 	}
 }

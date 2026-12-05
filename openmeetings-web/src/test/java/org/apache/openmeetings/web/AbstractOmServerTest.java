@@ -208,7 +208,7 @@ public abstract class AbstractOmServerTest {
 		return "pass1_!@#$%_A";
 	}
 
-	public static User getUser(String uuid) throws Exception {
+	public static User getUser(String uuid) {
 		User u = new User();
 		// add user
 		u.setFirstname("firstname" + uuid);
@@ -223,11 +223,11 @@ public abstract class AbstractOmServerTest {
 		return u;
 	}
 
-	public User createUser() throws Exception {
+	public User createUser() {
 		return createUser(randomUUID().toString());
 	}
 
-	public User createUser(String uuid) throws Exception {
+	public User createUser(String uuid) {
 		return createUser(getUser(uuid));
 	}
 
