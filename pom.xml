@@ -98,7 +98,7 @@
 		<io.prometheus.version>1.10.0</io.prometheus.version>
 		<aspectjtools.version>1.9.27</aspectjtools.version>
 		<simple-xml.version>2.7.1</simple-xml.version>
-		<jettison.version>1.5.7</jettison.version>
+		<jettison.version>1.5.8</jettison.version>
 		<site.basedir>${project.basedir}</site.basedir>
 		<src.pack.skip>false</src.pack.skip>
 		<openjpa.version>4.2.0</openjpa.version>
