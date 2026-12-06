@@ -121,6 +121,7 @@ public class RoomForm extends AdminBaseForm<Room> {
 	private IModel<Collection<BaseFileItem>> files2add = new CollectionModel<>(new ArrayList<>());
 	private IModel<Long> wbIdx = Model.of(0L);
 	private OmSelect2MultiChoice<RoomGroup> groupsSelect = null;
+	private OmSelect2MultiChoice<BaseFileItem> files2addSelect = null;
 
 	@Inject
 	private GroupDao groupDao;
@@ -203,7 +204,7 @@ public class RoomForm extends AdminBaseForm<Room> {
 				return new RoomGroup(g, RoomForm.this.getModelObject());
 			}
 		});
-		add(groupsSelect.setLabel(new ResourceModel("828")).setRequired(isGroupAdmin));
+		add(groupsSelect.setLabel(new ResourceModel("126")).setRequired(isGroupAdmin));
 
 		add(new CheckBox("isDemoRoom"));
 		TextField<Integer> demoTime = new TextField<>("demoTime");
@@ -324,30 +325,31 @@ public class RoomForm extends AdminBaseForm<Room> {
 
 		// Files
 		Form<Void> filesForm = new Form<>("filesForm");
-		add(filesForm.add(new OmSelect2MultiChoice<>("files2add", files2add, new ChoiceProvider<BaseFileItem>() {
-				private static final long serialVersionUID = 1L;
+		files2addSelect = new OmSelect2MultiChoice<>("files2add", files2add, new RestrictiveChoiceProvider<BaseFileItem>() {
+			private static final long serialVersionUID = 1L;
 
-				@Override
-				public String getDisplayValue(BaseFileItem f) {
-					return f.getName();
-				}
+			@Override
+			public String getDisplayValue(BaseFileItem f) {
+				return f.getName();
+			}
 
-				@Override
-				public String getIdValue(BaseFileItem f) {
-					return "" + f.getId();
-				}
+			@Override
+			public String toId(BaseFileItem f) {
+				return String.valueOf(f.getId());
+			}
 
-				@Override
-				public void query(String term, int page, Response<BaseFileItem> response) {
-					response.addAll(fileDao.getAllRoomFiles(term, page * PAGE_SIZE, PAGE_SIZE, RoomForm.this.getModelObject().getId(), orgList));
-					response.setHasMore(PAGE_SIZE == response.getResults().size());
-				}
+			@Override
+			public BaseFileItem fromId(String id) {
+				return fileDao.get(Long.valueOf(id));
+			}
 
-				@Override
-				public Collection<BaseFileItem> toChoices(Collection<String> ids) {
-					return fileDao.get(ids);
-				}
-			}).setLabel(new ResourceModel("245")))
+			@Override
+			public void query(String term, int page, Response<BaseFileItem> response) {
+				response.addAll(fileDao.getAllRoomFiles(term, page * PAGE_SIZE, PAGE_SIZE, RoomForm.this.getModelObject().getId(), orgList));
+				response.setHasMore(PAGE_SIZE == response.getResults().size());
+			}
+		});
+		add(filesForm.add(files2addSelect.setLabel(new ResourceModel("245")))
 			.add(new TextField<>("wbidx", wbIdx) {
 				private static final long serialVersionUID = 1L;
 
@@ -422,7 +424,8 @@ public class RoomForm extends AdminBaseForm<Room> {
 	@Override
 	protected void onModelChanged() {
 		super.onModelChanged();
-		((RestrictiveChoiceProvider<RoomGroup>)groupsSelect.getProvider()).reset();
+		RestrictiveChoiceProvider.reset(groupsSelect);
+		RestrictiveChoiceProvider.reset(files2addSelect);
 	}
 
 	void updateClients(AjaxRequestTarget target) {

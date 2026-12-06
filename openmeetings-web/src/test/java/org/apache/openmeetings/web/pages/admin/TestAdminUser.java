@@ -19,19 +19,28 @@
 package org.apache.openmeetings.web.pages.admin;
 
 import static java.util.UUID.randomUUID;
+import static org.apache.openmeetings.web.util.OmUrlFragment.TYPE_ROOM;
 import static org.apache.openmeetings.web.util.OmUrlFragment.TYPE_USER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import org.apache.openmeetings.db.dao.file.FileItemDao;
+import org.apache.openmeetings.db.dao.room.RoomDao;
+import org.apache.openmeetings.db.entity.file.BaseFileItem;
+import org.apache.openmeetings.db.entity.file.FileItem;
+import org.apache.openmeetings.db.entity.room.Room;
+import org.apache.openmeetings.db.entity.room.RoomGroup;
 import org.apache.openmeetings.db.entity.user.Group;
 import org.apache.openmeetings.db.entity.user.GroupUser;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.util.OmException;
 import org.apache.openmeetings.web.AbstractWicketTesterTest;
+import org.apache.openmeetings.web.admin.rooms.RoomsPanel;
 import org.apache.openmeetings.web.admin.users.UsersPanel;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.util.OmUrlFragment.AreaKeys;
@@ -45,8 +54,14 @@ import org.apache.wicket.util.string.StringValue;
 import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.Test;
 
+import jakarta.inject.Inject;
+
 class TestAdminUser extends AbstractWicketTesterTest {
 	private static final String PATH_FORM = "form";
+	@Inject
+	private RoomDao roomDao;
+	@Inject
+	private FileItemDao fileDao;
 
 	@SuppressWarnings("unchecked")
 	private Item<User> findUser(UsersPanel panel, String login) {
@@ -138,6 +153,48 @@ class TestAdminUser extends AbstractWicketTesterTest {
 			Form<User> form = (Form<User>)panel.get(PATH_FORM);
 			assertEquals(admin.getId(), form.getModelObject().getId(), "Form was correctly updated");
 			assertFalse(form.get("adminForm").isEnabled(), "Form must be disabled");
+		});
+	}
+
+	@Test
+	void groupAdminCreateRoom() throws OmException {
+		testArea(GROUP_ADMIN_USERNAME, p -> {
+			tester.getRequest().setParameter(AreaKeys.ADMIN.zone(), TYPE_ROOM);
+			tester.executeBehavior(p.getBehaviors(AbstractAjaxBehavior.class).getFirst());
+			tester.assertComponent(PATH_CHILD, RoomsPanel.class);
+
+			RoomsPanel panel = (RoomsPanel)p.get(PATH_CHILD);
+
+			final String roomName = "TestAdminUser_groupAdminCreateRoom" + randomUUID();
+			// test create
+			User grpAdmin = userDao.get(WebSession.getUserId());
+			Group grp = grpAdmin.getGroupUsers().getFirst().getGroup();
+			FormTester userTester = tester.newFormTester(PATH_CHILD + ":" + PATH_FORM);
+			userTester.setValue("name", roomName);
+			@SuppressWarnings("unchecked")
+			FormComponent<RoomGroup> groups = (FormComponent<RoomGroup>)panel.get(PATH_FORM + ":groups");
+			tester.getRequest()
+				.getPostParameters()
+				.setParameterValues(groups.getInputName(), List.of(StringValue.valueOf(grp.getId())));
+
+			FileItem fi = new FileItem();
+			fi.setType(FileItem.Type.IMAGE);
+			fi.setOwnerId(userDao.getByLogin(ADMIN_USERNAME, User.Type.USER, null).getId());
+			fi = fileDao.update(fi);
+			assertNotNull(fi.getId(), "FileItem should be created");
+
+			@SuppressWarnings("unchecked")
+			FormComponent<BaseFileItem> files = (FormComponent<BaseFileItem>)panel.get(PATH_FORM + ":filesForm:files2add");
+			tester.getRequest()
+				.getPostParameters()
+				.setParameterValues(files.getInputName(), List.of(StringValue.valueOf(fi.getId())));
+			tester.executeBehavior(panel.get(PATH_FORM + ":filesForm:addFiles").getBehaviors(AjaxEventBehavior.class).getFirst());
+			userTester.submit("buttons:btn-save");
+
+			tester.assertNoErrorMessage();
+			List<Room> rooms = roomDao.adminGet(roomName, 0, 1, null);
+			assertEquals(1, rooms.size(), "The room should be created");
+			assertNull(rooms.getFirst().getFiles(), "There should be no files");
 		});
 	}
 }

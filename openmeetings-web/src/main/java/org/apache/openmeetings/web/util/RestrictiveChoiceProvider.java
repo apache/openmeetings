@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
+import org.wicketstuff.select2.AbstractSelect2Choice;
 import org.wicketstuff.select2.ChoiceProvider;
 
 public abstract class RestrictiveChoiceProvider<T> extends ChoiceProvider<T> {
@@ -50,5 +51,11 @@ public abstract class RestrictiveChoiceProvider<T> extends ChoiceProvider<T> {
 			.map(this::fromId)
 			.filter(Objects::nonNull)
 			.toList();
+	}
+
+	public static <T, M> void reset(AbstractSelect2Choice<T, M> choice) {
+		if (choice.getProvider() instanceof RestrictiveChoiceProvider<T> prov) {
+			prov.reset();
+		}
 	}
 }

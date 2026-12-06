@@ -40,7 +40,7 @@ public class UserMultiChoice extends OmSelect2MultiChoice<User> {
 	@Override
 	protected void onModelChanged() {
 		super.onModelChanged();
-		((RestrictiveChoiceProvider<User>)getProvider()).reset();
+		RestrictiveChoiceProvider.reset(this);
 	}
 
 	@Override

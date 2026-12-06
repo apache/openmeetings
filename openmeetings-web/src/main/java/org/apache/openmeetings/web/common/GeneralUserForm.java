@@ -169,7 +169,7 @@ public class GeneralUserForm extends Form<User> {
 	@Override
 	protected void onModelChanged() {
 		super.onModelChanged();
-		((RestrictiveChoiceProvider<GroupUser>)groupSelect.getProvider()).reset();
+		RestrictiveChoiceProvider.reset(groupSelect);
 	}
 
 	@Override

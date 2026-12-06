@@ -223,7 +223,8 @@ public class UserForm extends AdminBaseForm<User> {
 		setDelVisible(enabled && !isNew);
 		setRestoreVisible(enabled && u.isDeleted());
 		setPurgeVisible(enabled && !isNew);
-		((RestrictiveChoiceProvider<Right>)rightsSelect.getProvider()).reset();
+
+		RestrictiveChoiceProvider.reset(rightsSelect);
 		password.setModelObject(null);
 		generalForm.updateModelObject(u, true);
 		passValidator.setUser(u);
