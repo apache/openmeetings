@@ -74,6 +74,16 @@ public class Chat extends Panel {
 	private final AbstractDefaultAjaxBehavior chatActivity = new AbstractDefaultAjaxBehavior() {
 		private static final long serialVersionUID = 1L;
 
+		private boolean needModeration(ChatMessage m, long roomId) {
+			if (m == null || !m.isNeedModeration()) {
+				return false;
+			}
+			if (m.getToRoom() == null || !m.getToRoom().getId().equals(roomId)) {
+				return false;
+			}
+			return isModerator(cm, getUserId(), roomId);
+		}
+
 		@Override
 		protected void respond(AjaxRequestTarget target) {
 			try {
@@ -82,7 +92,7 @@ public class Chat extends Panel {
 				if ("accept".equals(type)) {
 					long msgId = getRequest().getRequestParameters().getParameterValue(PARAM_MSG_ID).toLong();
 					ChatMessage m = chatDao.get(msgId);
-					if (m.isNeedModeration() && isModerator(cm, getUserId(), roomId)) {
+					if (needModeration(m, roomId)) {
 						m.setNeedModeration(false);
 						chatDao.update(m);
 						ChatWebSocketHelper.sendRoom(m, getMessage(List.of(m)).put("mode",  "accept"));

@@ -100,11 +100,11 @@ function __updateCount() {
 }
 function __sortUserList() {
 	const container = $('#room-sidebar-tab-users .user-list .users');
-	container.find('.user.entry').sort((_u1, _u2) => {
+	$(container.find('.user.entry').get().sort((_u1, _u2) => {
 		const u1 = $(_u1)
 			, u2 = $(_u2);
 		return u2.data('level') - u1.data('level') || u1.attr('title').localeCompare(u2.attr('title'));
-	}).appendTo(container);
+	})).appendTo(container);
 }
 
 
