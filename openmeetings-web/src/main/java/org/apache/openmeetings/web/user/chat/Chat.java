@@ -84,6 +84,13 @@ public class Chat extends Panel {
 			return isModerator(cm, getUserId(), roomId);
 		}
 
+		private boolean typing(String type, long roomId) {
+			if (type == null || !type.startsWith("typing")) {
+				return false;
+			}
+			return cm.isInRoom(roomId, getUserId());
+		}
+
 		@Override
 		protected void respond(AjaxRequestTarget target) {
 			try {
@@ -99,7 +106,7 @@ public class Chat extends Panel {
 					} else {
 						log.error("It seems like we are being hacked!!!!");
 					}
-				} else if (type != null && type.indexOf("typing") > -1) {
+				} else if (typing(type, roomId)) {
 					WebSocketHelper.sendRoom(roomId
 							, new JSONObject().put(PARAM_TYPE, "typing")
 									.put("active", type.indexOf("start") > -1)
