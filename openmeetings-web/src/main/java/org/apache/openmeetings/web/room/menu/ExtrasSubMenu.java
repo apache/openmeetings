@@ -29,6 +29,7 @@ import org.apache.openmeetings.db.entity.user.Group;
 import org.apache.openmeetings.web.common.menu.OmMenuItem;
 import org.apache.openmeetings.web.room.RoomPanel;
 import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.core.util.string.JavaScriptUtils;
 import org.apache.wicket.injection.Injector;
 
 import jakarta.inject.Inject;
@@ -61,7 +62,8 @@ public class ExtrasSubMenu implements Serializable {
 
 				@Override
 				public void onClick(AjaxRequestTarget target) {
-					target.appendJavaScript(String.format("window.open('%s', '_blank');", em.getLink()));
+					target.appendJavaScript(String.format("window.open('%s', '_blank');"
+							, JavaScriptUtils.escapeQuotes(em.getLink())));
 				}
 			});
 		}

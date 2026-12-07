@@ -21,8 +21,6 @@ package org.apache.openmeetings.web.common;
 import static org.apache.openmeetings.web.app.WebSession.getUserId;
 import static org.apache.openmeetings.web.app.WebSession.getRights;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Locale;
 
 import org.apache.openmeetings.db.dao.user.GroupDao;
@@ -31,14 +29,14 @@ import org.apache.openmeetings.db.entity.user.Group;
 import org.apache.openmeetings.db.entity.user.GroupUser;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.util.AuthLevelUtil;
+import org.apache.openmeetings.web.util.RestrictiveChoiceProvider;
 import org.apache.wicket.injection.Injector;
 import org.apache.wicket.util.string.Strings;
-import org.wicketstuff.select2.ChoiceProvider;
 import org.wicketstuff.select2.Response;
 
 import jakarta.inject.Inject;
 
-public class GroupChoiceProvider extends ChoiceProvider<Group> {
+public class GroupChoiceProvider extends RestrictiveChoiceProvider<Group> {
 	private static final long serialVersionUID = 1L;
 	public static final long PAGE_SIZE = 5;
 
@@ -72,23 +70,17 @@ public class GroupChoiceProvider extends ChoiceProvider<Group> {
 		response.setHasMore(page * PAGE_SIZE + response.getResults().size() < count);
 	}
 
-	@Override
-	public Collection<Group> toChoices(Collection<String> ids) {
-		Collection<Group> c = new ArrayList<>();
-		for (String id : ids) {
-			c.add(groupDao.get(Long.valueOf(id)));
-		}
-		return c;
+	public String toId(Group choice) {
+		Long id = choice.getId();
+		return id == null ? null : "" + id;
+	}
+
+	public Group fromId(String id) {
+		return groupDao.get(Long.valueOf(id));
 	}
 
 	@Override
 	public String getDisplayValue(Group choice) {
 		return choice.getName();
-	}
-
-	@Override
-	public String getIdValue(Group choice) {
-		Long id = choice.getId();
-		return id == null ? null : "" + id;
 	}
 }

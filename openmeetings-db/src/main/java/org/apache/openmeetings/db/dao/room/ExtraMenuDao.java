@@ -49,6 +49,7 @@ public class ExtraMenuDao implements IGroupAdminDataProviderDao<ExtraMenu> {
 	@Override
 	public ExtraMenu get(Long id) {
 		return single(em.createNamedQuery("getExtraMenuById", ExtraMenu.class)
+				.setParameter("id", id)
 				.getResultList());
 	}
 
@@ -95,7 +96,7 @@ public class ExtraMenuDao implements IGroupAdminDataProviderDao<ExtraMenu> {
 
 	@Override
 	public void delete(ExtraMenu entity, Long userId) {
-		em.remove(entity);
+		em.remove(get(entity.getId()));
 	}
 
 	@Override

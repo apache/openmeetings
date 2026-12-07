@@ -27,10 +27,12 @@ import org.apache.openmeetings.db.dao.room.ExtraMenuDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.entity.room.ExtraMenu;
 import org.apache.openmeetings.db.entity.user.Group;
+import org.apache.openmeetings.db.util.FormatHelper;
 import org.apache.openmeetings.web.admin.AdminBaseForm;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.common.GroupChoiceProvider;
 import org.apache.openmeetings.web.util.OmSelect2MultiChoice;
+import org.apache.openmeetings.web.util.RestrictiveChoiceProvider;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.form.Form;
@@ -39,6 +41,8 @@ import org.apache.wicket.markup.html.form.TextArea;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.model.util.CollectionModel;
+import org.apache.wicket.util.string.Strings;
+import org.apache.wicket.validation.validator.UrlValidator;
 
 import jakarta.inject.Inject;
 
@@ -48,6 +52,7 @@ public class ExtraForm extends AdminBaseForm<ExtraMenu> {
 	final OmSelect2MultiChoice<Group> groups = new OmSelect2MultiChoice<>("groups"
 			, new CollectionModel<>(new ArrayList<>())
 			, new GroupChoiceProvider());
+	private final RequiredTextField<String> link = new RequiredTextField<String>("link");
 
 	@Inject
 	private ExtraMenuDao menuDao;
@@ -63,7 +68,10 @@ public class ExtraForm extends AdminBaseForm<ExtraMenu> {
 	protected void onInitialize() {
 		super.onInitialize();
 		add(new RequiredTextField<String>("name").setLabel(new ResourceModel("165")));
-		add(new RequiredTextField<String>("link").setLabel(new ResourceModel("admin.extra.link")));
+		add(link
+			.setLabel(new ResourceModel("admin.extra.link"))
+			.add(new UrlValidator())
+		);
 		add(groups.setLabel(new ResourceModel("126")).setRequired(hasGroupAdminLevel(getRights())));
 		add(new TextArea<String>("description").setLabel(new ResourceModel("lbl.description")));
 	}
@@ -75,6 +83,9 @@ public class ExtraForm extends AdminBaseForm<ExtraMenu> {
 		for (Group g : groups.getModelObject()) {
 			m.getGroups().add(g.getId());
 		}
+		String sanitized = FormatHelper.sanitize("<a href=\"" + Strings.escapeMarkup(m.getLink()) + "\"></a>");
+		sanitized = sanitized.substring(9, sanitized.length() - 6);
+		m.setLink(sanitized);
 		setModelObject(menuDao.update(m, WebSession.getUserId()));
 		setNewVisible(false);
 		target.add(this, list);
@@ -82,6 +93,7 @@ public class ExtraForm extends AdminBaseForm<ExtraMenu> {
 
 	@Override
 	protected void onModelChanged() {
+		RestrictiveChoiceProvider.reset(groups);
 		super.onModelChanged();
 		ExtraMenu m = getModelObject();
 		groups.setModelObject(m == null || m.getGroups() == null || m.getGroups().isEmpty() ? new ArrayList<>() : groupDao.get(m.getGroups()));

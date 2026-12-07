@@ -46,7 +46,6 @@ import org.apache.openmeetings.db.bind.adapter.LongAdapter;
 import org.apache.openmeetings.db.bind.adapter.UserAdapter;
 
 @Entity
-@NamedQuery(name = "deleteUserContact", query = "delete from UserContact u where u.id = :id")
 @NamedQuery(name = "deleteAllUserContacts", query = "delete from UserContact u where u.owner.id = :ownerId")
 @NamedQuery(name = "getContactByUserOwner", query = "SELECT c FROM UserContact c WHERE c.contact.id = :userId AND c.owner.id = :ownerId AND c.contact.deleted = false")
 @NamedQuery(name = "getContactsByUserAndStatus", query = "select c from UserContact c "

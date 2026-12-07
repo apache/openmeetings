@@ -69,7 +69,7 @@ public class UserContactDao {
 	 * @param id - id of item to delete
 	 */
 	public void delete(Long id) {
-		em.createNamedQuery("deleteUserContact").setParameter("id", id).executeUpdate();
+		em.remove(get(id));
 	}
 
 	/**
