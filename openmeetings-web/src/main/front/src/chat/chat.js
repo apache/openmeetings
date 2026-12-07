@@ -229,14 +229,16 @@ function _addTab(id, label) {
 			.append(OmUtil.tmpl('#chat-actions-short-template')));
 	msgArea.append($('<div class="clear icons actions float-start">').addClass('short-mod')
 			.append(OmUtil.tmpl('#chat-actions-short-template'))
-			.append(OmUtil.tmpl('#chat-actions-accept-template')));
+			.append(OmUtil.tmpl('#chat-actions-accept-template'))
+			.append(OmUtil.tmpl('#chat-actions-reject-template')));
 	msgArea.append($('<div class="clear icons actions float-start">').addClass('full')
 			.append(OmUtil.tmpl('#chat-actions-short-template'))
 			.append(OmUtil.tmpl('#chat-actions-others-template').children().clone()));
 	msgArea.append($('<div class="clear icons actions float-start">').addClass('full-mod')
 			.append(OmUtil.tmpl('#chat-actions-short-template'))
 			.append(OmUtil.tmpl('#chat-actions-others-template').children().clone())
-			.append(OmUtil.tmpl('#chat-actions-accept-template')));
+			.append(OmUtil.tmpl('#chat-actions-accept-template'))
+			.append(OmUtil.tmpl('#chat-actions-reject-template')));
 	const actions = __hideActions();
 	actions.find('.user').off().click(function() {
 		const e = $(this).parent();
@@ -258,6 +260,13 @@ function _addTab(id, label) {
 		const e = $(this).parent()
 			, msgId = e.data('msgId');
 		chatActivity('accept', e.data('roomId'), msgId);
+		__hideActions();
+		$('#chat-msg-id-' + msgId).remove();
+	});
+	actions.find('.reject').off().click(function() {
+		const e = $(this).parent()
+			, msgId = e.data('msgId');
+		chatActivity('reject', e.data('roomId'), msgId);
 		__hideActions();
 		$('#chat-msg-id-' + msgId).remove();
 	});
@@ -305,8 +314,11 @@ function _addMessage(m) {
 				_addTab(cm.scope, cm.scopeName);
 				area = $('#' + cm.scope);
 			}
-			if (m.mode === "accept") {
+			if (m.mode === 'accept' || m.mode === 'reject') {
 				$('#chat-msg-id-' + cm.id).remove();
+			}
+			if (m.mode === 'reject') {
+				return;
 			}
 			const btm = area[0].scrollHeight - (area.scrollTop() + area.innerHeight()) < 3; //approximately equal
 			if (area.data('lastDate') !== cm.date) {

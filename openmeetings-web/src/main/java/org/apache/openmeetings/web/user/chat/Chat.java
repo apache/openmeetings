@@ -96,13 +96,18 @@ public class Chat extends Panel {
 			try {
 				String type = getRequest().getRequestParameters().getParameterValue(PARAM_TYPE).toString(null);
 				long roomId = getRequest().getRequestParameters().getParameterValue(PARAM_ROOM_ID).toLong();
-				if ("accept".equals(type)) {
+				boolean reject = "reject".equals(type);
+				if ("accept".equals(type) || reject) {
 					long msgId = getRequest().getRequestParameters().getParameterValue(PARAM_MSG_ID).toLong();
 					ChatMessage m = chatDao.get(msgId);
 					if (needModeration(m, roomId)) {
-						m.setNeedModeration(false);
-						chatDao.update(m);
-						ChatWebSocketHelper.sendRoom(m, getMessage(List.of(m)).put("mode",  "accept"));
+						if (reject) {
+							chatDao.delete(m, -1);
+						} else {
+							m.setNeedModeration(false);
+							chatDao.update(m);
+						}
+						ChatWebSocketHelper.sendRoom(m, getMessage(List.of(m)).put("mode",  type));
 					} else {
 						log.error("It seems like we are being hacked!!!!");
 					}

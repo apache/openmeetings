@@ -96,11 +96,11 @@ public class ChatDao {
 	}
 
 	/**
-	 * @param entity - unused
+	 * @param entity - message to be deleted
 	 * @param userId - unused
 	 */
 	public void delete(ChatMessage entity, long userId) {
-		// no-op
+		em.remove(get(entity.getId()));
 	}
 
 	public void deleteGlobal() {
