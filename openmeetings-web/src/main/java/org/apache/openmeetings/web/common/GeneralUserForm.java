@@ -26,6 +26,7 @@ import static org.apache.openmeetings.web.app.WebSession.getRights;
 import static org.apache.openmeetings.web.app.WebSession.getUserId;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -202,12 +203,17 @@ public class GeneralUserForm extends Form<User> {
 			error(getString("error.email.inuse"));
 		}
 		if (isAdminForm && !hasAdminLevel(getRights())) {
+			Collection<GroupUser> curGrps = groupSelect.getConvertedInput();
+			// this one is required for group admin
+			if (curGrps == null || curGrps.isEmpty()) {
+				groupSelect.error(getString("204") + " " + getString("161"));
+			}
 			// group admin, let's check group modifications
 			Set<Long> originalGroups = u.getId() == null ? Set.of() : userDao.get(u.getId()).getGroupUsers().stream()
 				.map(GroupUser::getGroup)
 				.map(Group::getId)
 				.collect(Collectors.toSet());
-			Set<Long> currentGroups = groupSelect.getConvertedInput().stream()
+			Set<Long> currentGroups = curGrps.stream()
 				.map(GroupUser::getGroup)
 				.map(Group::getId)
 				.collect(Collectors.toSet());

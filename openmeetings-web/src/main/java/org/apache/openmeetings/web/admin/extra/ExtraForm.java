@@ -22,12 +22,12 @@ import static org.apache.openmeetings.db.util.AuthLevelUtil.hasGroupAdminLevel;
 import static org.apache.openmeetings.web.app.WebSession.getRights;
 
 import java.util.ArrayList;
+import java.util.Collection;
 
 import org.apache.openmeetings.db.dao.room.ExtraMenuDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.entity.room.ExtraMenu;
 import org.apache.openmeetings.db.entity.user.Group;
-import org.apache.openmeetings.db.util.FormatHelper;
 import org.apache.openmeetings.web.admin.AdminBaseForm;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.common.GroupChoiceProvider;
@@ -77,15 +77,23 @@ public class ExtraForm extends AdminBaseForm<ExtraMenu> {
 	}
 
 	@Override
+	protected void onValidate() {
+		Collection<Group> curGrps = groups.getConvertedInput();
+		if (groups.isRequired() && (curGrps == null || curGrps.isEmpty())) {
+			// this one is required for group admin
+			groups.error(getString("204") + " " + getString("126"));
+		}
+		super.onValidate();
+	}
+
+	@Override
 	protected void onSaveSubmit(AjaxRequestTarget target, Form<?> form) {
 		ExtraMenu m = getModelObject();
 		m.getGroups().clear();
 		for (Group g : groups.getModelObject()) {
 			m.getGroups().add(g.getId());
 		}
-		String sanitized = FormatHelper.sanitize("<a href=\"" + Strings.escapeMarkup(m.getLink()) + "\"></a>");
-		sanitized = sanitized.substring(9, sanitized.length() - 6);
-		m.setLink(sanitized);
+		m.setLink(Strings.escapeMarkup(m.getLink()).toString());
 		setModelObject(menuDao.update(m, WebSession.getUserId()));
 		setNewVisible(false);
 		target.add(this, list);

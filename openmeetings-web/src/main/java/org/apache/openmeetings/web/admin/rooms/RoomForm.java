@@ -189,8 +189,7 @@ public class RoomForm extends AdminBaseForm<Room> {
 			public void query(String term, int page, Response<RoomGroup> response) {
 				response.addAll(orgRooms.stream()
 						.filter(rg -> Strings.isEmpty(term) || rg.getGroup().getName().contains(term))
-						.toList()
-						);
+						.toList());
 			}
 
 			@Override
@@ -426,6 +425,16 @@ public class RoomForm extends AdminBaseForm<Room> {
 		super.onModelChanged();
 		RestrictiveChoiceProvider.reset(groupsSelect);
 		RestrictiveChoiceProvider.reset(files2addSelect);
+	}
+
+	@Override
+	protected void onValidate() {
+		Collection<RoomGroup> curGrps = groupsSelect.getConvertedInput();
+		if (groupsSelect.isRequired() && (curGrps == null || curGrps.isEmpty())) {
+			// this one is required for group admin
+			groupsSelect.error(getString("204") + " " + getString("126"));
+		}
+		super.onValidate();
 	}
 
 	void updateClients(AjaxRequestTarget target) {
