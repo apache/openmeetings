@@ -346,6 +346,7 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 				break;
 			case CONFIG_CLUSTER_KEY:
 				reloadClusterKey();
+				break;
 			default:
 				break;
 		}

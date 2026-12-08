@@ -116,8 +116,8 @@ public class WebSocketHelper {
 	}
 
 	public static boolean send(IClusterWsMessage msg) {
-		if (msg instanceof WsMessageRoomMsg msgRoom) {
-			sendRoom(msgRoom.msg(), false);
+		if (msg instanceof WsMessageRoomMsg(RoomMessage m)) {
+			sendRoom(m, false);
 		} else if (msg instanceof WsMessageRoomOthers msgRoomOthers) {
 			sendRoomOthers(msgRoomOthers.getRoomId(), msgRoomOthers.getUid(), msgRoomOthers.getMsg(), false);
 		} else if (msg instanceof WsMessageRoom roomMsg) {

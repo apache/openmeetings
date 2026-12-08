@@ -56,7 +56,7 @@ public class CryptProvider {
 			// no-op
 		}
 		if (inst == null) {
-			log.error("Error while attempting to get ICrypt from '" + className + "' as '" + CONFIG_CRYPT + "'");
+			log.error("Error while attempting to get ICrypt from '{}' as '{}'", className, CONFIG_CRYPT);
 		}
 		return inst;
 	}

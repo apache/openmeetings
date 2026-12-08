@@ -57,7 +57,7 @@ import com.github.openjson.JSONObject;
 import jakarta.ws.rs.core.Form;
 import jakarta.ws.rs.core.Response;
 
-class TestCalendarService extends BaseCalendarServiceTest {
+class TestCalendarService extends CalendarServiceTestBase {
 	@Test
 	void testGetByAppRoom() throws Exception {
 		actualTest(null);
@@ -102,7 +102,7 @@ class TestCalendarService extends BaseCalendarServiceTest {
 
 	@Test
 	void testCreate() throws Exception {
-		createApp("test");
+		assertNotNull(createApp("test"));
 	}
 
 	@Test

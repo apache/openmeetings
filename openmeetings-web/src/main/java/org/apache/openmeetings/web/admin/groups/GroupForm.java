@@ -60,7 +60,14 @@ public class GroupForm extends AdminBaseForm<Group> {
 	private static final long serialVersionUID = 1L;
 	private GroupUsersPanel usersPanel;
 	private final WebMarkupContainer groupList;
-	private OmSelect2Choice<User> userToadd;
+	private final OmSelect2Choice<User> userToadd = new OmSelect2Choice<>("user2add", Model.of((User)null), new AdminUserChoiceProvider() {
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public String getDisplayValue(User choice) {
+			return formatUser(choice);
+		}
+	});
 	private final NumberTextField<Integer> maxFilesSize = new NumberTextField<>("maxFilesSize");
 	private final NumberTextField<Integer> maxRecordingsSize = new NumberTextField<>("maxRecordingsSize");
 	private final NumberTextField<Integer> maxRooms = new NumberTextField<>("maxRooms");
@@ -119,14 +126,7 @@ public class GroupForm extends AdminBaseForm<Group> {
 		usersPanel = new GroupUsersPanel("users", getGroupId());
 		add(usersPanel);
 
-		add(userToadd = new OmSelect2Choice<>("user2add", Model.of((User)null), new AdminUserChoiceProvider() {
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public String getDisplayValue(User choice) {
-				return formatUser(choice);
-			}
-		}));
+		add(userToadd);
 		userToadd.add(AjaxFormComponentUpdatingBehavior.onUpdate(EVT_CHANGE, target -> {
 			Group o = GroupForm.this.getModelObject();
 			User u = userToadd.getModelObject();

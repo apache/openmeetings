@@ -20,7 +20,7 @@ package org.apache.openmeetings.web.pages;
 
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.web.common.OmWebSocketPanel.CONNECTED_MSG;
-import static org.apache.openmeetings.web.pages.HashPage.HASH;
+import static org.apache.openmeetings.web.pages.HashPage.HASH_KEY;
 import static org.apache.openmeetings.web.pages.HashPage.INVITATION_HASH;
 import static org.apache.openmeetings.web.pages.HashPage.PANEL_MAIN;
 import static org.apache.openmeetings.web.pages.HashPage.PANEL_RECORDING;
@@ -154,19 +154,19 @@ class TestHashPage extends AbstractWicketTesterTest {
 	@Test
 	void testBadParam() {
 		log.debug("bad params");
-		checkAccessDenied(new PageParameters().add("aaa", "bbb").add(HashPage.LANG, 777));
+		checkAccessDenied(new PageParameters().add("aaa", "bbb").add(HashPage.LANG_KEY, 777));
 	}
 
 	@Test
 	void testBadSecure() {
 		log.debug("bad secure");
-		checkAccessDenied(new PageParameters().add(HASH, "bbb").add(HashPage.LANG, 3));
+		checkAccessDenied(new PageParameters().add(HASH_KEY, "bbb").add(HashPage.LANG_KEY, 3));
 	}
 
 	@Test
 	void testBadInvitation() {
 		log.debug("bad invitation");
-		checkAccessDenied(new PageParameters().add(INVITATION_HASH, "bbb").add(HashPage.LANG, 5));
+		checkAccessDenied(new PageParameters().add(INVITATION_HASH, "bbb").add(HashPage.LANG_KEY, 5));
 	}
 
 	@Test

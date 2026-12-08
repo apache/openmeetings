@@ -68,8 +68,8 @@ public class HashPage extends BaseInitedPage implements IUpdatable {
 	public static final String I_PASS_ID = "i-pass";
 	public static final String PANEL_RECORDING = "panel-recording";
 	public static final String INVITATION_HASH = "invitation";
-	static final String HASH = "secure";
-	static final String LANG = "language";
+	static final String HASH_KEY = "secure";
+	static final String LANG_KEY = "language";
 	private final WebMarkupContainer recContainer = new WebMarkupContainer(PANEL_RECORDING);
 	private final VideoInfo videoInfo = new VideoInfo("info");
 	private final VideoPlayer videoPlayer = new VideoPlayer("player");
@@ -89,11 +89,11 @@ public class HashPage extends BaseInitedPage implements IUpdatable {
 	private RecordingDao recDao;
 
 	public HashPage(PageParameters p) {
-		secure = p.get(HASH);
+		secure = p.get(HASH_KEY);
 		invitation = p.get(INVITATION_HASH);
 		swf = p.get(SWF_KEY);
 		app = swf.isEmpty() ? p.get(APP_KEY) : swf;
-		lang = p.get(LANG).toLong(-1L);
+		lang = p.get(LANG_KEY).toLong(-1L);
 	}
 
 	private void setLanguage() {

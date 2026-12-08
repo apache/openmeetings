@@ -22,6 +22,7 @@ public class OmException extends Exception {
 	private static final long serialVersionUID = 1L;
 	public static final String UNKNOWN_KEY = "error.unknown";
 	public static final String BAD_CREDENTIALS_KEY = "error.bad.credentials";
+	public static final String LOGIN_IN_USE_KEY = "error.login.inuse";
 	private final String key;
 
 	public OmException(String key) {

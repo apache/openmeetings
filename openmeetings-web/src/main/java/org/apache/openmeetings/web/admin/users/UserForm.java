@@ -23,6 +23,7 @@ import static org.apache.openmeetings.db.dao.user.UserDao.getNewUserInstance;
 import static org.apache.openmeetings.db.entity.user.User.DISPLAY_NAME_NA;
 import static org.apache.openmeetings.db.util.AuthLevelUtil.hasAdminLevel;
 import static org.apache.openmeetings.db.util.AuthLevelUtil.hasGroupAdminLevel;
+import static org.apache.openmeetings.util.OmException.LOGIN_IN_USE_KEY;
 import static org.apache.openmeetings.util.OmException.UNKNOWN_KEY;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getMinLoginLength;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isOtpEnabled;
@@ -235,7 +236,7 @@ public class UserForm extends AdminBaseForm<User> {
 		User u = getModelObject();
 		u.setDeleted(false);
 		if (!userDao.checkLogin(u.getLogin(), u.getType(), u.getDomainId(), u.getId())) {
-			error(getString("error.login.inuse"));
+			error(getString(LOGIN_IN_USE_KEY));
 		}
 		if (u.getAddress() != null && !userDao.checkEmail(u.getAddress().getEmail(), u.getType(), u.getDomainId(), u.getId())) {
 			error(getString("error.email.inuse"));
@@ -324,7 +325,7 @@ public class UserForm extends AdminBaseForm<User> {
 			// Below 2 checks might fail for users of non-USER type
 			// let's see if there will be errors
 			if (!userDao.checkLogin(user.getLogin(), user.getType(), user.getDomainId(), user.getId())) {
-				return "error.login.inuse";
+				return LOGIN_IN_USE_KEY;
 			}
 			String email = user.getAddress().getEmail();
 			if (!userDao.checkEmail(email, user.getType(), user.getDomainId(), user.getId())) {
@@ -442,7 +443,7 @@ public class UserForm extends AdminBaseForm<User> {
 	protected void onValidate() {
 		User u = getModelObject();
 		if (!userDao.checkLogin(login.getConvertedInput(), u.getType(), u.getDomainId(), u.getId())) {
-			error(getString("error.login.inuse"));
+			error(getString(LOGIN_IN_USE_KEY));
 		}
 		if (!isAdmin(getRights())) {
 			// group admin, let's check rights modifications

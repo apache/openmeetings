@@ -206,7 +206,7 @@ function _updateClient(c) {
 				, () => Settings.load().video.cam < 0)
 			.off().click(function() {
 				VideoManager.toggleActivity(VideoUtil.CAM_ACTIVITY);
-			});;
+			});
 		__rightAudioIcon(c, header);
 		__activityAVIcon(
 				header

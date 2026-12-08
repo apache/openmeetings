@@ -330,7 +330,7 @@ export class WbTools {
 			settings = wbEl.find('.wb-tool-settings');
 
 			const clearAll = tools.find('.om-icon.clear-all')
-				, sBtn = tools.find('.om-icon.settings');;
+				, sBtn = tools.find('.om-icon.settings');
 			clearAll.attr('data-bs-placement', Settings.isRtl ? 'right' : 'left');
 			let _firstToolItem = true;
 			switch (role) {

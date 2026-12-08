@@ -112,7 +112,7 @@ public class MeetingMemberDTO implements Serializable {
 	public static MeetingMemberDTO get(JSONObject o) {
 		MeetingMemberDTO m = new MeetingMemberDTO();
 		m.id = optLong(o, "id");
-		m.userId = optLong(o, "userId");;
+		m.userId = optLong(o, "userId");
 		m.displayName = o.optString("displayName");
 		m.firstName = o.optString("firstName");
 		m.lastName = o.optString("lastName");

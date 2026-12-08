@@ -43,30 +43,29 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.URL;
-import java.util.HashSet;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ProfileImageResourceReference extends ResourceReference {
 	private static final long serialVersionUID = 1L;
 	private static final Logger log = LoggerFactory.getLogger(ProfileImageResourceReference.class);
-	private static final Set<String> ALLOWED_SCHEMAS = new HashSet<>();
+	private static final Set<String> ALLOWED_SCHEMAS = initSchemas();
 	private static final URI EMPTY_URI = URI.create("");
 	@Inject
 	private UserDao userDao;
 
-	static {
+	private static Set<String> initSchemas() {
 		Properties props = new Properties();
 		try (final InputStream is = ProfileImageResourceReference.class.getResourceAsStream("/openmeetings.properties")) {
 			props.load(is);
 		} catch (Exception e) {
 			log.error("Failed to load openmeetings.properties {}", e.getMessage());
 		}
-		String[] schemas = props.getProperty("valid.avatar.schemas", "https").split(",");
-		for (String schema : schemas) {
-			ALLOWED_SCHEMAS.add(schema);
-		}
+		return Stream.of(props.getProperty("valid.avatar.schemas", "https")
+			.split(",")).collect(Collectors.toSet());
 	}
 
 	public ProfileImageResourceReference() {

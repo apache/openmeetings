@@ -47,22 +47,20 @@ public class CreateTomcatExtension implements BeforeAllCallback {
 	@Override
 	public void beforeAll(ExtensionContext extContext) throws Exception {
 		if (tomcat == null) {
-			extContext.getRoot().getStore(ExtensionContext.Namespace.GLOBAL).put("my_report", new AutoCloseable() {
-				@Override
-				public void close() {
-					if (tomcat.getServer() != null && tomcat.getServer().getState() != LifecycleState.DESTROYED) {
-						try {
-							if (tomcat.getServer().getState() != LifecycleState.STOPPED) {
-								tomcat.stop();
-							}
-							tomcat.destroy();
-						} catch (LifecycleException e) {
-							// something prevent clean stop/destroy
-							throw new RuntimeException(e);
+			final AutoCloseable closable = () -> {
+				if (tomcat.getServer() != null && tomcat.getServer().getState() != LifecycleState.DESTROYED) {
+					try {
+						if (tomcat.getServer().getState() != LifecycleState.STOPPED) {
+							tomcat.stop();
 						}
+						tomcat.destroy();
+					} catch (LifecycleException e) {
+						// something prevent clean stop/destroy
+						throw new RuntimeException(e);
 					}
 				}
-			});
+			};
+			extContext.getRoot().getStore(ExtensionContext.Namespace.GLOBAL).put("my_report", closable);
 			AbstractOmServerTest.init();
 			tomcat = new Tomcat();
 			Connector connector = new Connector("HTTP/1.1");

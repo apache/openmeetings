@@ -144,8 +144,10 @@ public class PrivateMessage implements IDataProviderEntity {
 	}
 
 	public PrivateMessage(PrivateMessage copy) {
+		id = null; // intentional reset
 		subject = copy.subject;
 		message = copy.message;
+		inserted = null; // intentional reset
 		from = copy.from;
 		to = copy.to;
 		owner = copy.owner;

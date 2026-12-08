@@ -326,8 +326,9 @@ public class UserManager implements IUserManager {
 		httpClient = builder.build();
 	}
 
-	private User loginOAuth(String code, String serverIdStr) throws OmException {
+	private User loginOAuth(String code, String inServerIdStr) throws OmException {
 		OAuthServer server;
+		String serverIdStr = String.valueOf(inServerIdStr).replaceAll("[\r\n\t]", "_");
 		try {
 			long serverId = Long.parseLong(serverIdStr);
 			server = oauthDao.get(serverId);

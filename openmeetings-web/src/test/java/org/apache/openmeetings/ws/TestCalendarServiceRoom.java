@@ -64,7 +64,7 @@ import com.github.openjson.JSONObject;
 import jakarta.ws.rs.core.Form;
 import jakarta.ws.rs.core.Response;
 
-class TestCalendarServiceRoom extends BaseCalendarServiceTest {
+class TestCalendarServiceRoom extends CalendarServiceTestBase {
 	private static User goodFilesUser = null;
 
 	@BeforeAll
@@ -302,9 +302,11 @@ class TestCalendarServiceRoom extends BaseCalendarServiceTest {
 		JSONObject jsonAppt1 = createAppointment("SOAP event");
 		jsonAppt1.getJSONObject("room")
 			.put("files", new JSONArray().put(new RoomFileDTO().setId(1L).setFileId(rec.getId()).setWbIdx(666).toJson()));
+		AppointmentParamConverter conv = new AppointmentParamConverter();
+		CalendarMapper mapper = getBean(CalendarMapper.class);
+		AppointmentDTO dto = conv.fromString(jsonAppt1.toString());
 		Exception e = assertThrows(RuntimeException.class, () -> {
-			AppointmentParamConverter conv = new AppointmentParamConverter();
-			getBean(CalendarMapper.class).get(conv.fromString(jsonAppt1.toString()), goodFilesUser);
+			mapper.get(dto, goodFilesUser);
 		});
 		assertTrue(e.getMessage().contains("Weird RoomFile from different Room"), "Got message: " + e.getMessage());
 	}

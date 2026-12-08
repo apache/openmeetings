@@ -1,10 +1,6 @@
 /* Licensed under the Apache License, Version 2.0 (the "License") http://www.apache.org/licenses/LICENSE-2.0 */
 const AjaxAdapter = $.fn.select2.amd.require('select2/data/ajax');
 class OmWithDisabledAdapter extends AjaxAdapter {
-	constructor($element, options) {
-		super($element, options);
-	}
-
 	item($element) {
 		const res = super.item($element);
 		if ($element.data('disabled') === 'data-disabled') {
