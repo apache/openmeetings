@@ -48,7 +48,7 @@ Enter key password for <openmeetings>
 
 2. Generate a CSR: `keytool -certreq -keyalg RSA -alias openmeetings -file openmeetings.csr -keystore $OM_HOME/conf/keystore`
 3. Submit CSR to your CA of choice and receive a signed certificate
-4. Import your chosen CA's root certificate into the keystore (may need to download it from their site - make sure to get the root CA and not the intermediate one): `keytool -import -alias root -keystore $OM_HOME/conf/keystore -trustcacerts -file root.crt` (NOTE: you may receive a warning that the certificate already exists in the system wide keystore - import anyway)
+4. Import your chosen CA's root certificate into the keystore (may need to download it from their site - make sure to get the root CA and not the intermediate one): `keytool -import -alias root -keystore $OM_HOME/conf/keystore -trustcacerts -file root.crt` (<b>NOTE:</b> you may receive a warning that the certificate already exists in the system wide keystore - import anyway)
 5. Import the intermediate certificate(s) you normally receive with the certificate: `keytool -import -alias intermed -keystore $OM_HOME/conf/keystore -trustcacerts -file intermediate.crt`
 6. Import the certificate you received: `keytool -import -alias openmeetings -keystore $OM_HOME/conf/keystore -trustcacerts -file demo.openmeetings.de.crt`
 
@@ -69,7 +69,7 @@ Enter Export Password: openmeetings
 Verifying - Enter Export Password: openmeetings
 ```
 2. Import resulting openmeetings.p12 into keystore: `keytool -importkeystore -srcstorepass openmeetings -srckeystore openmeetings.p12 -srcstoretype PKCS12 -deststorepass password -destkeystore $OM_HOME/conf/keystore -alias openmeetings -deststoretype PKCS12`
-3. Import your chosen CA's root certificate into the keystore (may need to download it from their site - make sure to get the root CA and not the intermediate one): `keytool -import -alias root -keystore $OM_HOME/conf/keystore -trustcacerts -file root.crt` (note: you may receive a warning that the certificate already exists in the system wide keystore - import anyway)
+3. Import your chosen CA's root certificate into the keystore (may need to download it from their site - make sure to get the root CA and not the intermediate one): `keytool -import -alias root -keystore $OM_HOME/conf/keystore -trustcacerts -file root.crt` (<b>NOTE:</b> you may receive a warning that the certificate already exists in the system wide keystore - import anyway)
 4. Import the intermediate certificate(s) you normally receive with the certificate: `keytool -import -alias intermed -keystore $OM_HOME/conf/keystore -trustcacerts -file intermedXX.crt`
 
 ### More configuration options

@@ -272,7 +272,7 @@ for f in `ls -1 *.tar.gz *.zip`; do gpg --verify $f.asc; done
 						</source>
 					</li>
 				</ul>
-				<p>NOTE: "Type of signing" can be selected as "Test" to check everything works as expected</p>
+				<p><b>NOTE:</b> "Type of signing" can be selected as "Test" to check everything works as expected</p>
 			</subsection>
 			<subsection name="Step4 - Create release tag">
 				<p>Release tag based on RCXX should finally be created</p>

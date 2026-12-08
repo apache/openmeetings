@@ -6,7 +6,7 @@ Licensed under the Apache License, Version 2.0 (the "License") http://www.apache
 
 ## Prerequicites
 
-<div class="om-callout border-danger">NOTE: All non-public ports <b>MUST</b> be closed</div>
+<div class="om-callout border-danger"><b>NOTE:</b> All non-public ports <b>MUST</b> be closed</div>
 
 ## Default Configuration
  - Port 5443: HTTPS (For web interface)

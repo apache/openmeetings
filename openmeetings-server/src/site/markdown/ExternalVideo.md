@@ -30,7 +30,7 @@ sudo ffmpeg -stream_loop -1 -re -i ~/Downloads/om/video/Avengers2.mp4 -pix_fmt y
 ## Connecting external video source
 
 <div class="om-callout border-danger">
-	Please NOTE: this functionality is not yet implemented in 5.0.x
+	Please <b>NOTE:</b> this functionality is not yet implemented in 5.0.x
 </div>
 
 correct ffmpeg command for testing (width/height only works if both specified)

@@ -4,6 +4,11 @@ Licensed under the Apache License, Version 2.0 (the "License") http://www.apache
 
 # Media Server Installation
 
+<div class="om-callout border-danger"><b>NOTE:</b> Below is the example configuration. <br/>
+	All non-public ports <b>MUST</b> be closed. KMS documentation should be consulted to set up
+	secure media server instance
+</div>
+
 ## Install Kurento Media server
 Each instance of OpenMeetings requires a running Kurento Media Server (KMS). There is a complete list of installation modes here:
 <a href="https://doc-kurento.readthedocs.io/en/stable/user/installation.html">Install Kurento Media server</a>

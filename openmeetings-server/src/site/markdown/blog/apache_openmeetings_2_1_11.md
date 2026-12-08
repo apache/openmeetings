@@ -34,7 +34,7 @@ Configurable hot key for Mute/Unmute have been added.<br/>
 <br/>
 <h3>Known Issues</h3>
 <ul>
-<li>Note: Video/audio SIP integration is not a part of the Apache project, check the red5sip project for this integration.</li>
+<li><b>NOTE:</b> Video/audio SIP integration is not a part of the Apache project, check the red5sip project for this integration.</li>
 <li>Issues with Recordigs that are longer then 1 hour under some circumstances https://issues.apache.org/jira/browse/OPENMEETINGS-669</li>
 <li>Some issue reported with recent version of Adobe Flash Plugin https://bugzilla.mozilla.org/show_bug.cgi?id=885188</li>
 <li>Multi-tabbing issues with Flash Player on Linux</li>

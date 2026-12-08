@@ -21,8 +21,10 @@ package org.apache.openmeetings.webservice;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -195,17 +197,11 @@ public class NetTestWebService {
 	}
 
 	public static TestType getTypeByString(String typeString) {
-		if ("ping".equals(typeString)) {
-			return TestType.PING;
-		} else if ("jitter".equals(typeString)) {
-			return TestType.JITTER;
-		} else if ("download".equals(typeString)) {
-			return TestType.DOWNLOAD_SPEED;
-		} else if ("upload".equals(typeString)) {
-			return TestType.UPLOAD_SPEED;
-		}
-
-		return TestType.UNKNOWN;
+		String ts = typeString == null ? "" : typeString.trim().toUpperCase(Locale.ROOT);
+		return Stream.of(TestType.values())
+			.filter(t -> t.name().equals(ts))
+			.findFirst()
+			.orElse(TestType.UNKNOWN);
 	}
 
 	@Value("${nettest.max.clients}")

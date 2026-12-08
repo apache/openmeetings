@@ -783,6 +783,7 @@ public class InstallWizard extends BootstrapWizard {
 
 		@Override
 		public void applyState() {
+			InstallWizardPage.redirectIfInstalled();
 			started = true;
 			ThreadHelper.startRunnable(new InstallProcess(initvalues)
 				, "Openmeetings - Installation");

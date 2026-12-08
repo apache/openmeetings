@@ -126,7 +126,7 @@ To configure access to an LDAP Server, three things are needed:
 
     ```
 
-    NOTE: Directory Servers are individual for every organization, and
+    <b>NOTE:</b> Directory Servers are individual for every organization, and
     might use different attribute names than the ones listed in the
     example config. Please obtain the information about the structure
     and attribute names of the entries and adjust the config file
@@ -207,7 +207,7 @@ After import they can be found in the OpenMeeting website at
 appopriate places (Invitation into rooms, in the Administration
 pages of Users, Groups and Conference rooms, etc.).
 
-NOTE: It is not strictly necessary to import all users from the LDAP
+<b>NOTE:</b> It is not strictly necessary to import all users from the LDAP
 DB: Any user who logs into OpenMeeting for the first time will be
 added to OpenMeeting's Users table. For administrative purposes it
 can nevertheless be very convenient to import all users of an LDAP

@@ -34,7 +34,7 @@ Two products chould be specified
 
 Please report any security errors to security@openmeetings.apache.org
 
-Please NOTE: only security issues should be reported to this list.
+Please <b>NOTE:</b> only security issues should be reported to this list.
 
 # Security Vulnerabilities
 

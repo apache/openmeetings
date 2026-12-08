@@ -28,7 +28,7 @@
 				between all servers to allow access to the files/recording.
 
 			</p>
-			<div class="om-callout border-danger">NOTE: Below is the example configuration. <br/>
+			<div class="om-callout border-danger"><b>NOTE:</b> Below is the example configuration. <br/>
 				All non-public ports <b>MUST</b> be closed. Hazelcast/OpenJPA interconnection should be setup using
 				non-public IP addresses (i.e. such network should be available for OM nodes but should be <b>CLOSED</b> for public)<br/>
 				<br/>
@@ -65,7 +65,7 @@
 					</li>
 					<li>To add the multicast address:
 						<source>sudo route add -net 224.0.0.0 netmask 240.0.0.0 dev eth0</source>
-						NOTE: ensure <code>eth0</code> corresponds to your network interface name<br/>
+						<b>NOTE:</b> ensure <code>eth0</code> corresponds to your network interface name<br/>
 						Make sure you run this command on all servers you want to be multicast enabled.
 					</li>
 					<li>Using netstat check if the multicast IP is visible in your route table (see step 2.)</li>
@@ -83,7 +83,7 @@
 			<subsection name="Database">
 				<div>All servers should be configured to use the same database. It can be on the server or on the one node
 					of the cluster.<br/>
-					<div class="om-callout border-danger">NOTE: Db other than H2 should be used</div>
+					<div class="om-callout border-danger"><b>NOTE:</b> Db other than H2 should be used</div>
 				</div>
 				<ul>
 					<li>Add users who can connect to the database remotely</li>
@@ -98,7 +98,7 @@
 						<p>Here is an example:</p>
 						<code>JAVA_OPTS="-Dopenjpa.serialization.class.blacklist=* -Dopenjpa.serialization.class.whitelist=[B,java.util,org.apache.openjpa,org.apache.openmeetings.db.entity"</code>
 						<div class="om-callout border-danger">
-							NOTE: Please ensure whitelist only contains necessary classes,
+							<b>NOTE:</b> Please ensure whitelist only contains necessary classes,
 							JDK serialization data filtering can also be used <a href="https://openjdk.org/jeps/290">https://openjdk.org/jeps/290</a>
 						</div>
 					</li>

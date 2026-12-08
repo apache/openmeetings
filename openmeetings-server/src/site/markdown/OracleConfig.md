@@ -15,7 +15,7 @@ Run OpenMeetings and goto the web-based installer: https://localhost:5443/openme
 
 ## Steps for Dockerized Oracle XE
 
-NOTE: detailed instruction are here https://github.com/oracle/docker-images/tree/master/OracleDatabase/SingleInstance#running-oracle-database-18c-express-edition-in-a-container
+<b>NOTE:</b> detailed instructions are here https://github.com/oracle/docker-images/tree/master/OracleDatabase/SingleInstance#running-oracle-database-18c-express-edition-in-a-container
 
 1. Clone this repo `https://github.com/oracle/docker-images/`
 

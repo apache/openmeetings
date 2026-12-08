@@ -29,6 +29,11 @@ public class InstallWizardPage extends BaseNotInitedPage {
 	private static final long serialVersionUID = 1L;
 
 	public InstallWizardPage() {
+		redirectIfInstalled();
+	}
+
+	// package private
+	static void redirectIfInstalled() {
 		if (Application.isInstalled()) {
 			throw new RestartResponseException(Application.get().getHomePage());
 		}
