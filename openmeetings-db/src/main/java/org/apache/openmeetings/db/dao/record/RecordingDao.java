@@ -18,7 +18,6 @@
  */
 package org.apache.openmeetings.db.dao.record;
 
-import static org.apache.openmeetings.db.dao.user.UserDao.FETCH_GROUP_BACKUP;
 import static org.apache.openmeetings.db.util.DaoHelper.fillLazy;
 import static org.apache.openmeetings.util.OmFileHelper.EXTENSION_MP4;
 import static org.apache.openmeetings.util.OmFileHelper.EXTENSION_PNG;
@@ -52,6 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class RecordingDao extends BaseFileItemDao {
 	private static final Logger log = LoggerFactory.getLogger(RecordingDao.class);
+	private static final String ATTR_CHUNKS = "chunks";
 
 	@Inject
 	private UserDao userDao;
@@ -72,9 +72,8 @@ public class RecordingDao extends BaseFileItemDao {
 	}
 
 	public List<Recording> get() {
-		return fillLazy(em
-				, oem -> oem.createNamedQuery("getRecordingsAll", Recording.class)
-				, FETCH_GROUP_BACKUP);
+		return fillLazy(em, Recording.class, em.createNamedQuery("getRecordingsAll", Recording.class)
+				, ATTR_CHUNKS);
 	}
 
 	public List<Recording> getByExternalType(String externalType) {

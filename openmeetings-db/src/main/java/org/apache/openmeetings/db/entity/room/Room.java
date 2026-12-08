@@ -19,9 +19,6 @@
 package org.apache.openmeetings.db.entity.room;
 
 import static org.apache.openmeetings.db.bind.Constants.ROOM_NODE;
-import static org.apache.openmeetings.db.dao.room.RoomDao.GRP_FILES;
-import static org.apache.openmeetings.db.dao.room.RoomDao.GRP_GROUPS;
-import static org.apache.openmeetings.db.dao.room.RoomDao.GRP_MODERATORS;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -56,9 +53,6 @@ import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 import org.apache.openjpa.persistence.ElementDependent;
-import org.apache.openjpa.persistence.FetchAttribute;
-import org.apache.openjpa.persistence.FetchGroup;
-import org.apache.openjpa.persistence.FetchGroups;
 import org.apache.openjpa.persistence.jdbc.ForeignKey;
 import org.apache.openmeetings.db.bind.adapter.BooleanAdapter;
 import org.apache.openmeetings.db.bind.adapter.IntAdapter;
@@ -69,11 +63,6 @@ import org.apache.openmeetings.db.entity.HistoricalEntity;
 import org.apache.openmeetings.db.entity.user.Group;
 
 @Entity
-@FetchGroups({
-	@FetchGroup(name = GRP_MODERATORS, attributes = { @FetchAttribute(name = "moderators") })
-	, @FetchGroup(name = GRP_GROUPS, attributes = { @FetchAttribute(name = "groups") })
-	, @FetchGroup(name = GRP_FILES, attributes = { @FetchAttribute(name = "files") })
-})
 @NamedQuery(name = "getNondeletedRooms", query = "SELECT r FROM Room r WHERE r.deleted = false")
 @NamedQuery(name = "getPublicRooms", query = "SELECT r from Room r WHERE r.ispublic = true and r.deleted = false and r.type = :type")
 @NamedQuery(name = "getRoomByOwnerAndTypeId", query = "SELECT r FROM Room as r WHERE r.ownerId = :ownerId "

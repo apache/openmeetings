@@ -87,8 +87,8 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 	private static final List<String> searchFields = List.of("lastname", "firstname", "login", "address.email", "address.town");
 	private static final List<String> guSearchFields = searchFields.stream().map(f -> "user." + f).toList();
 	private static final String FIELD_GROUP = "group";
-	public static final String FETCH_GROUP_GROUP = "Group_Users";
-	public static final String FETCH_GROUP_BACKUP = "Backup_Export";
+	private static final String ATTR_PWD = "password";
+	private static final String ATTR_GROUP = "groupUsers";
 
 	@PersistenceContext
 	private EntityManager em;
@@ -306,14 +306,9 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 	private User get(Long id, boolean force) {
 		User u = null;
 		if (id != null && id.longValue() > 0) {
-			List<String> groups = new ArrayList<>(2);
-			groups.add(FETCH_GROUP_GROUP);
-			if (force) {
-				groups.add(FETCH_GROUP_BACKUP);
-			}
-			u = single(fillLazy(em
-					, oem -> oem.createNamedQuery("getUserById", User.class).setParameter("id", id)
-					, groups.toArray(new String[groups.size()])));
+			String[] attributes = force ? new String[]{ATTR_GROUP, ATTR_PWD} : new String[]{ATTR_GROUP};
+			u = single(fillLazy(em, User.class, em.createNamedQuery("getUserById", User.class).setParameter("id", id)
+					, attributes));
 		} else {
 			log.info("[get]: No user id given");
 		}
@@ -384,15 +379,13 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 	}
 
 	public List<User> getAllUsers() {
-		return fillLazy(em
-				, oem -> oem.createNamedQuery("getNondeletedUsers", User.class)
-				, FETCH_GROUP_GROUP);
+		return fillLazy(em, User.class, em.createNamedQuery("getNondeletedUsers", User.class)
+				, ATTR_GROUP);
 	}
 
 	public List<User> getAllBackupUsers() {
-		return fillLazy(em
-				, oem -> oem.createNamedQuery("getAllUsers", User.class)
-				, FETCH_GROUP_BACKUP, FETCH_GROUP_GROUP);
+		return fillLazy(em, User.class, em.createNamedQuery("getAllUsers", User.class)
+				, ATTR_PWD, ATTR_GROUP);
 	}
 
 	/**
@@ -434,12 +427,11 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 
 	private <T> T getByLogin(Class<T> clazz, String query, String inLogin, Type type, Long domainId) {
 		String login = inLogin == null ? null : inLogin.trim().toLowerCase(Locale.ROOT);
-		return only(fillLazy(em
-				, oem -> oem.createNamedQuery(query, clazz)
+		return only(fillLazy(em, clazz, em.createNamedQuery(query, clazz)
 					.setParameter("login", login)
 					.setParameter("type", type)
 					.setParameter("domainId", domainId == null ? Long.valueOf(0) : domainId)
-				, FETCH_GROUP_GROUP));
+				, ATTR_GROUP));
 	}
 
 	public User getByEmail(String email) {
@@ -448,23 +440,21 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 
 	private <T> T getByEmail(Class<T> clazz, String query, String inEmail, User.Type type, Long domainId) {
 		String email = inEmail == null ? null : inEmail.trim().toLowerCase(Locale.ROOT);
-		return only(fillLazy(em
-				, oem -> oem.createNamedQuery(query, clazz)
+		return only(fillLazy(em, clazz, em.createNamedQuery(query, clazz)
 					.setParameter(PARAM_EMAIL, email)
 					.setParameter("type", type)
 					.setParameter("domainId", domainId == null ? Long.valueOf(0) : domainId)
-				, FETCH_GROUP_GROUP));
+				, ATTR_GROUP));
 	}
 
 	public User getUserByHash(String hash) {
 		if (Strings.isEmpty(hash)) {
 			return null;
 		}
-		return single(fillLazy(em
-				, oem -> oem.createNamedQuery("getUserByHash", User.class)
+		return single(fillLazy(em, User.class, em.createNamedQuery("getUserByHash", User.class)
 					.setParameter("resethash", hash)
 					.setParameter("type", User.Type.USER)
-				, FETCH_GROUP_GROUP));
+				, ATTR_GROUP));
 	}
 
 	/**
@@ -550,19 +540,18 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 	 * @return user with this hash
 	 */
 	public User getByActivationHash(String hash) {
-		return single(fillLazy(em
-				, oem -> oem.createQuery("SELECT u FROM User as u WHERE u.activatehash = :activatehash AND u.deleted = false", User.class)
-				.setParameter("activatehash", hash)
-				, FETCH_GROUP_GROUP));
+		return single(fillLazy(em, User.class
+				, em.createQuery("SELECT u FROM User as u WHERE u.activatehash = :activatehash AND u.deleted = false", User.class)
+						.setParameter("activatehash", hash)
+				, ATTR_GROUP));
 	}
 
 	public User getExternalUser(String extId, String extType) {
-		return single(fillLazy(em
-				, oem -> oem.createNamedQuery("getExternalUser", User.class)
+		return single(fillLazy(em, User.class, em.createNamedQuery("getExternalUser", User.class)
 					.setParameter("externalId", extId)
 					.setParameter("externalType", extType)
 					.setParameter("type", Type.EXTERNAL)
-				, FETCH_GROUP_GROUP));
+				, ATTR_GROUP));
 	}
 
 	@Override

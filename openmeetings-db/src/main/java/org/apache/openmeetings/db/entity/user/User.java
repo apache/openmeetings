@@ -19,8 +19,6 @@
 package org.apache.openmeetings.db.entity.user;
 
 import static org.apache.openmeetings.db.bind.Constants.USER_NODE;
-import static org.apache.openmeetings.db.dao.user.UserDao.FETCH_GROUP_BACKUP;
-import static org.apache.openmeetings.db.dao.user.UserDao.FETCH_GROUP_GROUP;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getSipContext;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isSipEnabled;
 import static org.apache.wicket.util.string.Strings.escapeMarkup;
@@ -64,10 +62,6 @@ import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 import org.apache.openjpa.persistence.ElementDependent;
-import org.apache.openjpa.persistence.FetchAttribute;
-import org.apache.openjpa.persistence.FetchGroup;
-import org.apache.openjpa.persistence.FetchGroups;
-import org.apache.openjpa.persistence.LoadFetchGroup;
 import org.apache.openjpa.persistence.jdbc.ForeignKey;
 import org.apache.openmeetings.db.bind.adapter.BooleanAdapter;
 import org.apache.openmeetings.db.bind.adapter.DateAdapter;
@@ -91,10 +85,6 @@ import org.apache.wicket.util.string.Strings;
  *
  */
 @Entity
-@FetchGroups({
-	@FetchGroup(name = FETCH_GROUP_BACKUP, attributes = { @FetchAttribute(name = "password") })
-	, @FetchGroup(name = FETCH_GROUP_GROUP, attributes = { @FetchAttribute(name = "groupUsers")})
-})
 @NamedQuery(name = "getUserById", query = "SELECT u FROM User u WHERE u.id = :id")
 @NamedQuery(name = "getUsersByIds", query = "select c from User c where c.id IN :ids")
 @NamedQuery(name = "getUserByLogin", query = "SELECT u FROM User u WHERE " + User.LOGIN_FILTER)
@@ -304,7 +294,6 @@ public class User extends HistoricalEntity {
 
 	@Basic(fetch = FetchType.LAZY)
 	@Column(name = "password", length = 1024)
-	@LoadFetchGroup(FETCH_GROUP_BACKUP)
 	@XmlElement(name = "pass", required = false)
 	private String password;
 

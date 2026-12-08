@@ -21,9 +21,9 @@ package org.apache.openmeetings.db.util;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
+import jakarta.persistence.EntityGraph;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.AbstractQuery;
@@ -36,9 +36,6 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.openjpa.persistence.OpenJPAEntityManager;
-import org.apache.openjpa.persistence.OpenJPAPersistence;
-import org.apache.openjpa.persistence.OpenJPAQuery;
 import org.apache.openmeetings.db.entity.user.GroupUser;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.apache.wicket.util.string.Strings;
@@ -189,19 +186,13 @@ public class DaoHelper {
 		return q;
 	}
 
-	public static <T> List<T> fillLazy(EntityManager em, Function<OpenJPAEntityManager, TypedQuery<T>> func, String...groups) {
-		OpenJPAEntityManager oem = OpenJPAPersistence.cast(em);
-		boolean qrce = oem.getFetchPlan().getQueryResultCacheEnabled();
-		try {
-			oem.getFetchPlan().setQueryResultCacheEnabled(false); //update in cache during update
-			TypedQuery<T> q = func.apply(oem);
-			@SuppressWarnings("unchecked")
-			OpenJPAQuery<T> kq = OpenJPAPersistence.cast(q);
-			kq.getFetchPlan().addFetchGroups(groups);
-			return kq.getResultList();
-		} finally {
-			oem.getFetchPlan().setQueryResultCacheEnabled(qrce);
+	public static <T> List<T> fillLazy(EntityManager em, Class<T> clazz, TypedQuery<T> query, String...attributes) {
+		if (attributes != null) {
+			EntityGraph<T> graph = em.createEntityGraph(clazz);
+			graph.addAttributeNodes(attributes);
+			query.setHint("jakarta.persistence.fetchgraph", graph);
 		}
+		return query.getResultList();
 	}
 
 	public static <T> T single(List<T> l) {

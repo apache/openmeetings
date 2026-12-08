@@ -70,9 +70,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 	private static final Logger log = LoggerFactory.getLogger(RoomDao.class);
 	private static final List<String> searchFields = List.of("name", "comment");
-	public static final String GRP_MODERATORS = "roomModerators";
-	public static final String GRP_GROUPS = "roomGroups";
-	public static final String GRP_FILES = "roomFiles";
+	private static final String ATTR_MODERATORS = "moderators";
+	private static final String ATTR_GROUPS = "groups";
+	private static final String ATTR_FILES = "files";
 
 	@PersistenceContext
 	private EntityManager em;
@@ -87,10 +87,9 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 	public Room get(Long id) {
 		Room r = null;
 		if (id != null && id.longValue() > 0) {
-			r = single(fillLazy(em
-					, oem -> oem.createNamedQuery("getRoomById", Room.class)
+			r = single(fillLazy(em, Room.class, em.createNamedQuery("getRoomById", Room.class)
 						.setParameter("id", id)
-					, GRP_MODERATORS, GRP_GROUPS, GRP_FILES));
+					, ATTR_MODERATORS, ATTR_GROUPS, ATTR_FILES));
 		} else {
 			log.info("[get]: No room id given");
 		}
@@ -100,9 +99,9 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 	public Room get(String tag) {
 		Room r = null;
 		if (!Strings.isEmpty(tag)) {
-			r = single(fillLazy(em
-					, oem -> oem.createNamedQuery("getRoomByTag", Room.class).setParameter("tag", tag)
-					, GRP_MODERATORS, GRP_GROUPS, GRP_FILES));
+			r = single(fillLazy(em, Room.class, em.createNamedQuery("getRoomByTag", Room.class)
+						.setParameter("tag", tag)
+					, ATTR_MODERATORS, ATTR_GROUPS, ATTR_FILES));
 		} else {
 			log.info("[get]: No room tag given");
 		}
@@ -110,9 +109,8 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 	}
 
 	public List<Room> get() {
-		return fillLazy(em
-				, oem -> oem.createNamedQuery("getBackupRooms", Room.class)
-				, GRP_MODERATORS, GRP_GROUPS, GRP_FILES);
+		return fillLazy(em, Room.class, em.createNamedQuery("getBackupRooms", Room.class)
+				, ATTR_MODERATORS, ATTR_GROUPS, ATTR_FILES);
 	}
 
 	public List<Room> get(List<Long> ids) {
@@ -282,21 +280,19 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 
 	public Room getExternal(String externalType, String externalId) {
 		log.debug("getExternal : {}  - {}", externalType, externalId);
-		return single(fillLazy(em
-				, oem -> oem.createNamedQuery("getExternalRoomNoType", Room.class)
+		return single(fillLazy(em, Room.class, em.createNamedQuery("getExternalRoomNoType", Room.class)
 					.setParameter("externalId", externalId)
 					.setParameter("externalType", externalType)
-				, GRP_GROUPS));
+				, ATTR_GROUPS));
 	}
 
 	public Room getExternal(Type type, String externalType, String externalId) {
 		log.debug("getExternal : {} - {}  - {}", type, externalType, externalId);
-		return single(fillLazy(em
-				, oem -> oem.createNamedQuery("getExternalRoom", Room.class)
+		return single(fillLazy(em, Room.class, em.createNamedQuery("getExternalRoom", Room.class)
 					.setParameter("externalId", externalId)
 					.setParameter("externalType", externalType)
 					.setParameter("type", type)
-				, GRP_GROUPS));
+				, ATTR_GROUPS));
 	}
 
 	public List<Room> getRecent(Long userId) {

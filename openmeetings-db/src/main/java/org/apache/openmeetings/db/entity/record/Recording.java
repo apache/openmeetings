@@ -19,7 +19,6 @@
 package org.apache.openmeetings.db.entity.record;
 
 import static org.apache.openmeetings.db.bind.Constants.RECORDING_NODE;
-import static org.apache.openmeetings.db.dao.user.UserDao.FETCH_GROUP_BACKUP;
 import static org.apache.openmeetings.util.OmFileHelper.EXTENSION_MP4;
 import static org.apache.openmeetings.util.OmFileHelper.RECORDING_FILE_NAME;
 
@@ -43,9 +42,6 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
-import org.apache.openjpa.persistence.FetchAttribute;
-import org.apache.openjpa.persistence.FetchGroup;
-import org.apache.openjpa.persistence.FetchGroups;
 import org.apache.openmeetings.db.bind.adapter.BooleanAdapter;
 import org.apache.openmeetings.db.bind.adapter.DateAdapter;
 import org.apache.openmeetings.db.bind.adapter.LongAdapter;
@@ -68,9 +64,6 @@ import org.apache.openmeetings.db.entity.file.BaseFileItem;
  *
  */
 @Entity
-@FetchGroups({
-	@FetchGroup(name = FETCH_GROUP_BACKUP, attributes = { @FetchAttribute(name = "chunks") })
-})
 @NamedQuery(name = "getRecordingsByExternalUser", query = "SELECT r FROM Recording r "
 		+ "WHERE r.insertedBy = (SELECT gu.user.id FROM GroupUser gu WHERE "
 		+ "gu.group.deleted = false AND gu.group.external = true AND gu.group.name = :externalType "
