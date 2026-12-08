@@ -494,7 +494,7 @@ public class ImportInitvalues {
 		}
 	}
 
-	public User createSystemUser(User u, String group, String login, String pass, boolean groupAdmin, Consumer<User> postprocess) throws Exception {
+	public User createSystemUser(User u, String group, String login, String pass, boolean groupAdmin, Consumer<User> postprocess) {
 		GroupUser gu = new GroupUser(groupDao.get(group), u);
 		gu.setModerator(groupAdmin);
 		u.getGroupUsers().add(gu);

@@ -22,7 +22,6 @@ import static org.apache.openmeetings.util.OmFileHelper.getDefaultProfilePicture
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 
 import org.apache.openmeetings.web.AbstractOmServerTest;
@@ -31,7 +30,7 @@ import org.junit.jupiter.api.Test;
 
 class TestStoredFile extends AbstractOmServerTest {
 	@Test
-	void testPng() throws FileNotFoundException, IOException {
+	void testPng() throws IOException {
 		File f = getDefaultProfilePicture();
 		for (String ext : new String[] {null, "txt", "jpg"}) {
 			StoredFile sf = new StoredFile("test image", ext, f);

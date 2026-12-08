@@ -50,7 +50,7 @@ class TestRoomDao extends AbstractOmServerTest {
 	protected FileItemDao fileDao;
 
 	@Test
-	void testMicStatusHidden() throws Exception {
+	void testMicStatusHidden() {
 		Room r = roomDao.get(1);
 		assertNotNull(r, "Room must exist");
 		assertTrue(r.isHidden(RoomElement.MICROPHONE_STATUS), "Default interview room should have mic status hidden");

@@ -34,7 +34,7 @@ class TestMessageDao extends AbstractOmServerTest {
 	private PrivateMessageFolderDao msgFolderDao;
 
 	@Test
-	void testMessageFolder() throws Exception {
+	void testMessageFolder() {
 		User u1 = createUser();
 		String uiFolderName = "u1Folder-" + u1.getLogin();
 		Long fldId = msgFolderDao.addPrivateMessageFolder(uiFolderName, u1.getId());

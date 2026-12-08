@@ -76,7 +76,7 @@ import io.prometheus.metrics.core.metrics.Gauge;
 public class TomcatStats {
 	private static final Logger log = LoggerFactory.getLogger(TomcatStats.class);
 
-	private static final String[] LBL_NAMES = new String[]{"name"};
+	private static final String[] LBL_NAMES = {"name"};
 	private static final Gauge rqBytesReceived = Gauge.builder()
 			.name("tomcat_requestprocessor_received_bytes")
 			.help("Number of bytes received by this request processor")
@@ -129,7 +129,7 @@ public class TomcatStats {
 			.labelNames(LBL_NAMES)
 			.register();
 
-	private static final String[] SESSION_LBL_NAMES = new String[]{"host", "context"};
+	private static final String[] SESSION_LBL_NAMES = {"host", "context"};
 	private static final Gauge sessionActive = Gauge.builder()
 			.name("tomcat_session_active")
 			.help("Number of active sessions")
@@ -222,7 +222,7 @@ public class TomcatStats {
 			Set<ObjectInstance> mBeans = server.queryMBeans(filterName, null);
 
 			for (final ObjectInstance mBean : mBeans) {
-				String[] labelValues = new String[] {
+				String[] labelValues = {
 						mBean.getObjectName().getKeyProperty("host")
 						, mBean.getObjectName().getKeyProperty("context")};
 
@@ -259,7 +259,7 @@ public class TomcatStats {
 			Set<ObjectInstance> mBeans = server.queryMBeans(filterName, null);
 
 			if (!mBeans.isEmpty()) {
-				String[] genericAttributes = new String[] { "currentThreadCount", "currentThreadsBusy", "maxThreads",
+				String[] genericAttributes = { "currentThreadCount", "currentThreadsBusy", "maxThreads",
 						"connectionCount", "maxConnections" };
 
 				for (final ObjectInstance mBean : mBeans) {

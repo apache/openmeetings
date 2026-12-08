@@ -297,7 +297,7 @@ public class AppointmentDialog extends Modal<Appointment> {
 				, Model.of(new Room())
 				, getRoomList()
 				, new ChoiceRenderer<>("name", "id"));
-		private DropDownChoice<OmCalendar> cals = new DropDownChoice<>(
+		private final DropDownChoice<OmCalendar> cals = new DropDownChoice<>(
 				"calendar",
 				new LoadableDetachableModel<List<? extends OmCalendar>>() {
 					private static final long serialVersionUID = 1L;

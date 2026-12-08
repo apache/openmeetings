@@ -41,7 +41,7 @@ class TestUserContact extends AbstractWicketTesterTest {
 	}
 
 	@Test
-	void createUserWithGroup() throws Exception {
+	void createUserWithGroup() {
 		String uuid = randomUUID().toString();
 		User u = getUser(uuid);
 		u.addGroup(groupDao.get(1L));
@@ -55,14 +55,14 @@ class TestUserContact extends AbstractWicketTesterTest {
 	}
 
 	@Test
-	void testCreateUser() throws Exception {
+	void testCreateUser() {
 		String uuid = randomUUID().toString();
 		User u = createUser(uuid);
 		assertTrue(userDao.verifyPassword(u.getId(), createPass()), "Password should be set as expected");
 	}
 
 	@Test
-	void testCreateUserWithSip() throws Exception {
+	void testCreateUserWithSip() {
 		boolean sipEnabled = isSipEnabled();
 		try {
 			setSipEnabled(true);

@@ -70,7 +70,7 @@ public class Chat extends Panel {
 	private static final String PARAM_MSG_ID = "msgId";
 	private static final String PARAM_ROOM_ID = "roomId";
 	private static final String PARAM_TYPE = "type";
-	private boolean showDashboardChat;
+	private final boolean showDashboardChat;
 	private final AbstractDefaultAjaxBehavior chatActivity = new AbstractDefaultAjaxBehavior() {
 		private static final long serialVersionUID = 1L;
 

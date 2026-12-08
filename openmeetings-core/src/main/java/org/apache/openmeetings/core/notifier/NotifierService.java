@@ -37,7 +37,7 @@ import org.springframework.stereotype.Service;
 public class NotifierService {
 	private static final Logger log = LoggerFactory.getLogger(NotifierService.class);
 
-	private List<INotifier> notifiers = new ArrayList<>();
+	private final List<INotifier> notifiers = new ArrayList<>();
 
 	public void addNotifier(INotifier n) {
 		notifiers.add(n);

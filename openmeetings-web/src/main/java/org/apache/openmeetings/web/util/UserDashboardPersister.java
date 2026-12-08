@@ -56,8 +56,8 @@ public class UserDashboardPersister implements DashboardPersister {
 	}
 
 	public static class XStreamDashboardPersister implements DashboardPersister {
-		private File file;
-		private XStream xstream;
+		private final File file;
+		private final XStream xstream;
 
 		public XStreamDashboardPersister() {
 			this.file = getUserDashboard(getUserId());

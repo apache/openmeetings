@@ -81,7 +81,7 @@ class TestUserGroup extends AbstractOmServerTest {
 	}
 
 	@Test
-	void addUserWithoutGroup() throws Exception {
+	void addUserWithoutGroup() {
 		String uuid = randomUUID().toString();
 		User u = userDao.update(getUser(uuid), null);
 		assertNotNull(u.getId(), "User successfully created");
@@ -102,7 +102,7 @@ class TestUserGroup extends AbstractOmServerTest {
 	}
 
 	@Test
-	void groupAdmin() throws Exception {
+	void groupAdmin() {
 		String uuid = randomUUID().toString();
 		User u = getUser(uuid);
 		u.setGroupUsers(new ArrayList<>());
@@ -125,7 +125,7 @@ class TestUserGroup extends AbstractOmServerTest {
 	}
 
 	@Test
-	void addLdapUserWithoutGroup() throws Exception {
+	void addLdapUserWithoutGroup() {
 		User u1 = getUser();
 		u1.setType(User.Type.LDAP);
 		u1.setDomainId(1L);
@@ -141,7 +141,7 @@ class TestUserGroup extends AbstractOmServerTest {
 
 	@Test
 	@Tag("heavy-test")
-	void add10kUsers() throws Exception {
+	void add10kUsers() {
 		final int amount = 10_000;
 		List<Group> groups = groupDao.get(GROUP_NAME, 0, 1, null);
 		Group g = null;

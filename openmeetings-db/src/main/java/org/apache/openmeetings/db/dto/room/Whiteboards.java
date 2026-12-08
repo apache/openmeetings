@@ -30,8 +30,8 @@ public class Whiteboards implements Serializable {
 	private Long roomId;
 	private final String uid = randomUUID().toString();
 	private Map<Long, Whiteboard> boards = new ConcurrentHashMap<>();
-	private AtomicLong whiteboardId = new AtomicLong(0);
-	private AtomicLong activeWb = new AtomicLong(0);
+	private final AtomicLong whiteboardId = new AtomicLong(0);
+	private final AtomicLong activeWb = new AtomicLong(0);
 
 	public Whiteboards() {
 		//def constructor

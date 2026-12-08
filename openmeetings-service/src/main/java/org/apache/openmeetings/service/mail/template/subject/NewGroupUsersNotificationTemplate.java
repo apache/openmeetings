@@ -30,7 +30,7 @@ import org.apache.wicket.markup.html.panel.Fragment;
 
 public class NewGroupUsersNotificationTemplate extends SubjectEmailTemplate {
 	private static final long serialVersionUID = 1L;
-	private long userCount;
+	private final long userCount;
 	private final Group g;
 
 	private NewGroupUsersNotificationTemplate(User u, Group g, long userCount) {

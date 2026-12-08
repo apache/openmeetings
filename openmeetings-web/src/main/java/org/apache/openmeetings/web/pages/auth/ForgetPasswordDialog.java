@@ -72,7 +72,7 @@ public class ForgetPasswordDialog extends Modal<String> {
 	private final RadioGroup<Type> rg = new RadioGroup<>("type", Model.of(Type.EMAIL));
 	private final WebMarkupContainer label = new WebMarkupContainer("label");
 	private final Captcha captcha = new Captcha("captcha");
-	private ForgetPasswordForm form = new ForgetPasswordForm("form");
+	private final ForgetPasswordForm form = new ForgetPasswordForm("form");
 	private boolean wasReset = false;
 
 	@Inject

@@ -49,7 +49,7 @@ public class Captcha extends Panel {
 	private String randomText;
 	private final CaptchaImageResource captchaImageResource = new CaptchaImageResource() {
 		private static final long serialVersionUID = 1L;
-		private SecureRandom rnd = new SecureRandom();
+		private final SecureRandom rnd = new SecureRandom();
 
 		@Override
 		protected byte[] render() {
@@ -71,7 +71,7 @@ public class Captcha extends Panel {
 			return new String(b);
 		}
 	};
-	private Image captcha = new Image("captcha", captchaImageResource);
+	private final Image captcha = new Image("captcha", captchaImageResource);
 	private final RequiredTextField<String> captchaText = new RequiredTextField<>("captchaText", Model.of(""));
 
 	public Captcha(String id) {

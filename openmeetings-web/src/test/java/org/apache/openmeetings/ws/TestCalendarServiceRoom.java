@@ -68,7 +68,7 @@ class TestCalendarServiceRoom extends CalendarServiceTestBase {
 	private static User goodFilesUser = null;
 
 	@BeforeAll
-	static void setupAll() throws Exception {
+	static void setupAll() {
 		goodFilesUser = getUser(randomUUID().toString());
 		goodFilesUser.addGroup(getBean(GroupDao.class).get(1L));
 		createUser(getBean(UserDao.class), goodFilesUser);
@@ -256,7 +256,7 @@ class TestCalendarServiceRoom extends CalendarServiceTestBase {
 	}
 
 	@Test
-	void testOthersRoomFile() throws Exception {
+	void testOthersRoomFile() {
 		Recording rec = publicRecording();
 		RoomDao roomDao = getBean(RoomDao.class);
 		Room r1 = new Room();
@@ -371,5 +371,4 @@ class TestCalendarServiceRoom extends CalendarServiceTestBase {
 		Room r2 = roomDao.get(r.getId());
 		assertEquals(roomName, r2.getName(), "Room name should be preserved");
 	}
-
 }

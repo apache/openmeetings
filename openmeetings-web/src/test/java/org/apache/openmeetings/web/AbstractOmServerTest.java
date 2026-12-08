@@ -192,7 +192,7 @@ public abstract class AbstractOmServerTest {
 		return createAppointment(appointmentDao, ap);
 	}
 
-	public User getUser() throws Exception {
+	public User getUser() {
 		return getUser(randomUUID().toString());
 	}
 

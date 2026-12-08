@@ -93,7 +93,7 @@ class TestFileService extends AbstractWebServiceTest {
 	}
 
 	@Test
-	void testGetExternal() throws Exception {
+	void testGetExternal() {
 		Group g = new Group();
 		g.setExternal(true);
 		g.setName(UNIT_TEST_ARAB_EXT_TYPE);
@@ -178,7 +178,7 @@ class TestFileService extends AbstractWebServiceTest {
 	}
 
 	@Test
-	void testGetRoomByParent() throws Exception{
+	void testGetRoomByParent() {
 		UserDao userDao = getBean(UserDao.class);
 		User admin = userDao.getByLogin(ADMIN_USERNAME, User.Type.USER, null);
 		FileItem adminFolder = prepareGetParent(admin, "Admin", fi -> fi.setOwnerId(admin.getId()));

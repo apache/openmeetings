@@ -380,7 +380,7 @@ public class ClientManager implements IClientManager {
 			return getServerUrl(existing.get(), r, generator);
 		}
 		Optional<Map.Entry<String, ServerInfo>> min = onlineServers.entrySet().stream()
-				.min((e1, e2) -> e1.getValue().getCapacity() - e2.getValue().getCapacity());
+				.min((e1, e2) -> Integer.compare(e1.getValue().getCapacity(), e2.getValue().getCapacity()));
 		return getServerUrl(min.get(), r, generator);
 	}
 

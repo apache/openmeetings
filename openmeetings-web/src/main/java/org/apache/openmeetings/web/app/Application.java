@@ -302,8 +302,8 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 			userManager.initHttpClient();
 			setInitComplete(true);
 			CompletableFuture.runAsync(() -> {
-				ThreadContext.setApplication(Application.this);
-				ApplicationHelper.ensureRequestCycle(Application.this);
+				ThreadContext.setApplication(this);
+				ApplicationHelper.ensureRequestCycle(this);
 				sipManager.setUserPicture(u -> ProfileImageResourceReference.getUrl(RequestCycle.get(), u));
 			});
 		} catch (Exception err) {

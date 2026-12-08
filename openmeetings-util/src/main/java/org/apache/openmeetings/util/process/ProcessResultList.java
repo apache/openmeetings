@@ -29,7 +29,7 @@ import java.util.List;
  *
  */
 public class ProcessResultList {
-	private List<ProcessResult> jobs = new ArrayList<>();
+	private final List<ProcessResult> jobs = new ArrayList<>();
 
 	public void add(ProcessResult res) {
 		jobs.add(res);

@@ -66,7 +66,7 @@ import jakarta.inject.Inject;
 public class CalendarDialog extends Modal<OmCalendar> {
 	private static final long serialVersionUID = 1L;
 	private static final Logger log = LoggerFactory.getLogger(CalendarDialog.class);
-	private CalendarPanel calendarPanel;
+	private final CalendarPanel calendarPanel;
 
 	private final NotificationPanel feedback = new NotificationPanel("feedback");
 	private BootstrapAjaxButton save;
@@ -371,9 +371,9 @@ public class CalendarDialog extends Modal<OmCalendar> {
 
 	private class UserCalendarForm extends Form<OmCalendar> {
 		private static final long serialVersionUID = 1L;
-		private TextField<String> username = new TextField<>("login", Model.of(""));
-		private PasswordTextField pass = new PasswordTextField("password", Model.of(""));
-		RequiredTextField<String> title = new RequiredTextField<>("title");
+		private final TextField<String> username = new TextField<>("login", Model.of(""));
+		private final PasswordTextField pass = new PasswordTextField("password", Model.of(""));
+		final RequiredTextField<String> title = new RequiredTextField<>("title");
 
 		// Fields required for adding Google Calendar
 		private Label urlLabel;

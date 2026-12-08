@@ -48,7 +48,7 @@ class TestSetupFlowMocked extends BaseMockedTest {
 	}
 
 	@Test
-	void testMsgTestWannaRecord() throws Exception {
+	void testMsgTestWannaRecord() {
 		runWrapped(() -> {
 			JSONObject msg = getBaseMsg().put("id", "wannaRecord");
 			WsClient c = new WsClient("sessionId", 0);
@@ -59,7 +59,7 @@ class TestSetupFlowMocked extends BaseMockedTest {
 	}
 
 	@Test
-	void testMsgTestRecord1() throws Exception {
+	void testMsgTestRecord1() {
 		runWrapped(() -> {
 			doReturn(mock(MediaPipeline.class)).when(client).createMediaPipeline(any(Transaction.class));
 
@@ -91,7 +91,7 @@ class TestSetupFlowMocked extends BaseMockedTest {
 	}
 
 	@Test
-	void testMsgTestIceCandidate() throws Exception {
+	void testMsgTestIceCandidate() {
 		runWrapped(() -> {
 			JSONObject msg = getBaseMsg()
 					.put("id", "iceCandidate")
@@ -104,7 +104,7 @@ class TestSetupFlowMocked extends BaseMockedTest {
 	}
 
 	@Test
-	void testMsgTestWannaPlay() throws Exception {
+	void testMsgTestWannaPlay() {
 		runWrapped(() -> {
 			JSONObject msg = getBaseMsg().put("id", "wannaPlay");
 			WsClient c = new WsClient("sessionId", 0);
@@ -115,7 +115,7 @@ class TestSetupFlowMocked extends BaseMockedTest {
 	}
 
 	@Test
-	void testMsgTestPlay() throws Exception {
+	void testMsgTestPlay() {
 		runWrapped(() -> {
 			JSONObject msg = getBaseMsg().put("id", "play");
 			WsClient c = new WsClient("sessionId", 0);

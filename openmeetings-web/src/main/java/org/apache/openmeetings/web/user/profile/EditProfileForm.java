@@ -59,7 +59,7 @@ public class EditProfileForm extends Form<User> {
 	private static final long serialVersionUID = 1L;
 	private final PasswordTextField passwd = new PasswordTextField("passwd", new Model<>());
 	private final GeneralUserForm userForm;
-	private boolean checkPassword;
+	private final boolean checkPassword;
 	private FormActionsPanel<User> actions;
 	private BootstrapAjaxLink<String> toggleOtp;
 

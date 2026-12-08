@@ -104,7 +104,7 @@ class TestJob extends AbstractWicketTesterTest {
 	}
 
 	@Test
-	void testNotifyNewGroupUsers() throws Exception {
+	void testNotifyNewGroupUsers() {
 		Group g = new Group();
 		g.setName("NotifyNewGroupUsers");
 		g.setNotifyInterval(1);

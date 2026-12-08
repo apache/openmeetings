@@ -144,7 +144,7 @@ public class Appointment extends HistoricalEntity {
 		, EMAIL(REMINDER_EMAIL_ID)
 		, ICAL(REMINDER_ICAL_ID);
 
-		private int id;
+		private final int id;
 
 		Reminder(int id) {
 			this.id = id;

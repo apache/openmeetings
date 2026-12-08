@@ -32,6 +32,7 @@ import static org.apache.openmeetings.util.OpenmeetingsVariables.isSmtpUseSsl;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isSmtpUseTls;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Calendar;
@@ -43,7 +44,6 @@ import org.apache.openmeetings.db.dao.basic.MailMessageDao;
 import org.apache.openmeetings.db.entity.basic.MailMessage;
 import org.apache.openmeetings.db.entity.basic.MailMessage.Status;
 import org.apache.openmeetings.util.CalendarHelper;
-import org.apache.openmeetings.util.mail.ByteArrayDataSource;
 import org.apache.openmeetings.util.mail.MailUtil;
 import org.apache.wicket.util.string.Strings;
 import org.slf4j.Logger;
@@ -66,6 +66,7 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
+import jakarta.mail.util.ByteArrayDataSource;
 
 /**
  *
@@ -119,11 +120,11 @@ public class MailHandler {
 		return msg;
 	}
 
-	private MimeMessage appendBody(MimeMessage msg, MailMessage m) throws MessagingException {
+	private MimeMessage appendBody(MimeMessage msg, MailMessage m) throws MessagingException, IOException {
 		return appendBody(msg, m.getBody());
 	}
 
-	public MimeMessage appendBody(MimeMessage msg, String body) throws MessagingException {
+	public MimeMessage appendBody(MimeMessage msg, String body) throws MessagingException, IOException {
 		// -- Set the subject and body text --
 		msg.setDataHandler(new DataHandler(new ByteArrayDataSource(body, "text/html; charset=\"utf-8\"")));
 

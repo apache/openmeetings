@@ -80,7 +80,7 @@ public class RoomPoll implements IDataProviderEntity {
 	public enum Type {
 		YES_NO(YES_NO_TYPE_ID)
 		, NUMERIC(NUMERIC_TYPE_ID);
-		private int id;
+		private final int id;
 
 		Type(int id) {
 			this.id = id;

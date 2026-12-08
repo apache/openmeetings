@@ -47,14 +47,14 @@ import jakarta.ws.rs.core.Response;
 abstract class CalendarServiceTestBase extends AbstractWebServiceTest {
 	public static final String CALENDAR_SERVICE_MOUNT = "calendar";
 
-	protected static Appointment createAppointment(Room r, User u) throws Exception {
+	protected static Appointment createAppointment(Room r, User u) {
 		Date start = new Date();
 		return AbstractOmServerTest.createAppointment(
 				getBean(AppointmentDao.class)
 				, getAppointment(u, r, start, new Date(start.getTime() + CalendarHelper.ONE_HOUR)));
 	}
 
-	protected void actualTest(Room r) throws Exception {
+	protected void actualTest(Room r) {
 		User u = getUser(randomUUID().toString());
 		String sid = loginUser(u);
 		Appointment a = createAppointment(r, u);
@@ -96,19 +96,19 @@ abstract class CalendarServiceTestBase extends AbstractWebServiceTest {
 			.put("reminderEmailSend", false);
 	}
 
-	protected String loginNewUser() throws Exception {
+	protected String loginNewUser() {
 		User u = getUser(randomUUID().toString());
 		return loginUser(u);
 	}
 
-	protected String loginUser(User u) throws Exception {
+	protected String loginUser(User u) {
 		u.addGroup(getBean(GroupDao.class).get(1L));
 		webCreateUser(u);
 		ServiceResult sr = login(u.getLogin(), createPass());
 		return sr.getMessage();
 	}
 
-	protected String createApp(String title) throws Exception {
+	protected String createApp(String title) {
 		JSONObject o = createAppointment(title);
 
 		String sid = loginNewUser();

@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 import java.io.IOException;
 import java.net.http.HttpRequest;
@@ -53,7 +54,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.Answer;
@@ -72,7 +72,7 @@ class TestUserManagerMocked {
 	@Mock
 	private IClientManager cm;
 	@InjectMocks
-	private UserManager userManager = Mockito.spy(new UserManager());
+	private UserManager userManager = spy(new UserManager());
 
 	@Test
 	void oauthTest() throws OmException, IOException, InterruptedException {

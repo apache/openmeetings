@@ -41,7 +41,7 @@ class AbstractTestImport extends AbstractOmServerTest {
 	protected BackupImport backupImport;
 
 	@BeforeEach
-	void setUp() throws Exception {
+	void setUp() {
 		// Crypt class need to be preserved here to avoid overriding by backup import
 		cryptClass = getCryptClassName();
 	}

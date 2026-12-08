@@ -83,6 +83,7 @@ public class GeneralUserForm extends Form<User> {
 			return id == null ? null : "" + id;
 		}
 
+		@Override
 		public String getDisabledAttribute() {
 			return "data-disabled";
 		}

@@ -35,7 +35,7 @@ class TestLogin extends AbstractOmServerTest {
 		assertNotNull(us, "User is unable to login");
 	}
 
-	private User prepareUser() throws Exception {
+	private User prepareUser() {
 		User u = getUser(randomUUID().toString());
 		u.setLogin(" AB" + u.getLogin() + " ");
 		u.getAddress().setEmail(" CD_" + u.getAddress().getEmail() + " ");

@@ -169,6 +169,7 @@ public class UserForm extends AdminBaseForm<User> {
 				return choice.name();
 			}
 
+			@Override
 			public String getDisabledAttribute() {
 				return "data-disabled";
 			}

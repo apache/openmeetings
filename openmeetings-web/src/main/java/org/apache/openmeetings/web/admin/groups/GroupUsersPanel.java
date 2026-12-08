@@ -49,7 +49,7 @@ import jakarta.inject.Inject;
 public class GroupUsersPanel extends Panel {
 	private static final long serialVersionUID = 1L;
 	private long groupId;
-	private List<GroupUser> users2add = new ArrayList<>();
+	private final List<GroupUser> users2add = new ArrayList<>();
 
 	@Inject
 	private UserDao userDao;

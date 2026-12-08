@@ -40,23 +40,7 @@ public class RoomsPanel extends UserPanel {
 	private static final long serialVersionUID = 1L;
 	private final WebMarkupContainer clientsContainer = new WebMarkupContainer("clientsContainer");
 	private final WebMarkupContainer details = new WebMarkupContainer("details");
-	private final ListView<Client> clients;
-	private final Label roomIdLbl = new Label("roomId", Model.of((Long)null));
-	private final Label roomNameLbl = new Label("roomName", Model.of((String)null));
-	private final Label roomCommentLbl = new Label("roomComment", Model.of((String)null));
-	private List<Client> clientsInRoom = null;
-	private final List<Room> rooms;
-	private Long roomId = 0L;
-
-	@Inject
-	private ClientManager cm;
-	@Inject
-	private RoomDao roomDao;
-
-	public RoomsPanel(String id, List<Room> rooms) {
-		super(id);
-		this.rooms = rooms;
-		clients = new ListView<>("clients", clientsInRoom){
+	private final ListView<Client> clients = new ListView<>("clients", Model.ofList(null)){
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -69,6 +53,20 @@ public class RoomsPanel extends UserPanel {
 				item.add(new Label("from", client.getConnectedSince()));
 			}
 		};
+	private final Label roomIdLbl = new Label("roomId", Model.of((Long)null));
+	private final Label roomNameLbl = new Label("roomName", Model.of((String)null));
+	private final Label roomCommentLbl = new Label("roomComment", Model.of((String)null));
+	private final List<Room> rooms;
+	private Long roomId = 0L;
+
+	@Inject
+	private ClientManager cm;
+	@Inject
+	private RoomDao roomDao;
+
+	public RoomsPanel(String id, List<Room> rooms) {
+		super(id);
+		this.rooms = rooms;
 	}
 
 	@Override

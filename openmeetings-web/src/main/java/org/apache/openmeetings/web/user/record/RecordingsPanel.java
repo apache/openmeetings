@@ -54,7 +54,7 @@ public class RecordingsPanel extends UserBasePanel {
 	private final VideoInfo info = new VideoInfo("info");
 	private FileTreePanel fileTree;
 	private InvitationDialog invite;
-	private RecordingInvitationForm rif = new RecordingInvitationForm("form", INVITE_DIALOG_ID);
+	private final RecordingInvitationForm rif = new RecordingInvitationForm("form", INVITE_DIALOG_ID);
 
 	@Inject
 	private RecordingDao recDao;

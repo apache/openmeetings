@@ -54,7 +54,7 @@ public abstract class UploadableImagePanel extends ImagePanel {
 	private final FileUploadField fileUploadField = new FileUploadField("image", new ListModel<>());
 	private final Form<Void> form = new Form<>("form");
 	private final boolean delayed;
-	private HiddenField<Boolean> deleted = new HiddenField<>("imgDeleted", Model.of(false));
+	private final HiddenField<Boolean> deleted = new HiddenField<>("imgDeleted", Model.of(false));
 
 	protected UploadableImagePanel(String id, boolean delayed) {
 		super(id);

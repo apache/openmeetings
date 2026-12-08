@@ -298,7 +298,7 @@ public abstract class BaseFileItem extends HistoricalEntity {
 		this.externalType = externalType;
 	}
 
-	public final File getFile(String ext) {
+	public File getFile(String ext) {
 		File f = null;
 		if (!isDeleted() && getHash() != null) {
 			File d = new File(getUploadFilesDir(), getHash());
@@ -337,7 +337,7 @@ public abstract class BaseFileItem extends HistoricalEntity {
 		return f;
 	}
 
-	public final File getOriginal() {
+	public File getOriginal() {
 		File f = getFile(Type.PRESENTATION == type ? EXTENSION_PDF : null);
 		if (f != null) {
 			File p = f.getParentFile();
@@ -351,11 +351,11 @@ public abstract class BaseFileItem extends HistoricalEntity {
 		return f;
 	}
 
-	public final boolean exists() {
+	public boolean exists() {
 		return exists(null);
 	}
 
-	public final boolean exists(String ext) {
+	public boolean exists(String ext) {
 		if (getId() != null && !isDeleted()) {
 			File f = getFile(ext);
 			return f != null && f.exists() && f.isFile();

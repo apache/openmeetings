@@ -56,7 +56,7 @@ class TestDateTime {
 	}
 
 	@Test
-	void test2() throws Exception {
+	void test2() {
 		final String dateStr = "2020-05-12, 6:43 a.m.";
 		final String jsDateStr = "2020-05-12, 6:43 AM";
 		final String pattern = "y-MM-dd, h:mm a";

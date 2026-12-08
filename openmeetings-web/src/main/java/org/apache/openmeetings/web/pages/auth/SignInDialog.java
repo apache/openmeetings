@@ -78,7 +78,7 @@ public class SignInDialog extends Modal<String> {
 	private final PasswordTextField passField = new PasswordTextField("pass", Model.of(""));
 	private final RequiredTextField<String> loginField = new RequiredTextField<>("login", Model.of(""));
 	private LdapConfig domain;
-	private NotificationPanel feedback = new NotificationPanel("feedback");
+	private final NotificationPanel feedback = new NotificationPanel("feedback");
 
 	@Inject
 	private ConfigurationDao cfgDao;

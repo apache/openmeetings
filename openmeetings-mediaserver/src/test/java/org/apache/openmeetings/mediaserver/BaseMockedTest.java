@@ -27,6 +27,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.withSettings;
 import static org.mockito.internal.util.collections.Sets.newMockSafeHashSet;
 
@@ -93,10 +94,10 @@ class BaseMockedTest {
 	void baseSetup(TestInfo testInfo) {
 		log.info("Test started: {} ---", getTestCoordinates(testInfo));
 		// @Spy + @InjectMocks are NOT supported
-		streamProcessorActions = Mockito.spy(new StreamProcessorActions());
-		streamProcessor = Mockito.spy(new StreamProcessor());
-		testProcessor = Mockito.spy(new TestStreamProcessor());
-		handler = Mockito.spy(new KurentoHandler());
+		streamProcessorActions = spy(new StreamProcessorActions());
+		streamProcessor = spy(new StreamProcessor());
+		testProcessor = spy(new TestStreamProcessor());
+		handler = spy(new KurentoHandler());
 		MockitoAnnotations.openMocks(this);
 		Mockito.reset();
 		lenient().doReturn(kServerManager).when(client).getServerManager();
@@ -130,12 +131,20 @@ class BaseMockedTest {
 			new MockScanner(this, BaseMockedTest.class).addPreparedMocks(mocks);
 			new MockScanner(this, this.getClass()).addPreparedMocks(mocks);
 			mockWs(wsHelperMock);
-			streamMock.when(() -> AbstractStream.createWebRtcEndpoint(any(MediaPipeline.class), anyBoolean(), any())).thenReturn(mock(WebRtcEndpoint.class));
-			streamMock.when(() -> AbstractStream.createRecorderEndpoint(any(MediaPipeline.class), anyString(), any(MediaProfileSpecType.class))).thenReturn(mock(RecorderEndpoint.class));
-			streamMock.when(() -> AbstractStream.createPlayerEndpoint(any(MediaPipeline.class), anyString())).thenReturn(mock(PlayerEndpoint.class));
+			WebRtcEndpoint webRtcEndpoint = mock(WebRtcEndpoint.class);
+			streamMock.when(() -> AbstractStream.createWebRtcEndpoint(any(MediaPipeline.class), anyBoolean(), any()))
+				.thenReturn(webRtcEndpoint);
+			RecorderEndpoint recorderEndpoint = mock(RecorderEndpoint.class);
+			streamMock.when(() -> AbstractStream.createRecorderEndpoint(any(MediaPipeline.class), anyString(), any(MediaProfileSpecType.class)))
+				.thenReturn(recorderEndpoint);
+			PlayerEndpoint playerEndpoint = mock(PlayerEndpoint.class);
+			streamMock.when(() -> AbstractStream.createPlayerEndpoint(any(MediaPipeline.class), anyString()))
+				.thenReturn(playerEndpoint);
 
 			labelMock.when(() -> LabelDao.getLanguage(any(Long.class))).thenReturn(new OmLanguage(1L, Locale.ENGLISH));
-			appHelpMock.when(() -> ApplicationHelper.ensureApplication(any(Long.class))).thenReturn(mock(IApplication.class));
+			IApplication app = mock(IApplication.class);
+			appHelpMock.when(() -> ApplicationHelper.ensureApplication(any(Long.class)))
+				.thenReturn(app);
 			Injector injector = mock(Injector.class, withSettings().strictness(Strictness.LENIENT));
 			doAnswer(new Answer<Void>() {
 				@Override

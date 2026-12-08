@@ -95,7 +95,7 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 	private MediaPipeline pipeline;
 	private RecorderEndpoint recorder;
 	private BaseRtpEndpoint outgoingMedia = null;
-	private Queue<IceCandidate> candidatesQueue = new ConcurrentLinkedQueue<>();
+	private final Queue<IceCandidate> candidatesQueue = new ConcurrentLinkedQueue<>();
 	private RtpEndpoint rtpEndpoint;
 	private Optional<SipStackProcessor> sipProcessor = Optional.empty();
 	private final Map<String, WebRtcEndpoint> listeners = new ConcurrentHashMap<>();
@@ -314,15 +314,15 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 		return endpoint;
 	}
 
-	private WebRtcEndpoint createEndpoint(String sid, String uid, boolean recv) {
+	private WebRtcEndpoint createEndpoint(String sid, String inUid, boolean recv) {
 		WebRtcEndpoint endpoint = createWebRtcEndpoint(pipeline, recv, kHandler.getCertificateType());
-		setTags(endpoint, uid);
+		setTags(endpoint, inUid);
 		reApplyIceCandiates(endpoint, recv);
 
 		endpoint.addIceCandidateFoundListener(evt -> kHandler.sendClient(sid
 				, newKurentoMsg()
 					.put("id", "iceCandidate")
-					.put("uid", KStream.this.uid)
+					.put("uid", uid)
 					.put(PARAM_CANDIDATE, new JSONObject(evt.getCandidate())))
 				);
 		return endpoint;

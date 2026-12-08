@@ -230,7 +230,7 @@ public class User extends HistoricalEntity {
 		, MRS(SALUTATION_MRS_ID)
 		, DR(SALUTATION_DR_ID)
 		, PROF(SALUTATION_PROF_ID);
-		private int id;
+		private final int id;
 
 		Salutation(int id) {
 			this.id = id;

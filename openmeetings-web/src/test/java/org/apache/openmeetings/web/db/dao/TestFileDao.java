@@ -42,7 +42,7 @@ class TestFileDao extends AbstractOmServerTest {
 	protected GroupDao groupDao;
 
 	@Test
-	void testExtType() throws Exception {
+	void testExtType() {
 		Group g = new Group();
 		g.setExternal(true);
 		g.setName(UNIT_TEST_ARAB_EXT_TYPE);

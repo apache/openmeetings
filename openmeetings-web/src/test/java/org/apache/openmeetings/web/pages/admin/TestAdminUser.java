@@ -78,7 +78,7 @@ class TestAdminUser extends AbstractWicketTesterTest {
 	private ExtraMenuDao extraMenuDao;
 
 	@BeforeEach
-	void cleanListeners() throws Exception {
+	void cleanListeners() {
 		RequestCycleListenerCollection listeners = tester.getApplication().getRequestCycleListeners();
 		for (Iterator<IRequestCycleListener> iter = listeners.iterator(); iter.hasNext();) {
 			IRequestCycleListener l = iter.next();

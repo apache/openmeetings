@@ -1353,7 +1353,7 @@
 						<dependency>
 							<groupId>com.puppycrawl.tools</groupId>
 							<artifactId>checkstyle</artifactId>
-							<version>14.5.0</version> <!-- FIXME TODO: should be removed after checkstyle plugin will be updated -->
+							<version>14.5.0</version>
 						</dependency>
 					</dependencies>
 				</plugin>

@@ -37,7 +37,7 @@ import org.junit.jupiter.api.Test;
 class TestRecordingService extends AbstractWebServiceTest {
 	public static final String RECORD_SERVICE_MOUNT = "record";
 
-	private User getExternalUser() throws Exception {
+	private User getExternalUser() {
 		String uuid = randomUUID().toString();
 		User u = getUser(uuid);
 		u.addGroup(getBean(GroupDao.class).getExternal(UNIT_TEST_EXT_TYPE));
@@ -47,7 +47,7 @@ class TestRecordingService extends AbstractWebServiceTest {
 	}
 
 	@Test
-	void testExternal() throws Exception {
+	void testExternal() {
 		User u = getExternalUser();
 		Recording r = new Recording();
 		r.setInsertedBy(u.getId());

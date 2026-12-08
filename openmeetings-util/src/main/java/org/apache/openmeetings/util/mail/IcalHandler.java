@@ -79,8 +79,8 @@ public class IcalHandler {
 	private final Calendar icsCalendar;
 	private TimeZone timeZone;
 	private VEvent meeting;
-	private List<Property> meetingProperties = new ArrayList<>();
-	private Method method;
+	private final List<Property> meetingProperties = new ArrayList<>();
+	private final Method method;
 
 	/** Creation of a new Event */
 	public static final Method ICAL_METHOD_REQUEST = ImmutableMethod.REQUEST;

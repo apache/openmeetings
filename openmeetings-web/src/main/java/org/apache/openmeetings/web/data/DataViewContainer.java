@@ -32,7 +32,7 @@ public class DataViewContainer<T extends IDataProviderEntity> implements Seriali
 	private final WebMarkupContainer container;
 	private final SearchableDataView<T> view;
 	private final PagedEntityListPanel navigator;
-	private List<OmOrderByBorder<T>> orderLinks = new ArrayList<>();
+	private final List<OmOrderByBorder<T>> orderLinks = new ArrayList<>();
 
 	public DataViewContainer(WebMarkupContainer container, SearchableDataView<T> view, PagedEntityListPanel navigator) {
 		this.container = container;

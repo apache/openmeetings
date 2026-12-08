@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 
 class TestAsteriskSipUser {
 	@Test
-	void testGetFileShouldReturnFirstSlideWithPDF() throws Exception {
+	void testGetFileShouldReturnFirstSlideWithPDF() {
 		AsteriskSipUser u = new AsteriskSipUser();
 		u.setPasswordDigest("bond:asterisk:12345");
 

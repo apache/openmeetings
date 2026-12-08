@@ -26,7 +26,7 @@ import org.apache.wicket.ajax.AjaxRequestTarget;
 
 public class MainMenuItem extends OmMenuItem {
 	private static final long serialVersionUID = 1L;
-	private MenuActions action;
+	private final MenuActions action;
 
 	public MainMenuItem(String lbl, String title, MenuActions action) {
 		super(Application.getString(lbl), Application.getString(title));

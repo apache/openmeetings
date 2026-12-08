@@ -164,7 +164,7 @@ public class ConfigForm extends AdminBaseForm<Configuration> {
 	}
 
 	private Configuration getModelFixType() {
-		Configuration c = ConfigForm.this.getModelObject();
+		Configuration c = getModelObject();
 		if (c.getKey() != null && PATHS.contains(c.getKey())) {
 			c.setType(Type.PATH);
 		}

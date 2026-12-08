@@ -31,7 +31,7 @@ import org.apache.wicket.markup.repeater.data.DataView;
  */
 public abstract class SearchableDataView<T extends IDataProviderEntity> extends DataView<T> {
 	private static final long serialVersionUID = 1L;
-	private SearchableDataProvider<T> dp;
+	private final SearchableDataProvider<T> dp;
 
 	protected SearchableDataView(String id, SearchableDataProvider<T> dp) {
 		super(id, dp);

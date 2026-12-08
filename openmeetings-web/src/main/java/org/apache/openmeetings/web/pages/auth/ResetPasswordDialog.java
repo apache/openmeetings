@@ -39,7 +39,7 @@ import jakarta.inject.Inject;
 
 public class ResetPasswordDialog extends Modal<String> {
 	private static final long serialVersionUID = 1L;
-	private Form<String> form = new ResetForm("form");
+	private final Form<String> form = new ResetForm("form");
 	private final NotificationPanel feedback = new NotificationPanel("feedback");
 	private PasswordTextField password;
 	private final User user;

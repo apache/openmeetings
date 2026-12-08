@@ -416,7 +416,7 @@ public class KurentoHandler {
 	}
 
 	private class KWatchDogCreate implements EventListener<ObjectCreatedEvent> {
-		private ScheduledExecutorService scheduler;
+		private final ScheduledExecutorService scheduler;
 
 		public KWatchDogCreate() {
 			scheduler = Executors.newScheduledThreadPool(watchThreadCount);

@@ -30,20 +30,20 @@ import org.junit.jupiter.api.Test;
 
 class TestUserCount extends AbstractWicketTesterTest {
 	@Test
-	void testCountSearchUsers() throws Exception {
+	void testCountSearchUsers() {
 		User u = createUser();
 		assertEquals(1, userDao.count(u.getFirstname()), "A count of search users should be one");
 	}
 
 	@Test
-	void testCountFilteredUsers() throws Exception {
+	void testCountFilteredUsers() {
 		User u = createUser();
 		User contact = createUserContact(u.getId());
 		assertEquals(1, userDao.count(contact.getFirstname(), true, u.getId()), "A count of filtered user should be one");
 	}
 
 	@Test
-	void testCountUnfilteredUsers() throws Exception {
+	void testCountUnfilteredUsers() {
 		User u = createUser();
 		createUserContact(u.getId());
 		assertTrue(userDao.count("firstname", false, getUserId()) > 1, "A count of unfiltered should be more then one");
@@ -55,7 +55,7 @@ class TestUserCount extends AbstractWicketTesterTest {
 	}
 
 	@Test
-	void testCountProfileSearch() throws Exception {
+	void testCountProfileSearch() {
 		String uUid = "usr" + randomUUID().toString();
 		Group g1 = new Group().setName("grp" + randomUUID().toString());
 		groupDao.update(g1, null);

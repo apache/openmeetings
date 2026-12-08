@@ -35,7 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -118,7 +117,7 @@ public class TestLdap extends AbstractWicketTesterTest {
 		PROPS.put(CONFIGKEY_LDAP_PICTURE_URI, "profile.png"); // this one is for Jenkins
 	}
 
-	private void createSbnd() throws FileNotFoundException, IOException {
+	private void createSbnd() throws IOException {
 		{ // scope
 			Properties pp = new Properties();
 			pp.putAll(PROPS);
@@ -150,7 +149,7 @@ public class TestLdap extends AbstractWicketTesterTest {
 	}
 
 	@BeforeEach
-	void clean() throws FileNotFoundException, IOException {
+	void clean() throws IOException {
 		if (CFG_MAP.isEmpty()) {
 			createSbnd();
 		}

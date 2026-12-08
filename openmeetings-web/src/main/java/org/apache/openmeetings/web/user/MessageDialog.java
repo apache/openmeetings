@@ -209,7 +209,7 @@ public class MessageDialog extends Modal<PrivateMessage> {
 
 		form.add(feedback.setOutputMarkupId(true));
 		final UserMultiChoice recepients = new UserMultiChoice("to", modelTo);
-		recepients.getSettings().setDropdownParent(MessageDialog.this.getMarkupId());
+		recepients.getSettings().setDropdownParent(getMarkupId());
 		form.add(recepients.setRequired(true));
 		form.add(new TextField<String>("subject"));
 		OmWysiwygToolbar toolbar = new OmWysiwygToolbar("toolbarContainer");

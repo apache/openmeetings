@@ -819,7 +819,7 @@ public class InstallWizard extends BootstrapWizard {
 	}
 
 	private class InstallProcess implements Runnable {
-		private ImportInitvalues installer;
+		private final ImportInitvalues installer;
 
 		public InstallProcess(ImportInitvalues installer) {
 			this.installer = installer;

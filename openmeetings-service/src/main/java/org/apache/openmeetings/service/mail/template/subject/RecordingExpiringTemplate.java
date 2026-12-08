@@ -35,7 +35,7 @@ import jakarta.inject.Inject;
 public class RecordingExpiringTemplate extends SubjectEmailTemplate {
 	private static final long serialVersionUID = 1L;
 	private final Recording rec;
-	private long remainingDays;
+	private final long remainingDays;
 	private final User u;
 
 	@Inject

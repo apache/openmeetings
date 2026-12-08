@@ -60,7 +60,7 @@ public abstract class PagingNavigatorPanel extends Panel {
 					dataView.setItemsPerPage(entitiesPerPage);
 					dataView.setCurrentPage(newPage);
 					target.add(f);
-					PagingNavigatorPanel.this.onEvent(target);
+					onEvent(target);
 				})));
 		add(f.setOutputMarkupId(true));
 	}

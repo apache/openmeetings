@@ -43,7 +43,7 @@ import org.apache.wicket.model.PropertyModel;
  */
 public class LangForm extends Form<Void> {
 	private static final long serialVersionUID = 1L;
-	private DropDownChoice<Map.Entry<Long, Locale>> languages;
+	private final DropDownChoice<Map.Entry<Long, Locale>> languages;
 
 	/**
 	 * Render Main

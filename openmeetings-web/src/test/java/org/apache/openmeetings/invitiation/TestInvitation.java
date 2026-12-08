@@ -74,7 +74,7 @@ class TestInvitation extends AbstractWicketTesterTest {
 
 
 	@Test
-	void testSendInvitationLink() throws Exception {
+	void testSendInvitationLink() {
 		Invitation i = create(Valid.ONE_TIME);
 
 		invitationManager.sendInvitationLink(i, MessageType.CREATE, "subject", "message", false, null);
@@ -82,7 +82,7 @@ class TestInvitation extends AbstractWicketTesterTest {
 	}
 
 	@Test
-	void testSendCancel() throws Exception {
+	void testSendCancel() {
 		Invitation i = create(Valid.ONE_TIME, true);
 
 		invitationManager.sendInvitationLink(i, MessageType.CANCEL, "subject", "message", true, "https://localhost:5443/openmeetings");

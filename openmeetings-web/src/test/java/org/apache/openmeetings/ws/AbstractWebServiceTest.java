@@ -111,7 +111,7 @@ abstract class AbstractWebServiceTest {
 	}
 
 	@BeforeEach
-	public void setUp(TestInfo testInfo) throws Exception {
+	public void setUp(TestInfo testInfo) {
 		log.info("Test started: {} ---", getTestCoordinates(testInfo));
 	}
 

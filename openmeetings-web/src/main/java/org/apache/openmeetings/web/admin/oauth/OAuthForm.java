@@ -59,7 +59,7 @@ import jakarta.inject.Inject;
 
 public class OAuthForm extends AdminBaseForm<OAuthServer> {
 	private static final long serialVersionUID = 1L;
-	private WebMarkupContainer listContainer;
+	private final WebMarkupContainer listContainer;
 	private final WebMarkupContainer attrsContainer = new WebMarkupContainer("attrsContainer");
 	private TextField<String> redirectUriText;
 	private final ListView<Map.Entry<String, String>> mappingView = new ListView<>("mapping", new ListModel<>(new ArrayList<>())) {

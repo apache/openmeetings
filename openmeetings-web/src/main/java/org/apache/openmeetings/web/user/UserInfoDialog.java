@@ -38,8 +38,8 @@ import jakarta.inject.Inject;
 
 public class UserInfoDialog extends Modal<String> {
 	private static final long serialVersionUID = 1L;
-	private WebMarkupContainer container = new WebMarkupContainer("container");
-	private MessageDialog newMessage;
+	private final WebMarkupContainer container = new WebMarkupContainer("container");
+	private final MessageDialog newMessage;
 	private long userId;
 	private BootstrapAjaxLink<String> message;
 	private BootstrapAjaxLink<String> contacts;

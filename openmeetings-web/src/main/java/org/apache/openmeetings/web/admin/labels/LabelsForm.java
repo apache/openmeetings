@@ -37,7 +37,7 @@ import org.apache.wicket.model.ResourceModel;
  */
 public class LabelsForm extends AdminBaseForm<StringLabel> {
 	private static final long serialVersionUID = 1L;
-	private LangPanel panel;
+	private final LangPanel panel;
 	private String key, value;
 
 	public LabelsForm(String id, LangPanel panel, StringLabel label) {

@@ -117,9 +117,9 @@ public class RoomForm extends AdminBaseForm<Room> {
 				.add(del);
 		}
 	};
-	private IModel<User> moderator2add = Model.of((User)null);
-	private IModel<Collection<BaseFileItem>> files2add = new CollectionModel<>(new ArrayList<>());
-	private IModel<Long> wbIdx = Model.of(0L);
+	private final IModel<User> moderator2add = Model.of((User)null);
+	private final IModel<Collection<BaseFileItem>> files2add = new CollectionModel<>(new ArrayList<>());
+	private final IModel<Long> wbIdx = Model.of(0L);
 	private OmSelect2MultiChoice<RoomGroup> groupsSelect = null;
 	private OmSelect2MultiChoice<BaseFileItem> files2addSelect = null;
 
@@ -269,7 +269,7 @@ public class RoomForm extends AdminBaseForm<Room> {
 		});
 		moderatorChoice.getSettings().setCloseOnSelect(true);
 		add(moderatorChoice.add(AjaxFormComponentUpdatingBehavior.onUpdate(EVT_CHANGE, target -> {
-			Room r = RoomForm.this.getModelObject();
+			Room r = getModelObject();
 			User u = moderator2add.getObject();
 			boolean found = false;
 			if (u != null) {

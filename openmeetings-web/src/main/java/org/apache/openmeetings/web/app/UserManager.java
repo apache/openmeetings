@@ -296,7 +296,7 @@ public class UserManager implements IUserManager {
 		final boolean ignoreBadSsl = cfgDao.getBool(CONFIG_IGNORE_BAD_SSL, false);
 		System.setProperty("jdk.internal.httpclient.disableHostnameVerification", String.valueOf(ignoreBadSsl));
 		if (ignoreBadSsl) {
-			TrustManager[] trustAllCerts = new TrustManager[] {new X509TrustManager() {
+			TrustManager[] trustAllCerts = {new X509TrustManager() {
 				@Override
 				public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
 					//no-op

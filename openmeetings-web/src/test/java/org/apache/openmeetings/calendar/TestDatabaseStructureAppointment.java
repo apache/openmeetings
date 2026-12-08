@@ -47,7 +47,7 @@ class TestDatabaseStructureAppointment extends AbstractOmServerTest {
 	}
 
 	@Test
-	void testAddingGroup() throws Exception {
+	void testAddingGroup() {
 		Date date = CalendarHelper.getDate(LocalDate.of(2008, Month.AUGUST, 17), getTzId());
 		Date date2 = CalendarHelper.getDate(LocalDate.of(2008, Month.AUGUST, 18), getTzId());
 

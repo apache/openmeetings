@@ -49,8 +49,8 @@ import jakarta.inject.Inject;
 @Service
 public class TimerService {
 	private static final Logger log = LoggerFactory.getLogger(TimerService.class);
-	private int modCheckInterval = 5;
-	private int sipCheckInterval = 2;
+	private final int modCheckInterval = 5;
+	private final int sipCheckInterval = 2;
 	private final User sysUser = new User();
 	private final Map<Long, CompletableFuture<Object>> modCheckMap = new ConcurrentHashMap<>();
 	private final Map<Long, CompletableFuture<Object>> sipCheckMap = new ConcurrentHashMap<>();

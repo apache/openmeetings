@@ -128,7 +128,7 @@ public class GroupForm extends AdminBaseForm<Group> {
 
 		add(userToadd);
 		userToadd.add(AjaxFormComponentUpdatingBehavior.onUpdate(EVT_CHANGE, target -> {
-			Group o = GroupForm.this.getModelObject();
+			Group o = getModelObject();
 			User u = userToadd.getModelObject();
 			boolean found = false;
 			if (o.getId() != null) {

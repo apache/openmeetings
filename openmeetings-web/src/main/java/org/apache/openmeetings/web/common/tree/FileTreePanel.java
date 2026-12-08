@@ -97,7 +97,7 @@ public abstract class FileTreePanel extends Panel {
 	final WebMarkupContainer trees = new WebMarkupContainer("tree-container");
 	private final WebMarkupContainer sizes = new WebMarkupContainer("sizes");
 	private BaseFileItem lastSelected = null;
-	private Map<String, BaseFileItem> selected = new HashMap<>();
+	private final Map<String, BaseFileItem> selected = new HashMap<>();
 	private File dwnldFile;
 	private String dwnldName;
 	final AjaxDownloadBehavior downloader = new AjaxDownloadBehavior(new IResource() {

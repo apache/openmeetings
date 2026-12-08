@@ -139,7 +139,7 @@ public class Room extends HistoricalEntity {
 		, PRESENTATION(PRESENTATION_TYPE_ID)
 		, INTERVIEW(INTERVIEW_TYPE_ID);
 		//, custom(5)
-		private int id;
+		private final int id;
 
 		Type(int id) {
 			this.id = id;

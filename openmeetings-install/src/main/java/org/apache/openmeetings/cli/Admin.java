@@ -102,7 +102,7 @@ public class Admin {
 	private Options opts = null;
 	private CommandLine cmdl = null;
 	private WebApplicationContext context = null;
-	private File home;
+	private final File home;
 	private String step;
 
 	public Admin() {

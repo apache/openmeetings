@@ -137,7 +137,7 @@ class TestRoomFlowMocked extends BaseMockedTest {
 	}
 
 	@Test
-	void testWannaRecord2() throws Exception {
+	void testWannaRecord2() {
 		runWrapped(() -> {
 			JSONObject msg = getBaseMsg().put("id", "wannaRecord");
 			Client c = getClientFull();
@@ -150,7 +150,7 @@ class TestRoomFlowMocked extends BaseMockedTest {
 	}
 
 	@Test
-	void testRecordRecord() throws Exception {
+	void testRecordRecord() {
 		runWrapped(() -> {
 			JSONObject msg = getBaseMsg()
 					.put("id", "wannaRecord")
