@@ -221,9 +221,8 @@ public class UserWebService extends BaseWebService {
 				throw new InternalServiceException("User does already exist!");
 			}
 
-			String tz = user.getTimeZoneId();
-			if (Strings.isEmpty(tz)) {
-				tz = getDefaultTimezone();
+			if (Strings.isEmpty(user.getTimeZoneId())) {
+				user.setTimeZoneId(getDefaultTimezone());
 			}
 			if (user.getAddress() == null) {
 				user.setAddress(new Address());
@@ -410,7 +409,7 @@ public class UserWebService extends BaseWebService {
 					sd.setPermanent(true);
 				}
 				sd.setXml(xmlString);
-				sd = sessionDao.update(sd);
+				sessionDao.update(sd);
 				return new ServiceResult(hash, Type.SUCCESS);
 			}
 			return UNKNOWN;

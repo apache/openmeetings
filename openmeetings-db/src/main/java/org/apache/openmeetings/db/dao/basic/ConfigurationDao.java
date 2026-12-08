@@ -59,6 +59,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.github.openjson.JSONObject;
@@ -93,6 +94,7 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 	@Inject
 	private IApplication app;
 
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	public void updateClusterAddresses(String localAddr, String addresses) throws UnknownHostException {
 		OpenJPAConfiguration cfg = ((OpenJPAEntityManagerSPI)OpenJPAPersistence.cast(em)).getConfiguration();
 		RemoteCommitProvider prov = cfg.getRemoteCommitEventManager().getRemoteCommitProvider();

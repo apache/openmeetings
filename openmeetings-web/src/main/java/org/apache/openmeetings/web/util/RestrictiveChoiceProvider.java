@@ -47,7 +47,7 @@ public abstract class RestrictiveChoiceProvider<T> extends ChoiceProvider<T> {
 	@Override
 	public final Collection<T> toChoices(Collection<String> inIds) {
 		return inIds.stream()
-			.filter(id -> ids.contains(id))
+			.filter(ids::contains)
 			.map(this::fromId)
 			.filter(Objects::nonNull)
 			.toList();

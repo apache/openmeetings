@@ -233,6 +233,10 @@ public class SignInDialog extends Modal<String> {
 			RequestCycle.get().find(AjaxRequestTarget.class).ifPresent(this::onSubmit);
 		}
 
+		private String getLogin() {
+			return String.format(domain.getAddDomainToUserName() ? "%s@%s" : "%s", loginField.getModelObject(), domain.getDomain());
+		}
+
 		protected void onSubmit(AjaxRequestTarget target) {
 			final String login = getLogin();
 			final String password = passField.getModelObject();
@@ -253,9 +257,5 @@ public class SignInDialog extends Modal<String> {
 				target.add(feedback);
 			}
 		}
-	}
-
-	private String getLogin() {
-		return String.format(domain.getAddDomainToUserName() ? "%s@%s" : "%s", loginField.getModelObject(), domain.getDomain());
 	}
 }

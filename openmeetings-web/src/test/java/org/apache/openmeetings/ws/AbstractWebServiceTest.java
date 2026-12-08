@@ -61,7 +61,7 @@ import jakarta.ws.rs.core.Form;
 import jakarta.ws.rs.core.MediaType;
 
 @Tag("webservice")
-public abstract class AbstractWebServiceTest {
+abstract class AbstractWebServiceTest {
 	private static final Logger log = LoggerFactory.getLogger(AbstractWebServiceTest.class);
 	private static final String HOST = "localhost";
 	private static final String CONTEXT = "/openmeetings";
@@ -159,7 +159,7 @@ public abstract class AbstractWebServiceTest {
 				.path("/")
 				.query("sid", r.getMessage())
 				.type(MediaType.APPLICATION_FORM_URLENCODED)
-				.post(new Form().param("user", dto.toString()).param("confirm", "" + false), UserDTO.class);
+				.post(new Form().param("user", dto.toString()).param("confirm", Boolean.toString(false)), UserDTO.class);
 		assertNotNull(user.getId());
 		u.setId(user.getId());
 	}

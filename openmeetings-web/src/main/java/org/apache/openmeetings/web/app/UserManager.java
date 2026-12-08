@@ -467,7 +467,11 @@ public class UserManager implements IUserManager {
 			} else {
 				return result;
 			}
-		} catch (IOException|InterruptedException e) {
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			log.error("[getToken] interrupted while getting AuthInfo", e);
+			throw new OmException(e);
+		} catch (IOException e) {
 			throw new OmException(e);
 		}
 		return null;

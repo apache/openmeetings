@@ -22,6 +22,7 @@ import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -82,16 +83,11 @@ class TestUserGroup extends AbstractOmServerTest {
 	@Test
 	void addUserWithoutGroup() throws Exception {
 		String uuid = randomUUID().toString();
-		User u = getUser(uuid);
-		u = userDao.update(u, null);
+		User u = userDao.update(getUser(uuid), null);
 		assertNotNull(u.getId(), "User successfully created");
 		checkEmptyGroup("dao.get()", userDao.get(u.getId()));
-		try {
-			checkEmptyGroup("dao.login()", userDao.login(u.getAddress().getEmail(), createPass()));
-			fail("User with no Group is unable to login");
-		} catch (OmException e) {
-			assertEquals("error.nogroup", e.getKey(), "Expected Om Exception");
-		}
+		OmException e = assertThrows(OmException.class, () -> checkEmptyGroup("dao.login()", userDao.login(u.getAddress().getEmail(), createPass())));
+		assertEquals("error.nogroup", e.getKey(), "Expected Om Exception");
 		checkEmptyGroup("dao.getByLogin(user)", userDao.getByLogin(u.getLogin(), u.getType(), u.getDomainId()));
 	}
 

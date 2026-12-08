@@ -25,6 +25,7 @@ import static org.apache.openmeetings.web.common.confirmation.ConfirmationHelper
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -229,8 +230,9 @@ public class PollResultsDialog extends Modal<RoomPoll> {
 
 				@Override
 				public Object getDisplayValue(RoomPoll poll) {
-					return poll == null ? ""
-						: poll.getName() + (poll.isArchived() ? "" : " (" + getString("1413") + ")");
+					return Optional.ofNullable(poll)
+						.map(p -> p.getName() + (p.isArchived() ? "" : " (" + getString("1413") + ")"))
+						.orElse("");
 				}
 
 				@Override

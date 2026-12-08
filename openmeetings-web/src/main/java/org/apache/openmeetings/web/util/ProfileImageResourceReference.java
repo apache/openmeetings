@@ -86,9 +86,9 @@ public class ProfileImageResourceReference extends ResourceReference {
 
 	public static String getUrl(RequestCycle rc, User u) {
 		URI uri = sanitize(u);
-		return !uri.isAbsolute()
-			? rc.urlFor(new ProfileImageResourceReference(), getImgParams(u)).toString()
-			: uri.toString();
+		return uri.isAbsolute()
+			? uri.toString()
+			: rc.urlFor(new ProfileImageResourceReference(), getImgParams(u)).toString();
 	}
 
 	//package private for testing

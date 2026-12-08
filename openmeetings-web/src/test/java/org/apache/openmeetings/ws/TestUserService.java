@@ -156,7 +156,7 @@ class TestUserService extends AbstractWebServiceTest {
 				.path("/")
 				.query("sid", r.getMessage())
 				.type(APPLICATION_FORM_URLENCODED)
-				.post(new Form().param("user", u.toString()).param("confirm", "" + false));
+				.post(new Form().param("user", u.toString()).param("confirm", Boolean.toString(false)));
 
 		assertEquals(expCode, resp.getStatus(), "Not allowed error");
 		assertTrue(resp.hasEntity());

@@ -26,11 +26,12 @@ module org.apache.openmeetings.service {
 	exports org.apache.openmeetings.service.room;
 	exports org.apache.openmeetings.service.scheduler;
 
-	//FIXME TODO temporary
+	//FIXME TODO start of temporary
 	exports org.apache.jackrabbit.webdav;
 	exports org.apache.jackrabbit.webdav.xml;
 	exports org.apache.jackrabbit.webdav.property;
 	exports org.apache.jackrabbit.webdav.client.methods;
+	//FIXME TODO end of temporary
 
 	requires org.apache.commons.lang3;
 	requires org.apache.commons.text;

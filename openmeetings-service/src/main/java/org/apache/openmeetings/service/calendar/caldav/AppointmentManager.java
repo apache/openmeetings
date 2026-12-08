@@ -355,7 +355,7 @@ public class AppointmentManager {
 					boolean success = false;
 
 					URI resourceUri = propFindMethod.getURI();
-					String host = resourceUri.getScheme() + "://" + resourceUri.getHost() + ((resourceUri.getPort() != -1)? ":" + resourceUri.getPort() : "");
+					String host = resourceUri.getScheme() + "://" + resourceUri.getHost() + (resourceUri.getPort() == -1 ? "" : ":" + resourceUri.getPort());
 					for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
 						boolean isVevent = false, isCalendar;
 

@@ -196,10 +196,6 @@ public class BaseFileItemDao implements IDataProviderDao<BaseFileItem> {
 			// room public
 			return true;
 		}
-		if (entity.getGroupId() != null && groupUserDao.isUserInGroup(entity.getGroupId(), userId)) {
-			// Allowed for group
-			return true;
-		}
-		return false;
+		return entity.getGroupId() != null && groupUserDao.isUserInGroup(entity.getGroupId(), userId);
 	}
 }

@@ -597,6 +597,7 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 	 * @return User object in case of successful login
 	 * @throws OmException in case of any issue
 	 */
+	@Transactional(noRollbackFor = {OmException.class})
 	public User login(String inUserOrEmail, String userpass) throws OmException {
 		String userOrEmail = inUserOrEmail == null ? null : inUserOrEmail.trim().toLowerCase(Locale.ROOT);
 		List<User> users = em.createNamedQuery("getUserByLoginOrEmail", User.class)

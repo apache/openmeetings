@@ -186,7 +186,7 @@ public class UserForm extends AdminBaseForm<User> {
 				boolean isGroupAdmin = hasGroupAdminLevel(getRights());
 				Right.getAllowed(isGroupAdmin)
 					.filter(r -> Strings.isEmpty(term) || r.name().contains(term))
-					.forEach(r -> response.add(r));
+					.forEach(response::add);
 			}
 
 			@Override
@@ -297,11 +297,7 @@ public class UserForm extends AdminBaseForm<User> {
 			// user being edited moderates other groups than the current one
 			return false;
 		}
-		if (u.getRights().stream().allMatch(Right::isGroupAdminAllowed)) {
-			// the user has only rights allowed for group admin
-			return true;
-		}
-		return false;
+		return u.getRights().stream().allMatch(Right::isGroupAdminAllowed);
 	}
 
 	private static boolean isAdmin(Set<User.Right> rights) {

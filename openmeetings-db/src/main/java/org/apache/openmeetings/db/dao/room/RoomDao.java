@@ -48,7 +48,7 @@ import jakarta.persistence.criteria.Root;
 import org.apache.openmeetings.db.dao.IGroupAdminDataProviderDao;
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
-import org.apache.openmeetings.db.entity.file.FileItem;
+import org.apache.openmeetings.db.entity.file.BaseFileItem;
 import org.apache.openmeetings.db.entity.log.ConferenceLog;
 import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.room.Room.RoomElement;
@@ -219,7 +219,7 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 		if (entity.getFiles() != null && !entity.getFiles().isEmpty()) {
 			entity.setFiles(entity.getFiles().stream()
 				.filter(Objects::nonNull)
-				.filter(java.util.function.Predicate.not(rf -> FileItem.Type.FOLDER == rf.getFile().getType()))
+				.filter(java.util.function.Predicate.not(rf -> BaseFileItem.Type.FOLDER == rf.getFile().getType()))
 				.peek(rf -> rf.setRoomId(entity.getId()))
 				.toList());
 		}

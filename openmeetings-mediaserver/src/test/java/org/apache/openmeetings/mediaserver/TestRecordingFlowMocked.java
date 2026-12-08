@@ -19,10 +19,10 @@
  */
 package org.apache.openmeetings.mediaserver;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
@@ -119,15 +119,13 @@ class TestRecordingFlowMocked extends BaseMockedTest {
 	@Test
 	void testRecordingFlow() {
 		runWrapped(() -> {
-			try {
+			assertDoesNotThrow(() -> {
 				// start recording and simulate broadcast starting
 				testStartRecordWhenSharingWasNot();
 
 				// stop recording
 				testStopRecordingWhenNoSharingStarted();
-			} catch (Exception e) {
-				fail("Unexpected exception", e);
-			}
+			});
 		});
 	}
 
