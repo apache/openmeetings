@@ -41,7 +41,6 @@ import org.apache.wicket.markup.html.form.TextArea;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.ResourceModel;
 import org.apache.wicket.model.util.CollectionModel;
-import org.apache.wicket.util.string.Strings;
 import org.apache.wicket.validation.validator.UrlValidator;
 
 import jakarta.inject.Inject;
@@ -93,7 +92,6 @@ public class ExtraForm extends AdminBaseForm<ExtraMenu> {
 		for (Group g : groups.getModelObject()) {
 			m.getGroups().add(g.getId());
 		}
-		m.setLink(Strings.escapeMarkup(m.getLink()).toString());
 		setModelObject(menuDao.update(m, WebSession.getUserId()));
 		setNewVisible(false);
 		target.add(this, list);

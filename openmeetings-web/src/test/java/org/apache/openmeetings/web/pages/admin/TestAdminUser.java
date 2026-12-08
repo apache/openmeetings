@@ -333,7 +333,6 @@ class TestAdminUser extends AbstractWicketTesterTest {
 			List<ExtraMenu> menues = extraMenuDao.get(menuName, 0, 1, null);
 			assertEquals(1, menues.size(), "The ExtraMenu should be created");
 			assertTrue(menues.getFirst().getLink().contains("="), "Link should be escaped, but = should be preserved");
-			assertFalse(menues.getFirst().getLink().contains("'"), "Link should be escaped");
 		});
 	}
 }
