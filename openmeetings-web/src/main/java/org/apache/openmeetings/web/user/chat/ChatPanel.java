@@ -31,14 +31,18 @@ import org.apache.wicket.markup.html.panel.Panel;
 @AuthorizeInstantiation({"DASHBOARD", "ROOM"})
 public class ChatPanel extends Panel {
 	private static final long serialVersionUID = 1L;
-	private final Chat chat;
+	private final Chat chat = new Chat("chat");
 
 	public ChatPanel(String id) {
 		super(id);
 		setOutputMarkupPlaceholderTag(true);
 		setMarkupId(id);
+	}
 
-		add(chat = new Chat("chat"));
+	@Override
+	protected void onInitialize() {
+		add(chat);
+		super.onInitialize();
 	}
 
 	public void roomEnter(Room r, IPartialPageRequestHandler handler) {

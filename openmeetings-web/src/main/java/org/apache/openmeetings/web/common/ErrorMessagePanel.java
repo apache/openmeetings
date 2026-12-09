@@ -29,14 +29,23 @@ import org.slf4j.LoggerFactory;
 public class ErrorMessagePanel extends Panel {
 	private static final Logger log = LoggerFactory.getLogger(ErrorMessagePanel.class);
 	private static final long serialVersionUID = 1L;
+	private final String msg;
+	private final String err;
 
 	public ErrorMessagePanel(String id, String msg, Throwable err) {
 		super(id);
-
-		log.error(msg, err);
-		add(new Label("msg", msg));
+		this.msg = msg;
 		StringBuilderWriter sw = new StringBuilderWriter();
 		err.printStackTrace(new PrintWriter(sw));
-		add(new Label("err", sw.toString()));
+		this.err = sw.toString();
+
+		log.error(msg, err);
+	}
+
+	@Override
+	protected void onInitialize() {
+		add(new Label("msg", msg));
+		add(new Label("err", err));
+		super.onInitialize();
 	}
 }

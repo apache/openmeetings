@@ -167,7 +167,12 @@ public class ActivitiesPanel extends Panel {
 		setVisible(!room.getRoom().isHidden(RoomElement.ACTIVITIES));
 		setOutputMarkupPlaceholderTag(true);
 		setMarkupId(id);
+	}
+
+	@Override
+	protected void onInitialize() {
 		add(actionBehavior);
+		super.onInitialize();
 	}
 
 	RoomPanel getRoomPanel() {

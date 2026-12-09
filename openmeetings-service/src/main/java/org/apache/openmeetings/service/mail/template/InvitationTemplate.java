@@ -30,10 +30,21 @@ import org.apache.wicket.markup.html.link.ExternalLink;
 
 public class InvitationTemplate extends AbstractTemplatePage {
 	private static final long serialVersionUID = 1L;
+	private final String invitorName;
+	private final String message;
+	private final String link;
+	private final boolean room;
 
 	private InvitationTemplate(Locale locale, String invitorName, String message, String link, boolean room) {
 		super(locale);
+		this.invitorName = invitorName;
+		this.message = message;
+		this.link = link;
+		this.room = room;
+	}
 
+	@Override
+	protected void onInitialize() {
 		add(new Label("titleLbl", getString("500", locale)));
 		add(new Label("userLbl", getString("501", locale)));
 		add(new Label("user", invitorName));
@@ -49,6 +60,7 @@ public class InvitationTemplate extends AbstractTemplatePage {
 			.add(new Label("invitation_link2", link))
 			.setVisible(link != null)
 			);
+		super.onInitialize();
 	}
 
 	public static String getEmail(User invitee, String invitorName, String message, String link, boolean room) {

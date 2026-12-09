@@ -75,8 +75,8 @@ import jakarta.inject.Inject;
 public class RoomMenuPanel extends Panel {
 	private static final long serialVersionUID = 1L;
 	private MenuPanel menuPanel;
-	private final WebMarkupContainer shareBtn;
-	private final Label roomName;
+	private final WebMarkupContainer shareBtn = new WebMarkupContainer("share");
+	private final Label roomName = new Label("roomName", "");
 	private static final FastDateFormat df = FastDateFormat.getInstance("dd.MM.yyyy HH:mm");
 	private final AjaxLink<Void> askBtn = new AjaxLink<>("ask") {
 		private static final long serialVersionUID = 1L;
@@ -90,11 +90,10 @@ public class RoomMenuPanel extends Panel {
 
 		@Override
 		public void onClick(AjaxRequestTarget target) {
-			Client c = room.getClient();
+			Client c = getRoomPanel().getClient();
 			WebSocketHelper.sendRoom(new TextRoomMessage(c.getRoom().getId(), c, Type.HAVE_QUESTION, c.getUid()));
 		}
 	};
-	private final RoomPanel room;
 	private OmMenuItem exitMenuItem;
 	private final ImagePanel logo = new ImagePanel("logo") {
 		private static final long serialVersionUID = 1L;
@@ -104,9 +103,9 @@ public class RoomMenuPanel extends Panel {
 			return getUrl(getRequestCycle(), getGroup().getId());
 		}
 	};
-	private final PollsSubMenu pollsSubMenu;
-	private final ActionsSubMenu actionsSubMenu;
-	private final ExtrasSubMenu extrasSubMenu;
+	private PollsSubMenu pollsSubMenu;
+	private ActionsSubMenu actionsSubMenu;
+	private ExtrasSubMenu extrasSubMenu;
 
 	@Inject
 	private ClientManager cm;
@@ -119,24 +118,17 @@ public class RoomMenuPanel extends Panel {
 	@Inject
 	private StreamProcessor streamProcessor;
 
-	public RoomMenuPanel(String id, final RoomPanel room) {
+	public RoomMenuPanel(String id) {
 		super(id);
 		setOutputMarkupPlaceholderTag(true);
-		this.room = room;
-		Room r = room.getRoom();
-		setVisible(!r.isHidden(RoomElement.TOP_BAR));
-		add((roomName = new Label("roomName", r.getName())).setOutputMarkupPlaceholderTag(true).setOutputMarkupId(true));
-		String tag = getGroup().getTag();
-		add(logo, new Label("tag", tag).setVisible(!Strings.isEmpty(tag)));
-		add(shareBtn = new WebMarkupContainer("share"));
-		shareBtn.setOutputMarkupId(true).setOutputMarkupPlaceholderTag(true);
-		pollsSubMenu = new PollsSubMenu(room, this);
-		actionsSubMenu = new ActionsSubMenu(room, this);
-		extrasSubMenu = new ExtrasSubMenu(room);
+	}
+
+	private RoomPanel getRoomPanel() {
+		return findParent(RoomPanel.class);
 	}
 
 	private Group getGroup() {
-		Room r = room.getRoom();
+		Room r = getRoomPanel().getRoom();
 		return r.getGroups() == null || r.getGroups().isEmpty()
 				? new Group()
 				: r.getGroups().get(0).getGroup();
@@ -144,6 +136,18 @@ public class RoomMenuPanel extends Panel {
 
 	@Override
 	protected void onInitialize() {
+		RoomPanel room = getRoomPanel();
+		Room r = room.getRoom();
+		setVisible(!r.isHidden(RoomElement.TOP_BAR));
+		roomName.setDefaultModelObject(r.getName());
+		add((roomName).setOutputMarkupPlaceholderTag(true).setOutputMarkupId(true));
+		String tag = getGroup().getTag();
+		add(logo, new Label("tag", tag).setVisible(!Strings.isEmpty(tag)));
+		add(shareBtn);
+		shareBtn.setOutputMarkupId(true).setOutputMarkupPlaceholderTag(true);
+		pollsSubMenu = new PollsSubMenu(room, this);
+		actionsSubMenu = new ActionsSubMenu(room, this);
+		extrasSubMenu = new ExtrasSubMenu(room);
 		exitMenuItem = new OmMenuItem(getString("308"), getString("309"), FontAwesome7IconType.right_from_bracket_s) {
 			private static final long serialVersionUID = 1L;
 
@@ -160,10 +164,9 @@ public class RoomMenuPanel extends Panel {
 
 		add(askBtn.add(AttributeModifier.replace(ATTR_TITLE, getString("84"))));
 		Label demo = new Label("demo", Model.of(""));
-		Room r = room.getRoom();
-		add(demo.setVisible(r.isDemoRoom() && r.getDemoTime() != null && room.getRoom().getDemoTime().intValue() > 0));
+		add(demo.setVisible(r.isDemoRoom() && r.getDemoTime() != null && r.getDemoTime().intValue() > 0));
 		if (demo.isVisible()) {
-			demo.add(new OmTimerBehavior(room.getRoom().getDemoTime().intValue(), "637") {
+			demo.add(new OmTimerBehavior(r.getDemoTime().intValue(), "637") {
 				private static final long serialVersionUID = 1L;
 
 				@Override
@@ -204,6 +207,7 @@ public class RoomMenuPanel extends Panel {
 		if (!isVisible()) {
 			return;
 		}
+		RoomPanel room = getRoomPanel();
 		Room r = room.getRoom();
 		User u = room.getClient().getUser();
 		boolean notExternalUser = u.getType() != User.Type.CONTACT;
@@ -239,6 +243,7 @@ public class RoomMenuPanel extends Panel {
 	}
 
 	public void exit(IPartialPageRequestHandler handler) {
+		RoomPanel room = getRoomPanel();
 		cm.exitRoom(room.getClient());
 		if (WebSession.getRights().contains(User.Right.DASHBOARD)) {
 			final Room r = room.getRoom();

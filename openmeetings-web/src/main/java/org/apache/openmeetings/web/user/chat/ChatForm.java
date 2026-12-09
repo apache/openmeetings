@@ -74,6 +74,10 @@ public class ChatForm extends Form<Void> {
 
 	public ChatForm(String id) {
 		super(id);
+	}
+
+	@Override
+	protected void onInitialize() {
 		final ChatToolbar toolbar = new ChatToolbar("toolbarContainer", this);
 		final WysiwygEditor chatMessage = new WysiwygEditor("chatMessage", Model.of(""), toolbar);
 		add(toolbar
@@ -149,6 +153,7 @@ public class ChatForm extends Form<Void> {
 					target.appendJavaScript("Chat.clean();");
 				}
 			});
+		super.onInitialize();
 	}
 
 	private Client getClient() {

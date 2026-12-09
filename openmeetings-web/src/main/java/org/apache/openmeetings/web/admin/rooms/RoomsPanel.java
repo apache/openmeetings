@@ -42,13 +42,17 @@ import jakarta.inject.Inject;
 public class RoomsPanel extends AdminBasePanel {
 	private static final long serialVersionUID = 1L;
 	final WebMarkupContainer listContainer = new WebMarkupContainer("listContainer");
-	private RoomForm form;
+	private final RoomForm form = new RoomForm("form", listContainer, null);
 
 	@Inject
 	private RoomDao roomDao;
 
 	public RoomsPanel(String id) {
 		super(id);
+	}
+
+	@Override
+	protected void onInitialize() {
 		SearchableDataView<Room> dataView = new SearchableDataView<>("roomList", new SearchableGroupAdminDataProvider<>(RoomDao.class)) {
 			private static final long serialVersionUID = 1L;
 
@@ -85,6 +89,7 @@ public class RoomsPanel extends AdminBasePanel {
 		add(container.getLinks());
 		add(navigator);
 
-		add(form = new RoomForm("form", listContainer, null));
+		add(form);
+		super.onInitialize();
 	}
 }

@@ -47,7 +47,6 @@ public abstract class AbstractTemplatePage extends WebPage {
 
 	protected AbstractTemplatePage(Locale locale) {
 		this.locale = locale;
-		add(new TransparentWebMarkupContainer(COMP_ID).add(AttributeModifier.append("dir", Session.isRtlLanguage(this.locale) ? "rtl" : "ltr")));
 		final Application a = Application.get();
 		renderer = new ComponentRenderer(a) {
 			@Override
@@ -57,6 +56,13 @@ public abstract class AbstractTemplatePage extends WebPage {
 						, "");
 			}
 		};
+	}
+
+	@Override
+	protected void onInitialize() {
+		add(new TransparentWebMarkupContainer(COMP_ID)
+				.add(AttributeModifier.append("dir", Session.isRtlLanguage(this.locale) ? "rtl" : "ltr")));
+		super.onInitialize();
 	}
 
 	public static IWebSession getOmSession() {

@@ -30,13 +30,13 @@ public class CleanupUnitPanel extends Panel {
 	public CleanupUnitPanel(String id, final String lbl, CleanupUnit u) {
 		super(id, new CompoundPropertyModel<>(u));
 		this.lbl = lbl;
-		add(new Label("humanTotal"));
 		setRenderBodyOnly(true);
 	}
 
 	@Override
 	protected void onInitialize() {
-		super.onInitialize();
+		add(new Label("humanTotal"));
 		add(new Label("lbl", getString(lbl)));
+		super.onInitialize();
 	}
 }

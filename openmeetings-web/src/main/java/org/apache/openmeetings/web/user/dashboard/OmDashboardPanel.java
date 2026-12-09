@@ -28,7 +28,11 @@ public class OmDashboardPanel extends UserBasePanel {
 
 	public OmDashboardPanel(String id) {
 		super(id);
+	}
 
+	@Override
+	protected void onInitialize() {
 		add(new DashboardPanel("dashboard", Model.of(WebSession.getDashboard())));
+		super.onInitialize();
 	}
 }

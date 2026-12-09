@@ -57,8 +57,8 @@ public class FileItemTree extends DefaultNestedTree<BaseFileItem> {
 	protected Component newContentComponent(String id, IModel<BaseFileItem> lm) {
 		BaseFileItem r = lm.getObject();
 		return Type.FOLDER == r.getType() || r.getId() == null
-				? new FolderPanel(id, lm, treePanel)
-				: new FileItemPanel(id, lm, treePanel);
+				? new FolderPanel(id, lm)
+				: new FileItemPanel(id, lm);
 	}
 
 	@Override

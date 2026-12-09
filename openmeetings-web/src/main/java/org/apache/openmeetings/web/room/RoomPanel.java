@@ -222,7 +222,7 @@ public class RoomPanel extends BasePanel {
 	private Modal<String> clientKicked;
 	private Alert waitModerator;
 
-	private RoomMenuPanel menu;
+	private RoomMenuPanel menu = new RoomMenuPanel("menu");
 	private RoomSidebar sidebar;
 	private final AbstractWbPanel wb;
 	private String fuid;
@@ -297,7 +297,7 @@ public class RoomPanel extends BasePanel {
 		Component accessDenied = new WebMarkupContainer(ACCESS_DENIED_ID).setVisible(false);
 
 		room.setOutputMarkupPlaceholderTag(true);
-		room.add(menu = new RoomMenuPanel("menu", this));
+		room.add(menu);
 		room.add(AttributeModifier.append("data-room-id", r.getId()));
 		if (r.isInterview()) {
 			room.add(new WebMarkupContainer("wb-area").add(wb));

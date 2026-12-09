@@ -63,24 +63,26 @@ public class FolderPanel extends Panel implements IDraggableListener, IDroppable
 	private static final String PARAM_MOD = "mod";
 	private static final String PARAM_SHIFT = "s";
 	private static final String PARAM_CTRL = "c";
-	private final StyleBehavior styleClass;
-	private final FileTreePanel treePanel;
+	private final StyleBehavior styleClass = new StyleBehavior();
 
 	@Inject
 	private RecordingDao recDao;
 	@Inject
 	private FileItemDao fileDao;
 
-	public FolderPanel(String id, final IModel<BaseFileItem> model, final FileTreePanel treePanel) {
+	public FolderPanel(String id, final IModel<BaseFileItem> model) {
 		super(id, model);
-		this.treePanel = treePanel;
-		styleClass = new StyleBehavior();
+	}
+
+	protected FileTreePanel getTreePanel() {
+		return findParent(FileTreePanel.class);
 	}
 
 	@Override
 	protected void onInitialize() {
 		super.onInitialize();
 		final BaseFileItem f = (BaseFileItem)getDefaultModelObject();
+		FileTreePanel treePanel = getTreePanel();
 		boolean editable = treePanel.isEditable() && !f.isReadOnly();
 		final String selector = JQueryWidget.getSelector(this);
 		if (f.getType() == Type.FOLDER && editable) {
@@ -143,6 +145,7 @@ public class FolderPanel extends Panel implements IDraggableListener, IDroppable
 	}
 
 	private void moveAll(AjaxRequestTarget target, BaseFileItem p) {
+		FileTreePanel treePanel = getTreePanel();
 		for (Entry<String, BaseFileItem> e : treePanel.getSelected().entrySet()) {
 			move(target, p, e.getValue());
 		}
@@ -162,7 +165,7 @@ public class FolderPanel extends Panel implements IDraggableListener, IDroppable
 		} else {
 			fileDao.update((FileItem)f);
 		}
-		treePanel.updateNode(target, f);
+		getTreePanel().updateNode(target, f);
 	}
 
 	private void onClick(AjaxRequestTarget target, BaseFileItem f) {
@@ -174,6 +177,7 @@ public class FolderPanel extends Panel implements IDraggableListener, IDroppable
 			shift = o.optBoolean(PARAM_SHIFT);
 			ctrl = o.optBoolean(PARAM_CTRL);
 		}
+		FileTreePanel treePanel = getTreePanel();
 		treePanel.select(f, target, shift, ctrl);
 		if (Type.FOLDER == f.getType() && treePanel.tree.getState(f) == State.COLLAPSED) {
 			treePanel.tree.expand(f);
@@ -219,6 +223,7 @@ public class FolderPanel extends Panel implements IDraggableListener, IDroppable
 
 	@Override
 	public void onDrop(AjaxRequestTarget target, Component component) {
+		FileTreePanel treePanel = getTreePanel();
 		Object o = component.getDefaultModelObject();
 		if (o instanceof BaseFileItem f) {
 			BaseFileItem p = (BaseFileItem)getDefaultModelObject();
@@ -246,6 +251,7 @@ public class FolderPanel extends Panel implements IDraggableListener, IDroppable
 		}
 
 		private CharSequence getItemStyle() {
+			FileTreePanel treePanel = getTreePanel();
 			final BaseFileItem f = (BaseFileItem)getDefaultModelObject();
 			boolean open = State.EXPANDED == treePanel.tree.getState(f);
 			StringBuilder style = new StringBuilder("big om-icon ");

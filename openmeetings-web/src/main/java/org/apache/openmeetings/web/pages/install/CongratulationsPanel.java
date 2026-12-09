@@ -29,7 +29,10 @@ public class CongratulationsPanel extends Panel {
 
 	public CongratulationsPanel(String id) {
 		super(id);
+	}
 
+	@Override
+	protected void onInitialize() {
 		add(new Link<Void>("url") {
 			private static final long serialVersionUID = 1L;
 
@@ -39,6 +42,7 @@ public class CongratulationsPanel extends Panel {
 			}
 		});
 		add(restartPanel.setOutputMarkupId(true).setVisible(false));
+		super.onInitialize();
 	}
 
 	public void show(boolean showRestart) {

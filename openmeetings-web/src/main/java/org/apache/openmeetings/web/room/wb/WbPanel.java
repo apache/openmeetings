@@ -147,6 +147,10 @@ public class WbPanel extends AbstractWbPanel {
 	public WbPanel(String id, RoomPanel rp) {
 		super(id, rp);
 		this.roomId = rp.getRoom().getId();
+	}
+
+	@Override
+	protected void onInitialize() {
 		if (rp.getRoom().isHidden(RoomElement.WHITEBOARD)) {
 			setVisible(false);
 		} else {
@@ -166,6 +170,7 @@ public class WbPanel extends AbstractWbPanel {
 				}
 			}, fileName);
 		}
+		super.onInitialize();
 	}
 
 	@Override

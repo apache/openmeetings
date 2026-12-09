@@ -24,13 +24,19 @@ import org.apache.wicket.markup.html.basic.Label;
 
 public class RequestContactConfirmTemplate extends AbstractTemplatePage {
 	private static final long serialVersionUID = 1L;
+	private final UserContact contact;
 
 	private RequestContactConfirmTemplate(UserContact contact) {
 		super(LocaleHelper.getLocale(contact.getOwner()));
+		this.contact = contact;
+	}
+	@Override
+	protected void onInitialize() {
 		add(new Label("hi", getString("1192", locale)));
 		add(new Label("displayName", contact.getOwner().getDisplayName()));
 		add(new Label("addedName", contact.getContact().getDisplayName()));
 		add(new Label("confirmed", getString("1198", locale)));
+		super.onInitialize();
 	}
 
 	public static String getEmail(UserContact contact) {

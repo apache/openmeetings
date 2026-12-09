@@ -33,7 +33,10 @@ public class CommunityUserForm extends Form<User> {
 
 	public CommunityUserForm(String id, IModel<User> model) {
 		super(id, model);
+	}
 
+	@Override
+	protected void onInitialize() {
 		RadioGroup<Long> rg = new RadioGroup<>("community_settings", new IModel<Long>() {
 			private static final long serialVersionUID = 1L;
 
@@ -69,6 +72,7 @@ public class CommunityUserForm extends Form<User> {
 
 		add(new TextArea<String>("userOffers"));
 		add(new TextArea<String>("userSearchs"));
+		super.onInitialize();
 	}
 
 	@Override

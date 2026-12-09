@@ -37,7 +37,11 @@ public class RecentRoomsWidgetView extends WidgetView {
 
 	public RecentRoomsWidgetView(String id, Model<Widget> model) {
 		super(id, model);
+	}
 
+	@Override
+	protected void onInitialize() {
 		add(new RoomsPanel("rooms", roomDao.getRecent(getUserId())));
+		super.onInitialize();
 	}
 }

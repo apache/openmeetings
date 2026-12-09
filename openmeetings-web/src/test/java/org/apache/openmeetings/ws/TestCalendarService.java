@@ -59,12 +59,12 @@ import jakarta.ws.rs.core.Response;
 
 class TestCalendarService extends CalendarServiceTestBase {
 	@Test
-	void testGetByAppRoom() throws Exception {
+	void testGetByAppRoom() {
 		actualTest(null);
 	}
 
 	@Test
-	void testGetByPublicRoom() throws Exception {
+	void testGetByPublicRoom() {
 		actualTest(getBean(RoomDao.class).get(5L)); //default public presentation room
 	}
 
@@ -101,7 +101,7 @@ class TestCalendarService extends CalendarServiceTestBase {
 	}
 
 	@Test
-	void testCreate() throws Exception {
+	void testCreate() {
 		assertNotNull(createApp("test"));
 	}
 
@@ -277,7 +277,7 @@ class TestCalendarService extends CalendarServiceTestBase {
 	}
 
 	@Test
-	void testGetByTitle() throws Exception {
+	void testGetByTitle() {
 		String title = "title" + randomUUID().toString();
 		String sid = createApp(title);
 		@SuppressWarnings("unchecked")

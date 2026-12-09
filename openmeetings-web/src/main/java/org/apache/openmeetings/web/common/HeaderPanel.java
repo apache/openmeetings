@@ -24,10 +24,17 @@ import org.apache.wicket.util.string.Strings;
 
 public class HeaderPanel extends Panel {
 	private static final long serialVersionUID = 1L;
+	private final String appName;
 
 	public HeaderPanel(String id, String appName) {
 		super(id);
+		this.appName = appName;
+	}
+
+	@Override
+	protected void onInitialize() {
 		setOutputMarkupPlaceholderTag(true);
 		add(new Label("appName", Strings.isEmpty(appName) ? "&nbsp;" : appName).setEscapeModelStrings(false));
+		super.onInitialize();
 	}
 }

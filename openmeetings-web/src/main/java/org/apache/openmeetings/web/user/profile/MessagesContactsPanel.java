@@ -106,7 +106,7 @@ public class MessagesContactsPanel extends UserBasePanel {
 	private final WebMarkupContainer roomContainer = new WebMarkupContainer("roomContainer");
 	private final WebMarkupContainer buttons = new WebMarkupContainer("buttons");
 	private final WebMarkupContainer contacts = new WebMarkupContainer("contacts");
-	private final DataViewContainer<PrivateMessage> dataContainer;
+	private DataViewContainer<PrivateMessage> dataContainer;
 	private final Set<Long> selectedMessages = new HashSet<>();
 	private Long lastSelected = null;
 	private final Set<Long> allMessages = new HashSet<>();
@@ -138,6 +138,10 @@ public class MessagesContactsPanel extends UserBasePanel {
 
 	public MessagesContactsPanel(String id) {
 		super(id);
+	}
+
+	@Override
+	protected void onInitialize() {
 		notMoveFolder.setId(MOVE_CHOOSE);
 		notMoveFolder.setFolderName(Application.getString("1243"));
 		foldersModel.setObject(folderDao.getByUser(getUserId()));
@@ -473,6 +477,7 @@ public class MessagesContactsPanel extends UserBasePanel {
 				response.render(OnDomReadyHeaderItem.forScript(getCallbackScript()));
 			}
 		});
+		super.onInitialize();
 	}
 
 	private void setDefaultFolderClass() {

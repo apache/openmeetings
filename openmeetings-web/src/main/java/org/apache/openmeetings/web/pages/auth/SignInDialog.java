@@ -92,11 +92,11 @@ public class SignInDialog extends Modal<String> {
 	public SignInDialog(String id) {
 		super(id);
 		show(true);
-		add(new OmAjaxClientInfoBehavior());
 	}
 
 	@Override
 	protected void onInitialize() {
+		add(new OmAjaxClientInfoBehavior());
 		Form<String> form = new SignInForm("signin");
 		add(form);
 		header(new ResourceModel("108"));

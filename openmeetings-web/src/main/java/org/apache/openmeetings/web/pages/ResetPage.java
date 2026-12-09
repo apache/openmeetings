@@ -42,12 +42,17 @@ public class ResetPage extends BaseNotInitedPage {
 			setResponsePage(Application.get().getSignInPageClass());
 		}
 	};
+	private final String resetHash;
 
 	@Inject
 	private UserDao userDao;
 
 	public ResetPage(PageParameters pp) {
-		String resetHash = pp.get(RESET_PARAM).toString();
+		this.resetHash = pp.get(RESET_PARAM).toString();
+	}
+
+	@Override
+	protected void onInitialize() {
 		if (resetHash != null) {
 			User user = userDao.getUserByHash(resetHash);
 			if (user != null) {
@@ -59,5 +64,6 @@ public class ResetPage extends BaseNotInitedPage {
 			}
 		}
 		setResponsePage(Application.get().getSignInPageClass());
+		super.onInitialize();
 	}
 }

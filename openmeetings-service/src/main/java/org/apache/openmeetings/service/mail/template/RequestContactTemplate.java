@@ -25,15 +25,24 @@ import org.apache.wicket.markup.html.link.ExternalLink;
 
 public class RequestContactTemplate extends AbstractTemplatePage {
 	private static final long serialVersionUID = 1L;
+	private final User userToAdd;
+	private final User user;
 
 	private RequestContactTemplate(User userToAdd, User user) {
 		super(LocaleHelper.getLocale(userToAdd));
+		this.userToAdd = userToAdd;
+		this.user = user;
+	}
+
+	@Override
+	protected void onInitialize() {
 		add(new Label("hi", getString("1192", locale)));
 		add(new Label("addedName", userToAdd.getDisplayName()));
 		add(new Label("displayName", user.getDisplayName()));
 		add(new Label("likeToAdd", getString("1193", locale)));
 		add(new Label("check", getString("1194", locale)));
 		add(new ExternalLink("link", app.getOmContactsLink()).add(new Label("contactList", getString("1196", locale))));
+		super.onInitialize();
 	}
 
 	public static String getEmail(User userToAdd, User user) {

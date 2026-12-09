@@ -23,12 +23,19 @@ import org.apache.wicket.markup.html.link.ExternalLink;
 
 public class ResetPasswordTemplate extends AbstractTemplatePage {
 	private static final long serialVersionUID = 1L;
+	private final String link;
 
 	private ResetPasswordTemplate(String link) {
 		super(getOmSession().getLocale());
+		this.link = link;
+	}
+
+	@Override
+	protected void onInitialize() {
 		add(new Label("reset-header", getString("513", locale)));
 		add(new ExternalLink("reset_link1", link));
 		add(new Label("reset_link2", link));
+		super.onInitialize();
 	}
 
 	public static String getEmail(String link) {

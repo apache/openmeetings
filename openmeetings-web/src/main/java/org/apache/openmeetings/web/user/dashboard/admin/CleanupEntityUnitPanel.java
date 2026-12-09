@@ -26,8 +26,13 @@ public class CleanupEntityUnitPanel extends CleanupUnitPanel {
 
 	public CleanupEntityUnitPanel(String id, String lbl, CleanupEntityUnit u) {
 		super(id, lbl, u);
+	}
+
+	@Override
+	protected void onInitialize() {
 		add(new Label("humanInvalid"));
 		add(new Label("humanDeleted"));
 		add(new Label("missing"));
+		super.onInitialize();
 	}
 }

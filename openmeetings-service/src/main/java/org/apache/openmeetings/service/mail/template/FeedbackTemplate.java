@@ -25,14 +25,25 @@ import org.apache.wicket.markup.html.link.ExternalLink;
 
 public class FeedbackTemplate extends AbstractTemplatePage {
 	private static final long serialVersionUID = 1L;
+	private final String username;
+	private final String email;
+	private final String message;
 
 	private FeedbackTemplate(String username, String email, String message) {
 		super(getOmSession().getLocale());
+		this.username = username;
+		this.email = email;
+		this.message = message;
+	}
+
+	@Override
+	protected void onInitialize() {
 		add(new Label("appname", getApplicationName()));
 		add(new Label("username", username));
 		add(new Label("email", email));
 		add(new Label("message", message));
 		add(new ExternalLink("invitation_link", ""));
+		super.onInitialize();
 	}
 
 	public static String getEmail(String username, String email, String message) {

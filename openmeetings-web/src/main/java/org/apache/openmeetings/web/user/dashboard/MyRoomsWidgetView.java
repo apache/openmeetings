@@ -21,7 +21,6 @@ package org.apache.openmeetings.web.user.dashboard;
 import static org.apache.openmeetings.web.app.WebSession.getUserId;
 
 import org.apache.openmeetings.db.dao.room.RoomDao;
-import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.web.user.rooms.RoomsPanel;
 import org.apache.wicket.model.Model;
 
@@ -38,7 +37,11 @@ public class MyRoomsWidgetView extends WidgetView {
 
 	public MyRoomsWidgetView(String id, Model<Widget> model) {
 		super(id, model);
+	}
 
-		add(new RoomsPanel("rooms", roomDao.getMyRooms(getUserId(), Application.getString("my.room.conference"), Application.getString("my.room.presentation"))));
+	@Override
+	protected void onInitialize() {
+		add(new RoomsPanel("rooms", roomDao.getMyRooms(getUserId(), getString("my.room.conference"), getString("my.room.presentation"))));
+		super.onInitialize();
 	}
 }

@@ -38,9 +38,13 @@ public class FileItemPanel extends FolderPanel {
 	@Inject
 	private FileItemLogDao fileLogDao;
 
-	public FileItemPanel(String id, final IModel<BaseFileItem> model, final FileTreePanel fileTreePanel) {
-		super(id, model, fileTreePanel);
-		BaseFileItem f = model.getObject();
+	public FileItemPanel(String id, final IModel<BaseFileItem> model) {
+		super(id, model);
+	}
+
+	@Override
+	protected void onInitialize() {
+		BaseFileItem f = (BaseFileItem)getDefaultModelObject();
 		long errorCount = fileLogDao.countErrors(f);
 		boolean visible = errorCount != 0;
 		if (BaseFileItem.Type.RECORDING == f.getType()) {
@@ -54,10 +58,12 @@ public class FileItemPanel extends FolderPanel {
 
 			@Override
 			protected void onEvent(AjaxRequestTarget target) {
-				fileTreePanel.errorsDialog.setDefaultModel(model);
-				fileTreePanel.errorsDialog.show(target);
+				ConvertingErrorsDialog errDlg = getTreePanel().errorsDialog;
+				errDlg.setDefaultModel(getDefaultModel());
+				errDlg.show(target);
 			}
 		}).setVisible(visible);
 		add(errors);
+		super.onInitialize();
 	}
 }

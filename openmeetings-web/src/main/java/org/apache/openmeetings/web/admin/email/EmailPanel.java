@@ -38,10 +38,14 @@ import org.apache.wicket.markup.repeater.Item;
 public class EmailPanel extends AdminBasePanel {
 	private static final long serialVersionUID = 1L;
 	private final WebMarkupContainer list = new WebMarkupContainer("list");
-	private final EmailForm form;
+	private final EmailForm form = new EmailForm("form", list, new MailMessage());
 
 	public EmailPanel(String id) {
 		super(id);
+	}
+
+	@Override
+	protected void onInitialize() {
 		SearchableDataView<MailMessage> dataView = new SearchableDataView<>("email",
 				new SearchableDataProvider<>(MailMessageDao.class))
 		{
@@ -76,8 +80,8 @@ public class EmailPanel extends AdminBasePanel {
 		add(container.getLinks());
 		add(navigator);
 
-		form = new EmailForm("form", list, new MailMessage());
 		add(form);
+		super.onInitialize();
 	}
 
 	private StringBuilder getRowClass(final MailMessage m) {

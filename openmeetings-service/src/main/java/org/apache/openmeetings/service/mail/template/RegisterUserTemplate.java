@@ -27,9 +27,19 @@ import org.apache.wicket.markup.html.link.ExternalLink;
 
 public class RegisterUserTemplate extends AbstractTemplatePage {
 	private static final long serialVersionUID = 1L;
+	private final String username;
+	private final String email;
+	private final String verificationUrl;
 
 	private RegisterUserTemplate(String username, String email, String verificationUrl) {
 		super(getOmSession().getLocale());
+		this.username = username;
+		this.email = email;
+		this.verificationUrl = verificationUrl;
+	}
+
+	@Override
+	protected void onInitialize() {
 		add(new Label("registrationLbl", getString("506", locale)));
 		add(new Label("username", username));
 		add(new Label("email", email));
@@ -39,6 +49,7 @@ public class RegisterUserTemplate extends AbstractTemplatePage {
 			.setVisible(verificationUrl != null));
 		add(new Label("groupLbl", getString("511", locale)));
 		add(new ExternalLink("url", getBaseUrl(), getApplicationName()));
+		super.onInitialize();
 	}
 
 	public static String getEmail(String username, String email, String verificationUrl) {

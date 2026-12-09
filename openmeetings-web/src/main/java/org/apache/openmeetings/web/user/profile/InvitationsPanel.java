@@ -46,12 +46,15 @@ public class InvitationsPanel extends UserBasePanel {
 	private static final long serialVersionUID = 1L;
 	private final WebMarkupContainer list = new WebMarkupContainer("list");
 	private Long selected = null;
-	private final InvitationDetails form;
+	private final InvitationDetails form = new InvitationDetails("form", list, new Invitation());
 
 	public InvitationsPanel(String id) {
 		super(id);
 		setOutputMarkupId(true);
+	}
 
+	@Override
+	protected void onInitialize() {
 		SearchableDataView<Invitation> dataView = new SearchableDataView<>("invitations",
 				new InvitationProvider())
 		{
@@ -91,8 +94,8 @@ public class InvitationsPanel extends UserBasePanel {
 		add(container.getLinks());
 		add(navigator);
 
-		form = new InvitationDetails("form", list, new Invitation());
 		add(form);
+		super.onInitialize();
 	}
 
 	protected StringBuilder getRowClass(Invitation i) {

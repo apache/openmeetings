@@ -33,13 +33,13 @@ public abstract class ImagePanel extends Panel {
 
 	protected ImagePanel(String id) {
 		super(id);
-		add(profile.setOutputMarkupId(true));
 	}
 
 	@Override
 	protected void onInitialize() {
-		super.onInitialize();
+		add(profile.setOutputMarkupId(true));
 		update();
+		super.onInitialize();
 	}
 
 	protected abstract String getImageUrl();

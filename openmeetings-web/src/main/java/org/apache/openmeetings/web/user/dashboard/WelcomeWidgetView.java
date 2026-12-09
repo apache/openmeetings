@@ -56,7 +56,10 @@ public class WelcomeWidgetView extends WidgetView {
 
 	public WelcomeWidgetView(String id, Model<Widget> model) {
 		super(id, model);
+	}
 
+	@Override
+	protected void onInitialize() {
 		User u = userDao.get(getUserId());
 		add(new UploadableProfileImagePanel("img", getUserId()));
 		add(new Label("firstname", Model.of(u.getFirstname())));
@@ -82,5 +85,6 @@ public class WelcomeWidgetView extends WidgetView {
 				, RequestCycle.get().urlFor(HashPage.class, new PageParameters().add(APP_KEY, APP_TYPE_NETWORK)).toString())));
 		add(new WebMarkupContainer("avTest").add(AttributeModifier.append("href"
 				, RequestCycle.get().urlFor(HashPage.class, new PageParameters().add(APP_KEY, APP_TYPE_SETTINGS)).toString())));
+		super.onInitialize();
 	}
 }

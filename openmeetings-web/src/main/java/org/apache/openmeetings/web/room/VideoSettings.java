@@ -47,7 +47,12 @@ public class VideoSettings extends Panel {
 
 	public VideoSettings(String id) {
 		super(id);
+	}
+
+	@Override
+	protected void onInitialize() {
 		add(new EmptyPanel("ws-panel"));
+		super.onInitialize();
 	}
 
 	@Override

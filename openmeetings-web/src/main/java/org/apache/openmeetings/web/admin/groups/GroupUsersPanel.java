@@ -58,7 +58,10 @@ public class GroupUsersPanel extends Panel {
 		super(id);
 		this.groupId = groupId;
 		setOutputMarkupId(true);
+	}
 
+	@Override
+	protected void onInitialize() {
 		SearchableDataView<GroupUser> dataView = new SearchableDataView<>("userList", new GroupUserDataProvider()) {
 			private static final long serialVersionUID = 1L;
 
@@ -108,6 +111,7 @@ public class GroupUsersPanel extends Panel {
 				target.add(GroupUsersPanel.this);
 			}
 		});
+		super.onInitialize();
 	}
 
 	public void update(GroupUser grpUser) {
