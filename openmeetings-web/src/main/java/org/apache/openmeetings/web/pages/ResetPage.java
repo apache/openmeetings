@@ -53,6 +53,7 @@ public class ResetPage extends BaseNotInitedPage {
 
 	@Override
 	protected void onInitialize() {
+		super.onInitialize();
 		if (resetHash != null) {
 			User user = userDao.getUserByHash(resetHash);
 			if (user != null) {
@@ -64,6 +65,5 @@ public class ResetPage extends BaseNotInitedPage {
 			}
 		}
 		setResponsePage(Application.get().getSignInPageClass());
-		super.onInitialize();
 	}
 }
