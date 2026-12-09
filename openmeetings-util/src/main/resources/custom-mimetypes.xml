@@ -16,13 +16,13 @@
    limitations under the License.
 -->
 <mime-info>
-	<mime-type type="image/other">
+	<mime-type type="image/pcd">
 		<glob pattern="*.pcd"/>
 	</mime-type>
-	<mime-type type="image/other">
+	<mime-type type="image/pcds">
 		<glob pattern="*.pcds"/>
 	</mime-type>
-	<mime-type type="image/other">
+	<mime-type type="image/wpg">
 		<glob pattern="*.wpg"/>
 	</mime-type>
 </mime-info>
