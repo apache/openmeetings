@@ -62,18 +62,27 @@ public class MultigetHandler extends AbstractCalendarHandler {
 	private static final Logger log = LoggerFactory.getLogger(MultigetHandler.class);
 
 	private CalendarMultiget query;
-	private boolean isMultigetDisabled = false, onlyEtag = false;
+	private boolean isMultigetDisabled;
+	private boolean onlyEtag;
 
-	public MultigetHandler(List<String> hrefs, boolean onlyEtag, String path,
-			OmCalendar calendar, HttpClient client, HttpClientContext context, AppointmentDao appointmentDao,
-			IcalUtils utils)
+	private MultigetHandler(String path, OmCalendar calendar, HttpClient client, HttpClientContext context,
+		AppointmentDao appointmentDao, IcalUtils utils)
 	{
 		super(path, calendar, client, context, appointmentDao, utils);
-		this.onlyEtag = onlyEtag;
+	}
 
+	public static MultigetHandler of(String path, OmCalendar calendar, HttpClient client, HttpClientContext context,
+		AppointmentDao appointmentDao, IcalUtils utils)
+	{
+		return new MultigetHandler(path, calendar, client, context, appointmentDao, utils);
+	}
+
+	public MultigetHandler withHrefs(List<String> hrefs) {
 		if (hrefs == null || hrefs.isEmpty() || calendar.getSyncType() == SyncType.NONE) {
 			isMultigetDisabled = true;
+			query = null;
 		} else {
+			isMultigetDisabled = false;
 			DavPropertyNameSet properties = new DavPropertyNameSet();
 			properties.add(DavPropertyName.GETETAG);
 
@@ -86,12 +95,12 @@ public class MultigetHandler extends AbstractCalendarHandler {
 			query = new CalendarMultiget(properties, calendarData, false, false);
 			query.setHrefs(hrefs);
 		}
+		return this;
 	}
 
-	public MultigetHandler(List<String> hrefs, String path, OmCalendar calendar,
-			HttpClient client, HttpClientContext context, AppointmentDao appointmentDao, IcalUtils utils)
-	{
-		this(hrefs, false, path, calendar, client, context, appointmentDao, utils);
+	public MultigetHandler withOnlyEtag(boolean onlyEtag) {
+		this.onlyEtag = onlyEtag;
+		return this;
 	}
 
 	@Override

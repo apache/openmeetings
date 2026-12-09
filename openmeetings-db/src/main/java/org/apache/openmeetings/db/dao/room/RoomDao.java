@@ -57,6 +57,7 @@ import org.apache.openmeetings.db.entity.room.RoomFile;
 import org.apache.openmeetings.db.entity.room.RoomGroup;
 import org.apache.openmeetings.db.manager.ISipManager;
 import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.apache.wicket.util.string.Strings;
 import org.slf4j.Logger;
@@ -127,7 +128,10 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 
 	@Override
 	public List<Room> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, Room.class, false, search, searchFields, true, null, sort, start, count);
+		return OmQuery.of(em, Room.class)
+			.withSearch(search, searchFields, true, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	private Predicate getAdminFilter(Long adminId, CriteriaBuilder builder, CriteriaQuery<?> query) {
@@ -137,11 +141,10 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 
 	@Override
 	public List<Room> adminGet(String search, Long adminId, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, RoomGroup.class, Room.class
-				, (builder, root) -> root.get("room")
-				, true, search, searchFields, false
-				, (b, q) -> getAdminFilter(adminId, b, q)
-				, sort, start, count);
+		return OmQuery.of(em, RoomGroup.class, Room.class, (builder, root) -> root.get("room"))
+			.withSearch(search, searchFields, false, (b, q) -> getAdminFilter(adminId, b, q))
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
@@ -152,15 +155,16 @@ public class RoomDao implements IGroupAdminDataProviderDao<Room> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, Room.class, search, searchFields, true, null);
+		return OmQuery.ofCount(em, Room.class)
+			.withSearch(search, searchFields, true, null)
+			.get();
 	}
 
 	@Override
 	public long adminCount(String search, Long adminId) {
-		return DaoHelper.count(em, RoomGroup.class
-				, (builder, root) -> builder.countDistinct(root.get("room"))
-				, search, searchFields, false
-				, (b, q) -> getAdminFilter(adminId, b, q));
+		return OmQuery.ofCount(em, RoomGroup.class, (builder, root) -> builder.countDistinct(root.get("room")))
+			.withSearch(search, searchFields, false, (b, q) -> getAdminFilter(adminId, b, q))
+			.get();
 	}
 
 	public List<Room> getPublicRooms() {

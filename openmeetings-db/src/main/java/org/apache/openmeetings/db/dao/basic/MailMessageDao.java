@@ -30,7 +30,7 @@ import jakarta.persistence.PersistenceContext;
 import org.apache.openmeetings.db.dao.IDataProviderDao;
 import org.apache.openmeetings.db.entity.basic.MailMessage;
 import org.apache.openmeetings.db.entity.basic.MailMessage.Status;
-import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,7 +60,10 @@ public class MailMessageDao implements IDataProviderDao<MailMessage> {
 
 	@Override
 	public List<MailMessage> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, MailMessage.class, false, search, searchFields, false, null, sort, start, count);
+		return OmQuery.of(em, MailMessage.class)
+			.withSearch(search, searchFields, false, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
@@ -70,7 +73,9 @@ public class MailMessageDao implements IDataProviderDao<MailMessage> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, MailMessage.class, search, searchFields, false, null);
+		return OmQuery.ofCount(em, MailMessage.class)
+			.withSearch(search, searchFields, false, null)
+			.get();
 	}
 
 	public void resetSendingStatus(Calendar date) {

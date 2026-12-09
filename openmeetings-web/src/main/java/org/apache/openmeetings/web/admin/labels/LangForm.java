@@ -19,9 +19,11 @@
 package org.apache.openmeetings.web.admin.labels;
 
 import java.time.Duration;
+import java.util.AbstractMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.apache.openmeetings.db.dao.label.LabelDao;
 import org.apache.wicket.ajax.AjaxRequestTarget;
@@ -80,7 +82,9 @@ public class LangForm extends Form<Void> {
 	}
 
 	static List<Map.Entry<Long, Locale>> getLanguages() {
-		return LabelDao.getLanguages().stream().toList();
+		return LabelDao.getLanguages().stream()
+			.map(AbstractMap.SimpleEntry::new)
+			.collect(Collectors.toList());
 	}
 
 	public void updateLanguages(AjaxRequestTarget target) {

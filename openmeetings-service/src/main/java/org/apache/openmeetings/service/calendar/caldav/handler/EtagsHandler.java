@@ -219,9 +219,10 @@ public class EtagsHandler extends AbstractCalendarHandler {
 				}
 
 				//Get new etags for the ones which didn't return an ETag header
-				MultigetHandler multigetHandler = new MultigetHandler(hrefs, true, path,
-						calendar, client, context, appointmentDao, utils);
-				multigetHandler.syncItems();
+				MultigetHandler.of(path, calendar, client, context, appointmentDao, utils)
+						.withHrefs(hrefs)
+						.withOnlyEtag(true)
+						.syncItems();
 				return true;
 			} catch (IOException e) {
 				log.error("Error executing OptionsMethod during testConnection.", e);

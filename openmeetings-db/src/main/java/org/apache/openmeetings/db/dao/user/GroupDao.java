@@ -35,7 +35,7 @@ import jakarta.persistence.criteria.Root;
 import org.apache.openmeetings.db.dao.IGroupAdminDataProviderDao;
 import org.apache.openmeetings.db.entity.user.Group;
 import org.apache.openmeetings.db.entity.user.GroupUser;
-import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,14 +71,15 @@ public class GroupDao implements IGroupAdminDataProviderDao<Group> {
 	@Override
 	public List<Group> get(long start, long count) {
 		return setLimits(em.createNamedQuery("getNondeletedGroups", Group.class), start, count)
-				.getResultList();
+			.getResultList();
 	}
 
 	@Override
 	public List<Group> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, Group.class, false, search, searchFields, true
-				, null
-				, sort, start, count);
+		return OmQuery.of(em, Group.class)
+			.withSearch(search, searchFields, true, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	private Predicate getAdminFilter(Long adminId, CriteriaBuilder builder, CriteriaQuery<?> query) {
@@ -89,11 +90,11 @@ public class GroupDao implements IGroupAdminDataProviderDao<Group> {
 
 	@Override
 	public List<Group> adminGet(String search, Long adminId, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, GroupUser.class, Group.class
-				, (builder, root) -> root.get("group")
-				, true, search, guSearchFields, true
-				, (b, q) -> getAdminFilter(adminId, b, q)
-				, sort, start, count);
+		return OmQuery.of(em, GroupUser.class, Group.class, (builder, root) -> root.get("group"))
+			.withDistinct(true)
+			.withSearch(search, guSearchFields, true, (b, q) -> getAdminFilter(adminId, b, q))
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
@@ -103,15 +104,16 @@ public class GroupDao implements IGroupAdminDataProviderDao<Group> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, Group.class, search, searchFields, true, null);
+		return OmQuery.ofCount(em, Group.class)
+			.withSearch(search, searchFields, true, null)
+			.get();
 	}
 
 	@Override
 	public long adminCount(String search, Long adminId) {
-		return DaoHelper.count(em, GroupUser.class
-				, (builder, root) -> builder.countDistinct(root.get("group"))
-				, search, guSearchFields, false
-				, (b, q) -> getAdminFilter(adminId, b, q.distinct(true)));
+		return OmQuery.ofCount(em, GroupUser.class, (builder, root) -> builder.countDistinct(root.get("group")))
+			.withSearch(search, guSearchFields, false, (b, q) -> getAdminFilter(adminId, b, q.distinct(true)))
+			.get();
 	}
 
 	public List<Group> get(Collection<Long> ids) {

@@ -90,7 +90,7 @@ public class CalendarPanel extends UserBasePanel {
 			refresh(target);
 		}
 	};
-	private AbstractAjaxTimerBehavior syncTimer = new AbstractAjaxTimerBehavior(Duration.ofMinutes(4)) {
+	private final AbstractAjaxTimerBehavior syncTimer = new AbstractAjaxTimerBehavior(Duration.ofMinutes(4)) {
 		private static final long serialVersionUID = 1L;
 
 		@Override

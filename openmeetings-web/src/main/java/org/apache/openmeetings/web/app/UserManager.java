@@ -493,7 +493,11 @@ public class UserManager implements IUserManager {
 			log.debug("User info={}", json);
 			// parse json result
 			return new OAuthUser(json, server);
-		} catch (IOException|InterruptedException e) {
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			log.error("[getAuthParams] interrupted while getting OAuthUser", e);
+			throw new OmException(e);
+		} catch (IOException e) {
 			throw new OmException(e);
 		}
 	}

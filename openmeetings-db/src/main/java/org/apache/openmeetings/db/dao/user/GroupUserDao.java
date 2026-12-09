@@ -37,7 +37,7 @@ import jakarta.persistence.criteria.Root;
 import org.apache.openmeetings.db.dao.IDataProviderDao;
 import org.apache.openmeetings.db.entity.user.GroupUser;
 import org.apache.openmeetings.db.entity.user.User;
-import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,8 +53,8 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 	@Override
 	public GroupUser get(Long id) {
 		return em.createNamedQuery("getGroupUsersById", GroupUser.class)
-				.setParameter("id", id)
-				.getSingleResult();
+			.setParameter("id", id)
+			.getSingleResult();
 	}
 
 	@Override
@@ -73,9 +73,10 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 	}
 
 	public List<GroupUser> get(long groupId, String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, GroupUser.class, false, search, searchFields, false
-				, (builder, query) -> getGroupFilter(groupId, builder, query)
-				, sort, start, count);
+		return OmQuery.of(em, GroupUser.class)
+			.withSearch(search, searchFields, false, (builder, query) -> getGroupFilter(groupId, builder, query))
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	public List<GroupUser> get(long groupId, long start, long count) {
@@ -86,16 +87,16 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 
 	public GroupUser getByGroupAndUser(Long groupId, Long userId) {
 		return single(em.createNamedQuery("isUserInGroup", GroupUser.class)
-				.setParameter(PARAM_GROUPID, groupId)
-				.setParameter(PARAM_USER_ID, userId)
-				.getResultList());
+			.setParameter(PARAM_GROUPID, groupId)
+			.setParameter(PARAM_USER_ID, userId)
+			.getResultList());
 	}
 
 	public boolean isUserInGroup(long groupId, long userId) {
 		return !em.createNamedQuery("isUserInGroup", GroupUser.class)
-				.setParameter(PARAM_GROUPID, groupId).setParameter(PARAM_USER_ID, userId)
-				.getResultList()
-				.isEmpty();
+			.setParameter(PARAM_GROUPID, groupId).setParameter(PARAM_USER_ID, userId)
+			.getResultList()
+			.isEmpty();
 	}
 
 	@Override
@@ -105,13 +106,15 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, GroupUser.class, search, searchFields, false, null);
+		return OmQuery.ofCount(em, GroupUser.class)
+			.withSearch(search, searchFields, false, null)
+			.get();
 	}
 
 	public long count(long groupId) {
 		return em.createNamedQuery("countGroupUsers", Long.class)
-				.setParameter("id", groupId)
-				.getSingleResult();
+			.setParameter("id", groupId)
+			.getSingleResult();
 	}
 
 	@Override
@@ -126,14 +129,14 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 
 	public long getGroupUserCountAddedAfter(Long id, Date date) {
 		return em.createNamedQuery("getGroupUserCountAddedAfter", Long.class)
-				.setParameter("id", id)
-				.setParameter("inserted", date)
-				.getSingleResult();
+			.setParameter("id", id)
+			.setParameter("inserted", date)
+			.getSingleResult();
 	}
 
 	public List<User> getGroupModerators(Long id) {
 		return em.createNamedQuery("getGroupModerators", User.class)
-				.setParameter("id", id)
-				.getResultList();
+			.setParameter("id", id)
+			.getResultList();
 	}
 }

@@ -33,7 +33,7 @@ import jakarta.persistence.TypedQuery;
 import org.apache.openmeetings.db.dao.IDataProviderDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.server.LdapConfig;
-import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,17 +63,16 @@ public class LdapConfigDao implements IDataProviderDao<LdapConfig> {
 	@Override
 	public LdapConfig get(Long id) {
 		return only(em.createNamedQuery("getLdapConfigById", LdapConfig.class)
-				.setParameter("id", id).getResultList());
+			.setParameter("id", id).getResultList());
 	}
 
 	public List<LdapConfig> getActive() {
 		log.debug("getActiveLdapConfigs");
 
-		// get all users
-		TypedQuery<LdapConfig> query =  em.createNamedQuery("getActiveLdapConfigs", LdapConfig.class);
-		query.setParameter("isActive", true);
-
-		return query.getResultList();
+		// get all LDAP configs
+		return em.createNamedQuery("getActiveLdapConfigs", LdapConfig.class)
+			.setParameter("isActive", true)
+			.getResultList();
 	}
 
 	public List<LdapConfig> get() {
@@ -97,7 +96,10 @@ public class LdapConfigDao implements IDataProviderDao<LdapConfig> {
 
 	@Override
 	public List<LdapConfig> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, LdapConfig.class, false, search, searchFields, true, null, sort, start, count);
+		return OmQuery.of(em, LdapConfig.class)
+			.withSearch(search, searchFields, true, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
@@ -115,7 +117,9 @@ public class LdapConfigDao implements IDataProviderDao<LdapConfig> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, LdapConfig.class, search, searchFields, true, null);
+		return OmQuery.ofCount(em, LdapConfig.class)
+			.withSearch(search, searchFields, true, null)
+			.get();
 	}
 
 	@Override

@@ -47,7 +47,7 @@ import org.apache.openmeetings.db.dao.IDataProviderDao;
 import org.apache.openmeetings.db.dao.server.OAuth2Dao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.basic.Configuration;
-import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.openmeetings.util.crypt.CryptProvider;
 import org.apache.wicket.Application;
 import org.apache.wicket.csp.CSPDirective;
@@ -209,7 +209,11 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 
 	@Override
 	public List<Configuration> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, Configuration.class, true, search, searchFields, false, null, sort, start, count);
+		return OmQuery.of(em, Configuration.class)
+			.withDistinct(true)
+			.withSearch(search, searchFields, false, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
@@ -219,7 +223,9 @@ public class ConfigurationDao implements IDataProviderDao<Configuration> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, Configuration.class, search, searchFields, true, null);
+		return OmQuery.ofCount(em, Configuration.class)
+			.withSearch(search, searchFields, true, null)
+			.get();
 	}
 
 	@Override

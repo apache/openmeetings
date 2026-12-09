@@ -43,6 +43,7 @@ import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.user.GroupUser;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.openmeetings.util.CalendarHelper;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.apache.wicket.util.string.Strings;
@@ -73,7 +74,10 @@ public class InvitationDao implements IDataProviderDao<Invitation> {
 
 	@Override
 	public List<Invitation> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, Invitation.class, false, search, searchFields, true, null, sort, start, count);
+		return OmQuery.of(em, Invitation.class)
+			.withSearch(search, searchFields, true, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
@@ -83,7 +87,9 @@ public class InvitationDao implements IDataProviderDao<Invitation> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, Invitation.class, search, searchFields, true, null);
+		return OmQuery.ofCount(em, Invitation.class)
+			.withSearch(search, searchFields, true, null)
+			.get();
 	}
 
 	private Predicate getGroupFilter(Long userId, CriteriaBuilder builder, CriteriaQuery<?> query) {
@@ -97,14 +103,16 @@ public class InvitationDao implements IDataProviderDao<Invitation> {
 	}
 
 	public List<Invitation> getGroup(String search, long start, long count, Long userId, SortParam<String> sort) {
-		return DaoHelper.get(em, Invitation.class, false, search, searchFields, true
-				, (builder, query) -> getGroupFilter(userId, builder, query)
-				, sort, start, count);
+		return OmQuery.of(em, Invitation.class)
+			.withSearch(search, searchFields, true, (builder, query) -> getGroupFilter(userId, builder, query))
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	public long countGroup(String search, Long userId) {
-		return DaoHelper.count(em, Invitation.class, search, searchFields, true
-				, (builder, query) -> getGroupFilter(userId, builder, query));
+		return OmQuery.ofCount(em, Invitation.class)
+			.withSearch(search, searchFields, true, (builder, query) -> getGroupFilter(userId, builder, query))
+			.get();
 	}
 
 	private Predicate getUserFilter(Long userId, CriteriaBuilder builder, CriteriaQuery<?> query) {
@@ -113,14 +121,16 @@ public class InvitationDao implements IDataProviderDao<Invitation> {
 	}
 
 	public List<Invitation> getUser(String search, long start, long count, Long userId, SortParam<String> sort) {
-		return DaoHelper.get(em, Invitation.class, false, search, searchFields, true
-				, (builder, query) -> getUserFilter(userId, builder, query)
-				, sort, start, count);
+		return OmQuery.of(em, Invitation.class)
+			.withSearch(search, searchFields, true, (builder, query) -> getUserFilter(userId, builder, query))
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	public long countUser(String search, Long userId) {
-		return DaoHelper.count(em, Invitation.class, search, searchFields, true
-				, (builder, query) -> getUserFilter(userId, builder, query));
+		return OmQuery.ofCount(em, Invitation.class)
+			.withSearch(search, searchFields, true, (builder, query) -> getUserFilter(userId, builder, query))
+			.get();
 	}
 
 	public Invitation update(Invitation invitation) {

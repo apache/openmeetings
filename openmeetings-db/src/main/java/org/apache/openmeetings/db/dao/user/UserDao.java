@@ -62,6 +62,7 @@ import org.apache.openmeetings.db.entity.user.User.Right;
 import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.db.util.AuthLevelUtil;
 import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.openmeetings.util.OmException;
 import org.apache.openmeetings.util.OmFileHelper;
 import org.apache.openmeetings.util.crypt.CryptProvider;
@@ -149,22 +150,23 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 	}
 
 	private List<User> get(String search, Long start, Long count, SortParam<String> sort, boolean filterContacts, Long currentUserId, boolean filterDeleted) {
+		OmQuery<User, User> query;
 		if (filterContacts) {
-			return DaoHelper.get(em, User.class
-					, true, search, searchFields, true
-					, (b, q) -> getOwnerContactsFilter(currentUserId, b, q)
-					, sort, start, count);
+			query = OmQuery.of(em, User.class)
+				.withDistinct(true)
+				.withSearch(search, searchFields, true, (b, q) -> getOwnerContactsFilter(currentUserId, b, q));
 		} else {
-			return DaoHelper.get(em, User.class, false, search, searchFields, filterDeleted
-					, null, sort, start, count);
+			query = OmQuery.of(em, User.class)
+				.withSearch(search, searchFields, filterDeleted, null);
 		}
+		return query.withSort(sort).list(start, count);
 	}
 
 	// This is AdminDao method
 	public List<User> get(String search, boolean excludeContacts, long start, long count) {
-		return DaoHelper.get(em, User.class, false, search, searchFields, true
-				, excludeContacts ? this::getContactsFilter : null
-				, null, start, count);
+		return OmQuery.of(em, User.class)
+			.withSearch(search, searchFields, true, excludeContacts ? this::getContactsFilter : null)
+			.list(start, count);
 	}
 
 	public List<User> get(String search, long start, long count, SortParam<String> sort, boolean filterContacts, Long currentUserId) {
@@ -183,11 +185,11 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 
 	@Override
 	public List<User> adminGet(String search, Long adminId, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, GroupUser.class, User.class
-				, (builder, root) -> root.get("user")
-				, true, search, guSearchFields, false
-				, (b, q) -> getAdminFilter(adminId, b, q)
-				, sort, start, count);
+		return OmQuery.of(em, GroupUser.class, User.class, (builder, root) -> root.get("user"))
+			.withDistinct(true)
+			.withSearch(search, guSearchFields, false, (b, q) -> getAdminFilter(adminId, b, q))
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	private Predicate getProfileFilter(Long userId, String userOffers, String userSearches, CriteriaBuilder builder, CriteriaQuery<?> query) {
@@ -203,28 +205,29 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 	}
 
 	public List<User> searchUserProfile(Long userId, String search, String userOffers, String userSearches, SortParam<String> sort, long start, long count) {
-		return DaoHelper.get(em, User.class
-				, true, search, searchFields, true
-				, (b, q) -> getProfileFilter(userId, userOffers, userSearches, b, q)
-				, sort, start, count);
+		return OmQuery.of(em, User.class)
+			.withDistinct(true)
+			.withSearch(search, searchFields, true, (b, q) -> getProfileFilter(userId, userOffers, userSearches, b, q))
+			.withSort(sort)
+			.list(start, count);
 	}
 
-	private long count(String search, boolean filterContacts, Long currentUserId, boolean filterDeleted) {
+	private long count(String search, boolean filterContacts, Long userId, boolean filterDeleted) {
+		OmQuery<Long, User> query;
 		if (filterContacts) {
-			return DaoHelper.count(em, User.class
-					, CriteriaBuilder::countDistinct
-					, search, searchFields, filterDeleted
-					, (b, q) -> getOwnerContactsFilter(currentUserId, b, q));
+			query = OmQuery.ofCount(em, User.class, CriteriaBuilder::countDistinct)
+				.withSearch(search, searchFields, filterDeleted, (b, q) -> getOwnerContactsFilter(userId, b, q));
 		} else {
-			return DaoHelper.count(em, User.class, search, searchFields, filterDeleted
-					, null);
+			query = OmQuery.ofCount(em, User.class)
+				.withSearch(search, searchFields, filterDeleted, null);
 		}
+		return query.get();
 	}
 
 	@Override
 	public long count() {
 		return em.createNamedQuery("countNondeletedUsers", Long.class)
-				.getSingleResult();
+			.getSingleResult();
 	}
 
 	@Override
@@ -247,17 +250,15 @@ public class UserDao implements IGroupAdminDataProviderDao<User> {
 
 	@Override
 	public long adminCount(String search, Long adminId) {
-		return DaoHelper.count(em, GroupUser.class
-				, (builder, root) -> builder.countDistinct(root.get("user"))
-				, search, guSearchFields, false
-				, (b, q) -> getAdminFilter(adminId, b, q));
+		return OmQuery.ofCount(em, GroupUser.class, (builder, root) -> builder.countDistinct(root.get("user")))
+			.withSearch(search, guSearchFields, false, (b, q) -> getAdminFilter(adminId, b, q))
+			.get();
 	}
 
 	public Long searchCountUserProfile(Long userId, String search, String userOffers, String userSearches) {
-		return DaoHelper.count(em, User.class
-				, CriteriaBuilder::countDistinct
-				, search, searchFields, true
-				, (b, q) -> getProfileFilter(userId, userOffers, userSearches, b, q));
+		return OmQuery.ofCount(em, User.class, CriteriaBuilder::countDistinct)
+			.withSearch(search, searchFields, true, (b, q) -> getProfileFilter(userId, userOffers, userSearches, b, q))
+			.get();
 	}
 
 	@Override

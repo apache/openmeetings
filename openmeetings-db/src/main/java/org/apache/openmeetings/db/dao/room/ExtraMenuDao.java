@@ -34,6 +34,7 @@ import jakarta.persistence.criteria.Root;
 import org.apache.openmeetings.db.dao.IGroupAdminDataProviderDao;
 import org.apache.openmeetings.db.entity.room.ExtraMenu;
 import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,7 +66,10 @@ public class ExtraMenuDao implements IGroupAdminDataProviderDao<ExtraMenu> {
 
 	@Override
 	public List<ExtraMenu> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, ExtraMenu.class, false, search, searchFields, false, null, sort, start, count);
+		return OmQuery.of(em, ExtraMenu.class)
+			.withSearch(search, searchFields, false, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	public List<ExtraMenu> getByGroups(List<Long> groups) {
@@ -81,7 +85,9 @@ public class ExtraMenuDao implements IGroupAdminDataProviderDao<ExtraMenu> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, ExtraMenu.class, search, searchFields, false, null);
+		return OmQuery.ofCount(em, ExtraMenu.class)
+			.withSearch(search, searchFields, false, null)
+			.get();
 	}
 
 	@Override
@@ -101,15 +107,17 @@ public class ExtraMenuDao implements IGroupAdminDataProviderDao<ExtraMenu> {
 
 	@Override
 	public List<ExtraMenu> adminGet(String search, Long adminId, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, ExtraMenu.class, true, search, searchFields, false
-				, (builder, query) -> getGroupFilter(adminId, builder, query)
-				, sort, start, count);
+		return OmQuery.of(em, ExtraMenu.class)
+			.withSearch(search, searchFields, false, (builder, query) -> getGroupFilter(adminId, builder, query))
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
 	public long adminCount(String search, Long adminId) {
-		return DaoHelper.count(em, ExtraMenu.class, search, searchFields, false
-				, (builder, query) -> getGroupFilter(adminId, builder, query));
+		return OmQuery.ofCount(em, ExtraMenu.class)
+			.withSearch(search, searchFields, false, (builder, query) -> getGroupFilter(adminId, builder, query))
+			.get();
 	}
 
 	private Predicate getGroupFilter(Long adminId, CriteriaBuilder builder, CriteriaQuery<?> query) {

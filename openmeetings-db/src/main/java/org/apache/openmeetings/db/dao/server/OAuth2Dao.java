@@ -30,9 +30,8 @@ import jakarta.persistence.PersistenceContext;
 
 import org.apache.openmeetings.db.dao.IDataProviderDao;
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
-import org.apache.openmeetings.db.entity.server.LdapConfig;
 import org.apache.openmeetings.db.entity.server.OAuthServer;
-import org.apache.openmeetings.db.util.DaoHelper;
+import org.apache.openmeetings.db.util.DaoHelper.OmQuery;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 
 import org.springframework.stereotype.Repository;
@@ -70,7 +69,10 @@ public class OAuth2Dao implements IDataProviderDao<OAuthServer> {
 
 	@Override
 	public List<OAuthServer> get(String search, long start, long count, SortParam<String> sort) {
-		return DaoHelper.get(em, OAuthServer.class, false, search, searchFields, true, null, sort, start, count);
+		return OmQuery.of(em, OAuthServer.class)
+			.withSearch(search, searchFields, true, null)
+			.withSort(sort)
+			.list(start, count);
 	}
 
 	@Override
@@ -81,7 +83,9 @@ public class OAuth2Dao implements IDataProviderDao<OAuthServer> {
 
 	@Override
 	public long count(String search) {
-		return DaoHelper.count(em, LdapConfig.class, search, searchFields, true, null);
+		return OmQuery.ofCount(em, OAuthServer.class)
+			.withSearch(search, searchFields, true, null)
+			.get();
 	}
 
 	@Override

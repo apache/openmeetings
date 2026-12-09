@@ -518,7 +518,8 @@ public class BackupImport {
 	// public for testing
 	public static BackupVersion getVersion(File base) {
 		List<BackupVersion> list = new ArrayList<>(1);
-		readList(base, "version.xml", VERSION_LIST_NODE, VERSION_NODE, BackupVersion.class, list::add, true);
+		ListReader.of(base, "version.xml", VERSION_LIST_NODE, VERSION_NODE, BackupVersion.class)
+				.readList(list::add, true);
 		return list.isEmpty() ? new BackupVersion() : list.get(0);
 	}
 
@@ -543,47 +544,49 @@ public class BackupImport {
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 
-		readList(unmarshaller, base, "configs.xml", CFG_LIST_NODE, CFG_NODE, eClazz, c -> {
-			if (c.getKey() == null || c.isDeleted()) {
-				return;
-			}
-			String newKey = outdatedConfigKeys.get(c.getKey());
-			if (newKey != null) {
-				c.setKey(newKey);
-			}
-			Configuration.Type type = configTypes.get(c.getKey());
-			if (type != null) {
-				c.setType(type);
-				if (Configuration.Type.BOOL == type) {
-					c.setValue(String.valueOf("1".equals(c.getValue()) || "yes".equals(c.getValue()) || "true".equals(c.getValue())));
-				} else if (Configuration.Type.HOTKEY == type) {
-					try {
-						int val = c.getValueN().intValue();
-						c.setValue(keyMap.get(val));
-					} catch(Exception e) {
-						//no-op, value is already HOTKEY
+		ListReader.of(base, "configs.xml", CFG_LIST_NODE, CFG_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(c -> {
+					if (c.getKey() == null || c.isDeleted()) {
+						return;
 					}
-				}
-			}
-			Configuration cfg = cfgDao.forceGet(c.getKey());
-			if (cfg != null && !cfg.isDeleted()) {
-				log.warn("Non deleted configuration with same key is found! old value: {}, new value: {}", cfg.getValue(), c.getValue());
-			}
-			c.setId(cfg == null ? null : cfg.getId());
-			if (c.getUser() != null && c.getUser().getId() == null) {
-				c.setUser(null);
-			}
-			if (CONFIG_CRYPT.equals(c.getKey())) {
-				try {
-					Class<?> clazz = Class.forName(c.getValue());
-					clazz.getDeclaredConstructor().newInstance();
-				} catch (Exception e) {
-					log.warn("Not existing Crypt class found {}, replacing with SCryptImplementation", c.getValue());
-					c.setValue(SCryptImplementation.class.getCanonicalName());
-				}
-			}
-			cfgDao.update(c, null);
-		});
+					String newKey = outdatedConfigKeys.get(c.getKey());
+					if (newKey != null) {
+						c.setKey(newKey);
+					}
+					Configuration.Type type = configTypes.get(c.getKey());
+					if (type != null) {
+						c.setType(type);
+						if (Configuration.Type.BOOL == type) {
+							c.setValue(String.valueOf("1".equals(c.getValue()) || "yes".equals(c.getValue()) || "true".equals(c.getValue())));
+						} else if (Configuration.Type.HOTKEY == type) {
+							try {
+								int val = c.getValueN().intValue();
+								c.setValue(keyMap.get(val));
+							} catch(Exception e) {
+								//no-op, value is already HOTKEY
+							}
+						}
+					}
+					Configuration cfg = cfgDao.forceGet(c.getKey());
+					if (cfg != null && !cfg.isDeleted()) {
+						log.warn("Non deleted configuration with same key is found! old value: {}, new value: {}", cfg.getValue(), c.getValue());
+					}
+					c.setId(cfg == null ? null : cfg.getId());
+					if (c.getUser() != null && c.getUser().getId() == null) {
+						c.setUser(null);
+					}
+					if (CONFIG_CRYPT.equals(c.getKey())) {
+						try {
+							Class<?> clazz = Class.forName(c.getValue());
+							clazz.getDeclaredConstructor().newInstance();
+						} catch (Exception e) {
+							log.warn("Not existing Crypt class found {}, replacing with SCryptImplementation", c.getValue());
+							c.setValue(SCryptImplementation.class.getCanonicalName());
+						}
+					}
+					cfgDao.update(c, null);
+				});
 	}
 
 	/*
@@ -592,12 +595,13 @@ public class BackupImport {
 	// public for testing
 	public void importGroups(File base) {
 		log.info("Configs import complete, starting group import");
-		readList(base, "organizations.xml", GROUP_LIST_NODE, GROUP_NODE, Group.class, g -> {
-			Long oldId = g.getId();
-			g.setId(null);
-			g = groupDao.update(g, null);
-			groupMap.put(oldId, g.getId());
-		});
+		ListReader.of(base, "organizations.xml", GROUP_LIST_NODE, GROUP_NODE, Group.class)
+				.readList(g -> {
+					Long oldId = g.getId();
+					g.setId(null);
+					g = groupDao.update(g, null);
+					groupMap.put(oldId, g.getId());
+				});
 	}
 
 	/*
@@ -607,20 +611,21 @@ public class BackupImport {
 	public Long importLdap(File base) {
 		log.info("Groups import complete, starting LDAP config import");
 		Long[] defaultLdapId = {cfgDao.getLong(CONFIG_DEFAULT_LDAP_ID, null)};
-		readList(base, "ldapconfigs.xml", "ldapconfigs", "ldapconfig", LdapConfig.class, c -> {
-			if (Strings.isEmpty(c.getName()) || "local DB [internal]".equals(c.getName())) {
-				return;
-			}
-			Long oldId = c.getId();
-			c.setId(null);
-			c = ldapConfigDao.update(c, null);
-			if (defaultLdapId[0] == null) {
-				defaultLdapId[0] = c.getId();
-			}
-			if (oldId != null) {
-				ldapMap.put(oldId, c.getId());
-			}
-		});
+		ListReader.of(base, "ldapconfigs.xml", "ldapconfigs", "ldapconfig", LdapConfig.class)
+				.readList(c -> {
+					if (Strings.isEmpty(c.getName()) || "local DB [internal]".equals(c.getName())) {
+						return;
+					}
+					Long oldId = c.getId();
+					c.setId(null);
+					c = ldapConfigDao.update(c, null);
+					if (defaultLdapId[0] == null) {
+						defaultLdapId[0] = c.getId();
+					}
+					if (oldId != null) {
+						ldapMap.put(oldId, c.getId());
+					}
+				});
 		return defaultLdapId[0];
 	}
 
@@ -630,8 +635,8 @@ public class BackupImport {
 	// public for testing
 	public void importOauth(File base) {
 		log.info("Ldap config import complete, starting OAuth2 server import");
-		readList(base, "oauth2servers.xml", OAUTH_LIST_NODE, OAUTH_NODE, OAuthServer.class
-				, s -> {
+		ListReader.of(base, "oauth2servers.xml", OAUTH_LIST_NODE, OAUTH_NODE, OAuthServer.class)
+				.readList(s -> {
 					Long oldId = s.getId();
 					s.setId(null);
 					s = auth2Dao.update(s, null);
@@ -691,59 +696,61 @@ public class BackupImport {
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new GroupAdapter(groupDao, groupMap));
 
-		readList(unmarshaller, base, "users.xml", USER_LIST_NODE, USER_NODE, eClazz, u -> {
-			if (u.getLogin() == null || u.isDeleted()) {
-				return;
-			}
-			// check that email is unique
-			if (u.getAddress() != null && u.getAddress().getEmail() != null && User.Type.USER == u.getType()) {
-				if (userEmails.contains(u.getAddress().getEmail())) {
-					log.warn("Email is duplicated for user {}", u);
-					String updateEmail = String.format("modified_by_import_<%s>%s", randomUUID(), u.getAddress().getEmail());
-					u.getAddress().setEmail(updateEmail);
-				}
-				userEmails.add(u.getAddress().getEmail());
-			}
-			checkByType(u);
-			checkLogin(u, userLogins);
-			if (u.getGroupUsers() != null) {
-				for (Iterator<GroupUser> iter = u.getGroupUsers().iterator(); iter.hasNext();) {
-					GroupUser gu = iter.next();
-					if (gu.getGroup().getId() == null) {
-						iter.remove();
-						continue;
+		ListReader.of(base, "users.xml", USER_LIST_NODE, USER_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(u -> {
+					if (u.getLogin() == null || u.isDeleted()) {
+						return;
 					}
-					gu.setUser(u);
-				}
-			}
-
-			String tz = u.getTimeZoneId();
-			if (tz == null) {
-				u.setTimeZoneId(jNameTimeZone);
-			}
-
-			Long userId = u.getId();
-			u.setId(null);
-			if (u.getSipUser() != null) {
-				AsteriskSipUser sip = u.getSipUser();
-				String digest = getPrivateValue(sip, "passwordDigest", String.class);
-				if (digest == null || !setPrivateValue(sip, "userId", 0)) {
-					u.setSipUser(null);
-				} else {
-					if (!digest.contains(":")) {
-						setPrivateValue(sip, "passwordDigest", "MD5:" + digest);
-						setPrivateValue(sip, "supportedAlgorithmsUac", "MD5");
-						setPrivateValue(sip, "supportedAlgorithmsUas", "MD5");
+					// check that email is unique
+					if (u.getAddress() != null && u.getAddress().getEmail() != null && User.Type.USER == u.getType()) {
+						if (userEmails.contains(u.getAddress().getEmail())) {
+							log.warn("Email is duplicated for user {}", u);
+							String updateEmail = String.format("modified_by_import_<%s>%s", randomUUID(), u.getAddress().getEmail());
+							u.getAddress().setEmail(updateEmail);
+						}
+						userEmails.add(u.getAddress().getEmail());
 					}
-					sip.setUsername(u.getLogin());
-				}
-			}
-			if (AuthLevelUtil.hasLoginLevel(u.getRights()) && !Strings.isEmpty(u.getActivatehash())) {
-				u.setActivatehash(null);
-			}
-			userDao.update(u, Long.valueOf(-1));
-			userMap.put(userId, u.getId());
-		});
+					checkByType(u);
+					checkLogin(u, userLogins);
+					if (u.getGroupUsers() != null) {
+						for (Iterator<GroupUser> iter = u.getGroupUsers().iterator(); iter.hasNext();) {
+							GroupUser gu = iter.next();
+							if (gu.getGroup().getId() == null) {
+								iter.remove();
+								continue;
+							}
+							gu.setUser(u);
+						}
+					}
+
+					String tz = u.getTimeZoneId();
+					if (tz == null) {
+						u.setTimeZoneId(jNameTimeZone);
+					}
+
+					Long userId = u.getId();
+					u.setId(null);
+					if (u.getSipUser() != null) {
+						AsteriskSipUser sip = u.getSipUser();
+						String digest = getPrivateValue(sip, "passwordDigest", String.class);
+						if (digest == null || !setPrivateValue(sip, "userId", 0)) {
+							u.setSipUser(null);
+						} else {
+							if (!digest.contains(":")) {
+								setPrivateValue(sip, "passwordDigest", "MD5:" + digest);
+								setPrivateValue(sip, "supportedAlgorithmsUac", "MD5");
+								setPrivateValue(sip, "supportedAlgorithmsUas", "MD5");
+							}
+							sip.setUsername(u.getLogin());
+						}
+					}
+					if (AuthLevelUtil.hasLoginLevel(u.getRights()) && !Strings.isEmpty(u.getActivatehash())) {
+						u.setActivatehash(null);
+					}
+					userDao.update(u, Long.valueOf(-1));
+					userMap.put(userId, u.getId());
+				});
 	}
 
 	/*
@@ -757,29 +764,31 @@ public class BackupImport {
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 
-		readList(unmarshaller, base, "rooms.xml", ROOM_LIST_NODE, ROOM_NODE, eClazz, r -> {
-			Long roomId = r.getId();
+		ListReader.of(base, "rooms.xml", ROOM_LIST_NODE, ROOM_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(r -> {
+					Long roomId = r.getId();
 
-			if (r.getOwnerId() != null) {
-				Long newOwnerId = userMap.get(r.getOwnerId());
-				if (newOwnerId == null) {
-					return; // owner was deleted
-				}
-				r.setOwnerId(newOwnerId);
-			}
-			// We need to reset ids as openJPA reject to store them otherwise
-			r.setId(null);
-			if (r.getModerators() != null) {
-				for (Iterator<RoomModerator> i = r.getModerators().iterator(); i.hasNext();) {
-					RoomModerator rm = i.next();
-					if (rm.getUser().getId() == null) {
-						i.remove();
+					if (r.getOwnerId() != null) {
+						Long newOwnerId = userMap.get(r.getOwnerId());
+						if (newOwnerId == null) {
+							return; // owner was deleted
+						}
+						r.setOwnerId(newOwnerId);
 					}
-				}
-			}
-			r = roomDao.update(r, null);
-			roomMap.put(roomId, r.getId());
-		});
+					// We need to reset ids as openJPA reject to store them otherwise
+					r.setId(null);
+					if (r.getModerators() != null) {
+						for (Iterator<RoomModerator> i = r.getModerators().iterator(); i.hasNext();) {
+							RoomModerator rm = i.next();
+							if (rm.getUser().getId() == null) {
+								i.remove();
+							}
+						}
+					}
+					r = roomDao.update(r, null);
+					roomMap.put(roomId, r.getId());
+				});
 	}
 
 	/*
@@ -794,22 +803,24 @@ public class BackupImport {
 		unmarshaller.setAdapter(new RoomAdapter(roomDao, roomMap));
 		unmarshaller.setAdapter(new GroupAdapter(groupDao, groupMap));
 
-		readList(unmarshaller, base, "rooms_organisation.xml", ROOM_GRP_LIST_NODE, ROOM_GRP_NODE, eClazz, rg -> {
-			if (rg.getRoom() == null || rg.getGroup() == null) {
-				return;
-			}
-			Room r = roomDao.get(rg.getRoom().getId());
-			if (r == null || rg.getGroup().getId() == null) {
-				return;
-			}
-			if (r.getGroups() == null) {
-				r.setGroups(new ArrayList<>());
-			}
-			rg.setId(null);
-			rg.setRoom(r);
-			r.getGroups().add(rg);
-			roomDao.update(r, null);
-		});
+		ListReader.of(base, "rooms_organisation.xml", ROOM_GRP_LIST_NODE, ROOM_GRP_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(rg -> {
+					if (rg.getRoom() == null || rg.getGroup() == null) {
+						return;
+					}
+					Room r = roomDao.get(rg.getRoom().getId());
+					if (r == null || rg.getGroup().getId() == null) {
+						return;
+					}
+					if (r.getGroups() == null) {
+						r.setGroups(new ArrayList<>());
+					}
+					rg.setId(null);
+					rg.setRoom(r);
+					r.getGroups().add(rg);
+					roomDao.update(r, null);
+				});
 	}
 
 	/*
@@ -824,16 +835,18 @@ public class BackupImport {
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 		unmarshaller.setAdapter(new RoomAdapter(roomDao, roomMap));
 
-		readList(unmarshaller, base, "chat_messages.xml", CHAT_LIST_NODE, CHAT_NODE, eClazz, m -> {
-			m.setId(null);
-			if (m.getFromUser() == null || m.getFromUser().getId() == null
-					|| (m.getToRoom() != null && m.getToRoom().getId() == null)
-					|| (m.getToUser() != null && m.getToUser().getId() == null))
-			{
-				return;
-			}
-			chatDao.update(m, m.getSent());
-		});
+		ListReader.of(base, "chat_messages.xml", CHAT_LIST_NODE, CHAT_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(m -> {
+					m.setId(null);
+					if (m.getFromUser() == null || m.getFromUser().getId() == null
+							|| (m.getToRoom() != null && m.getToRoom().getId() == null)
+							|| (m.getToUser() != null && m.getToUser().getId() == null))
+					{
+						return;
+					}
+					chatDao.update(m, m.getSent());
+				});
 	}
 
 	/*
@@ -847,12 +860,14 @@ public class BackupImport {
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 
-		readList(unmarshaller, base, "calendars.xml", CALENDAR_LIST_NODE, CALENDAR_NODE, eClazz, c -> {
-			Long id = c.getId();
-			c.setId(null);
-			c = calendarDao.update(c);
-			calendarMap.put(id, c.getId());
-		}, true);
+		ListReader.of(base, "calendars.xml", CALENDAR_LIST_NODE, CALENDAR_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(c -> {
+					Long id = c.getId();
+					c.setId(null);
+					c = calendarDao.update(c);
+					calendarMap.put(id, c.getId());
+				}, true);
 	}
 
 	/*
@@ -868,25 +883,27 @@ public class BackupImport {
 		unmarshaller.setAdapter(new RoomAdapter(roomDao, roomMap));
 		unmarshaller.setAdapter(new OmCalendarAdapter(calendarDao, calendarMap));
 
-		readList(unmarshaller, base, "appointements.xml", APPOINTMENT_LIST_NODE, APPOINTMENT_NODE, eClazz, a -> {
-			Long appId = a.getId();
+		ListReader.of(base, "appointements.xml", APPOINTMENT_LIST_NODE, APPOINTMENT_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(a -> {
+					Long appId = a.getId();
 
-			// We need to reset this as openJPA reject to store them otherwise
-			a.setId(null);
-			if (a.getOwner() != null && a.getOwner().getId() == null) {
-				a.setOwner(null);
-			}
-			if (a.getRoom() == null || a.getRoom().getId() == null) {
-				log.warn("Appointment without room was found, skipping: {}", a);
-				return;
-			}
-			if (a.getStart() == null || a.getEnd() == null) {
-				log.warn("Appointment without start/end time was found, skipping: {}", a);
-				return;
-			}
-			a = appointmentDao.update(a, null, false);
-			appointmentMap.put(appId, a.getId());
-		});
+					// We need to reset this as openJPA reject to store them otherwise
+					a.setId(null);
+					if (a.getOwner() != null && a.getOwner().getId() == null) {
+						a.setOwner(null);
+					}
+					if (a.getRoom() == null || a.getRoom().getId() == null) {
+						log.warn("Appointment without room was found, skipping: {}", a);
+						return;
+					}
+					if (a.getStart() == null || a.getEnd() == null) {
+						log.warn("Appointment without start/end time was found, skipping: {}", a);
+						return;
+					}
+					a = appointmentDao.update(a, null, false);
+					appointmentMap.put(appId, a.getId());
+				});
 	}
 
 	/*
@@ -903,10 +920,12 @@ public class BackupImport {
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 		unmarshaller.setAdapter(new AppointmentAdapter(appointmentDao, appointmentMap));
 
-		readList(unmarshaller, base, "meetingmembers.xml", MMEMBER_LIST_NODE, MMEMBER_NODE, eClazz, ma -> {
-			ma.setId(null);
-			meetingMemberDao.update(ma);
-		});
+		ListReader.of(base, "meetingmembers.xml", MMEMBER_LIST_NODE, MMEMBER_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(ma -> {
+					ma.setId(null);
+					meetingMemberDao.update(ma);
+				});
 	}
 
 	private boolean isInvalidFile(BaseFileItem file, final Map<Long, Long> folders) {
@@ -963,7 +982,8 @@ public class BackupImport {
 			)
 	{
 		TreeMap<Long, T> items = new TreeMap<>();
-		readList(baseDir, fileName, listNodeName, nodeName, clazz, f -> items.put(f.getId(), f), false);
+		ListReader.of(baseDir, fileName, listNodeName, nodeName, clazz)
+				.readList(f -> items.put(f.getId(), f), false);
 		FileTree<T> tree = new FileTree<>();
 		TreeMap<Long, T> remain = new TreeMap<>();
 		int counter = items.size(); //max iterations
@@ -1036,15 +1056,16 @@ public class BackupImport {
 	// public for testing
 	public void importPrivateMsgFolders(File base) {
 		log.info("Recording import complete, starting private message folder import");
-		readList(base, "privateMessageFolder.xml", MSG_FOLDER_LIST_NODE, MSG_FOLDER_NODE, PrivateMessageFolder.class, p -> {
-			Long folderId = p.getId();
-			PrivateMessageFolder storedFolder = privateMessageFolderDao.get(folderId);
-			if (storedFolder == null) {
-				p.setId(null);
-				Long newFolderId = privateMessageFolderDao.addPrivateMessageFolderObj(p);
-				messageFolderMap.put(folderId, newFolderId);
-			}
-		});
+		ListReader.of(base, "privateMessageFolder.xml", MSG_FOLDER_LIST_NODE, MSG_FOLDER_NODE, PrivateMessageFolder.class)
+				.readList(p -> {
+					Long folderId = p.getId();
+					PrivateMessageFolder storedFolder = privateMessageFolderDao.get(folderId);
+					if (storedFolder == null) {
+						p.setId(null);
+						Long newFolderId = privateMessageFolderDao.addPrivateMessageFolderObj(p);
+						messageFolderMap.put(folderId, newFolderId);
+					}
+				});
 	}
 
 	/*
@@ -1057,19 +1078,21 @@ public class BackupImport {
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 
-		readList(unmarshaller, base, "userContacts.xml", CONTACT_LIST_NODE, CONTACT_NODE, eClazz, uc -> {
-			Long ucId = uc.getId();
-			UserContact storedUC = userContactDao.get(ucId);
+		ListReader.of(base, "userContacts.xml", CONTACT_LIST_NODE, CONTACT_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(uc -> {
+					Long ucId = uc.getId();
+					UserContact storedUC = userContactDao.get(ucId);
 
-			if (storedUC == null && uc.getContact() != null && uc.getContact().getId() != null) {
-				uc.setId(null);
-				if (uc.getOwner() != null && uc.getOwner().getId() == null) {
-					uc.setOwner(null);
-				}
-				uc = userContactDao.update(uc);
-				userContactMap.put(ucId, uc.getId());
-			}
-		});
+					if (storedUC == null && uc.getContact() != null && uc.getContact().getId() != null) {
+						uc.setId(null);
+						if (uc.getOwner() != null && uc.getOwner().getId() == null) {
+							uc.setOwner(null);
+						}
+						uc = userContactDao.update(uc);
+						userContactMap.put(ucId, uc.getId());
+					}
+				});
 	}
 
 	/*
@@ -1083,24 +1106,26 @@ public class BackupImport {
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 		unmarshaller.setAdapter(new RoomAdapter(roomDao, roomMap));
 
-		readList(unmarshaller, base, "privateMessages.xml", MSG_LIST_NODE, MSG_NODE, eClazz, p -> {
-			p.setId(null);
-			p.setFolderId(messageFolderMap.get(p.getFolderId()));
-			p.setUserContactId(userContactMap.get(p.getUserContactId()));
-			if (p.getRoom() != null && p.getRoom().getId() == null) {
-				p.setRoom(null);
-			}
-			if (p.getTo() != null && p.getTo().getId() == null) {
-				p.setTo(null);
-			}
-			if (p.getFrom() != null && p.getFrom().getId() == null) {
-				p.setFrom(null);
-			}
-			if (p.getOwner() != null && p.getOwner().getId() == null) {
-				p.setOwner(null);
-			}
-			privateMessageDao.update(p, null);
-		});
+		ListReader.of(base, "privateMessages.xml", MSG_LIST_NODE, MSG_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(p -> {
+					p.setId(null);
+					p.setFolderId(messageFolderMap.get(p.getFolderId()));
+					p.setUserContactId(userContactMap.get(p.getUserContactId()));
+					if (p.getRoom() != null && p.getRoom().getId() == null) {
+						p.setRoom(null);
+					}
+					if (p.getTo() != null && p.getTo().getId() == null) {
+						p.setTo(null);
+					}
+					if (p.getFrom() != null && p.getFrom().getId() == null) {
+						p.setFrom(null);
+					}
+					if (p.getOwner() != null && p.getOwner().getId() == null) {
+						p.setOwner(null);
+					}
+					privateMessageDao.update(p, null);
+				});
 	}
 
 	/*
@@ -1136,22 +1161,24 @@ public class BackupImport {
 		unmarshaller.setAdapter(new UserAdapter(userDao, userMap));
 		unmarshaller.setAdapter(new RoomAdapter(roomDao, roomMap));
 
-		readList(unmarshaller, base, "roompolls.xml", POLL_LIST_NODE, POLL_NODE, eClazz, rp -> {
-			rp.setId(null);
-			if (rp.getRoom() == null || rp.getRoom().getId() == null) {
-				//room was deleted
-				return;
-			}
-			if (rp.getCreator() == null || rp.getCreator().getId() == null) {
-				rp.setCreator(null);
-			}
-			for (RoomPollAnswer rpa : rp.getAnswers()) {
-				if (rpa.getVotedUser() == null || rpa.getVotedUser().getId() == null) {
-					rpa.setVotedUser(null);
-				}
-			}
-			pollDao.update(rp);
-		});
+		ListReader.of(base, "roompolls.xml", POLL_LIST_NODE, POLL_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(rp -> {
+					rp.setId(null);
+					if (rp.getRoom() == null || rp.getRoom().getId() == null) {
+						//room was deleted
+						return;
+					}
+					if (rp.getCreator() == null || rp.getCreator().getId() == null) {
+						rp.setCreator(null);
+					}
+					for (RoomPollAnswer rpa : rp.getAnswers()) {
+						if (rpa.getVotedUser() == null || rpa.getVotedUser().getId() == null) {
+							rpa.setVotedUser(null);
+						}
+					}
+					pollDao.update(rp);
+				});
 	}
 
 	/*
@@ -1164,19 +1191,21 @@ public class BackupImport {
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new FileAdapter(fileItemDao, fileItemMap));
 
-		readList(unmarshaller, base, "roomFiles.xml", ROOM_FILE_LIST_NODE, ROOM_FILE_NODE, eClazz, rf -> {
-			Room r = roomDao.get(roomMap.get(rf.getRoomId()));
-			if (r == null || rf.getFile() == null || rf.getFile().getId() == null) {
-				return;
-			}
-			if (r.getFiles() == null) {
-				r.setFiles(new ArrayList<>());
-			}
-			rf.setId(null);
-			rf.setRoomId(r.getId());
-			r.getFiles().add(rf);
-			roomDao.update(r, null);
-		}, true);
+		ListReader.of(base, "roomFiles.xml", ROOM_FILE_LIST_NODE, ROOM_FILE_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(rf -> {
+					Room r = roomDao.get(roomMap.get(rf.getRoomId()));
+					if (r == null || rf.getFile() == null || rf.getFile().getId() == null) {
+						return;
+					}
+					if (r.getFiles() == null) {
+						r.setFiles(new ArrayList<>());
+					}
+					rf.setId(null);
+					rf.setRoomId(r.getId());
+					r.getFiles().add(rf);
+					roomDao.update(r, null);
+				}, true);
 	}
 
 	// public for testing
@@ -1187,62 +1216,15 @@ public class BackupImport {
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new GroupAdapter(groupDao, groupMap));
 
-		readList(unmarshaller, base, "extraMenus.xml", EXTRA_MENU_LIST_NODE, EXTRA_MENU_NODE, eClazz, m -> {
-			if (Strings.isEmpty(m.getName()) || Strings.isEmpty(m.getLink())) {
-				return;
-			}
-			m.setId(null);
-			menuDao.update(m, null);
-		}, true);
-	}
-
-	private static <T> void readList(File baseDir, String fileName, String listNodeName, String nodeName, Class<T> clazz, Consumer<T> consumer) {
-		readList(baseDir, fileName, listNodeName, nodeName, clazz, consumer, false);
-	}
-
-	private static <T> void readList(Unmarshaller unmarshaller, File baseDir, String fileName, String listNodeName, String nodeName, Class<T> clazz, Consumer<T> consumer) {
-		readList(unmarshaller, baseDir, fileName, listNodeName, nodeName, clazz, consumer, false);
-	}
-
-	private static <T> void readList(File baseDir, String fileName, String listNodeName, String nodeName, Class<T> clazz, Consumer<T> consumer, boolean notThow) {
-		readList(null, baseDir, fileName, listNodeName, nodeName, clazz, consumer, notThow);
-	}
-
-	private static <T> void readList(Unmarshaller inUnmarshaller, File baseDir, String fileName, String listNodeName, String nodeName, Class<T> clazz, Consumer<T> consumer, boolean notThow) {
-		File xml = new File(baseDir, fileName);
-		if (!xml.exists()) {
-			final String msg = fileName + " missing";
-			if (notThow) {
-				log.debug(msg);
-				return;
-			} else {
-				throw new BackupException(msg);
-			}
-		}
-		try {
-			Unmarshaller unmarshaller = inUnmarshaller;
-			if (inUnmarshaller == null) {
-				JAXBContext jc = JAXBContext.newInstance(clazz);
-				unmarshaller = jc.createUnmarshaller();
-			}
-			XMLInputFactory xif = XmlHelper.createInputFactory();
-			StreamSource xmlSource = new StreamSource(xml);
-			XMLStreamReader xsr = xif.createXMLStreamReader(xmlSource);
-			boolean listNodeFound = false;
-			while (xsr.getEventType() != XMLStreamConstants.END_DOCUMENT) {
-				if (xsr.isStartElement()) {
-					if (!listNodeFound && listNodeName.equals(xsr.getLocalName())) {
-						listNodeFound = true;
-					} else if (nodeName.equals(xsr.getLocalName())) {
-						T o = unmarshaller.unmarshal(xsr, clazz).getValue();
-						consumer.accept(o);
+		ListReader.of(base, "extraMenus.xml", EXTRA_MENU_LIST_NODE, EXTRA_MENU_NODE, eClazz)
+				.withUnmarshaller(unmarshaller)
+				.readList(m -> {
+					if (Strings.isEmpty(m.getName()) || Strings.isEmpty(m.getLink())) {
+						return;
 					}
-				}
-				xsr.next();
-			}
-		} catch (Exception e) {
-			throw new BackupException(e);
-		}
+					m.setId(null);
+					menuDao.update(m, null);
+				}, true);
 	}
 
 	private static Long getPrefixedId(String prefix, File f, Map<Long, Long> map) {
@@ -1430,6 +1412,69 @@ public class BackupImport {
 			return Objects.equals(domainId, other.domainId)
 					&& Objects.equals(login, other.login)
 					&& type == other.type;
+		}
+	}
+
+	private static class ListReader<T> {
+		private final File xml;
+		private final String listNodeName;
+		private final String nodeName;
+		private final Class<T> clazz;
+		private Unmarshaller unmarshaller = null;
+
+		private ListReader(File baseDir, String fileName, String listNodeName, String nodeName, Class<T> clazz) {
+			this.xml = new File(baseDir, fileName);
+			this.listNodeName = listNodeName;
+			this.nodeName = nodeName;
+			this.clazz = clazz;
+		}
+
+		static <M> ListReader<M> of(File baseDir, String fileName, String listNodeName, String nodeName, Class<M> clazz) {
+			return new ListReader<>(baseDir, fileName, listNodeName, nodeName, clazz);
+		}
+
+		private ListReader<T> withUnmarshaller(Unmarshaller unmarshaller) {
+			this.unmarshaller = unmarshaller;
+			return this;
+		}
+
+		private void readList(Consumer<T> consumer) {
+			readList(consumer, false);
+		}
+
+		private void readList(Consumer<T> consumer, boolean notThow) {
+			if (!xml.exists()) {
+				final String msg = xml.getName() + " missing";
+				if (notThow) {
+					log.debug(msg);
+					return;
+				} else {
+					throw new BackupException(msg);
+				}
+			}
+			try {
+				if (unmarshaller == null) {
+					JAXBContext jc = JAXBContext.newInstance(clazz);
+					unmarshaller = jc.createUnmarshaller();
+				}
+				XMLInputFactory xif = XmlHelper.createInputFactory();
+				StreamSource xmlSource = new StreamSource(xml);
+				XMLStreamReader xsr = xif.createXMLStreamReader(xmlSource);
+				boolean listNodeFound = false;
+				while (xsr.getEventType() != XMLStreamConstants.END_DOCUMENT) {
+					if (xsr.isStartElement()) {
+						if (!listNodeFound && listNodeName.equals(xsr.getLocalName())) {
+							listNodeFound = true;
+						} else if (nodeName.equals(xsr.getLocalName())) {
+							T o = unmarshaller.unmarshal(xsr, clazz).getValue();
+							consumer.accept(o);
+						}
+					}
+					xsr.next();
+				}
+			} catch (Exception e) {
+				throw new BackupException(e);
+			}
 		}
 	}
 }

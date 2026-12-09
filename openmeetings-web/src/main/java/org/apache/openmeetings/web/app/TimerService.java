@@ -41,7 +41,7 @@ import org.apache.wicket.ThreadContext;
 import org.apache.openmeetings.mediaserver.KurentoHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import jakarta.inject.Inject;
@@ -49,8 +49,10 @@ import jakarta.inject.Inject;
 @Service
 public class TimerService {
 	private static final Logger log = LoggerFactory.getLogger(TimerService.class);
-	private final int modCheckInterval = 5;
-	private final int sipCheckInterval = 2;
+	@Value("${mod.check.interval}")
+	private int modCheckInterval = 5;
+	@Value("${sip.check.interval}")
+	private int sipCheckInterval = 2;
 	private final User sysUser = new User();
 	private final Map<Long, CompletableFuture<Object>> modCheckMap = new ConcurrentHashMap<>();
 	private final Map<Long, CompletableFuture<Object>> sipCheckMap = new ConcurrentHashMap<>();

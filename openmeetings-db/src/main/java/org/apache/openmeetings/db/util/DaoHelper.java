@@ -55,111 +55,88 @@ public class DaoHelper {
 		return "%" + StringUtils.lowerCase(param, Locale.ROOT) + "%";
 	}
 
-	public static <T> long count(EntityManager em
-			, Class<T> clazz
-			, String search
-			, List<String> searchFields
-			, boolean noDeleted
-			, BiFunction<CriteriaBuilder, CriteriaQuery<?>, Predicate> filter)
-	{
-		return count(em, clazz, CriteriaBuilder::count, search, searchFields, noDeleted, filter);
-	}
+	public static class OmQuery<T, R> {
+		private final EntityManager em;
+		private final CriteriaBuilder builder;
+		private final CriteriaQuery<T> query;
+		private final Root<R> root;
 
-	public static <T> long count(EntityManager em
-			, Class<T> clazz
-			, BiFunction<CriteriaBuilder, Root<T>, Expression<Long>> queuePath
-			, String search
-			, List<String> searchFields
-			, boolean noDeleted
-			, BiFunction<CriteriaBuilder, CriteriaQuery<?>, Predicate> filter)
-	{
-		CriteriaQuery<Long> query = query(em, clazz, Long.class, queuePath, false, search, searchFields, noDeleted, filter, null);
-		return em.createQuery(query).getSingleResult();
-	}
+		private OmQuery(EntityManager em, Class<R> rootClazz, Class<T> clazz
+			, BiFunction<CriteriaBuilder, Root<R>, Expression<T>> queuePath)
+		{
+			this.em = em;
+			this.builder = em.getCriteriaBuilder();
+			this.query = builder.createQuery(clazz);
+			this.root = query.from(rootClazz);
+			query.select(queuePath.apply(builder, root));
+		}
 
-	public static <T> List<T> get(
-			EntityManager em
-			, Class<T> clazz
-			, boolean distinct
-			, String search
-			, List<String> searchFields
-			, boolean noDeleted
-			, BiFunction<CriteriaBuilder, CriteriaQuery<?>, Predicate> filter
-			, SortParam<String> sort
-			, long start
-			, long count)
-	{
-		return get(em, clazz, clazz, (builder, root) -> root
-				, distinct, search, searchFields, noDeleted, filter, sort, start, count);
-	}
+		public static <T> OmQuery<T, T> of(EntityManager em, Class<T> clazz) {
+			return of(em, clazz, clazz, (builder, root) -> root);
+		}
 
-	public static <T, R> List<T> get(
-			EntityManager em
-			, Class<R> rootClazz
-			, Class<T> clazz
-			, BiFunction<CriteriaBuilder, Root<R>, Expression<T>> queuePath
-			, boolean distinct
-			, String search
-			, List<String> searchFields
-			, boolean noDeleted
-			, BiFunction<CriteriaBuilder, CriteriaQuery<?>, Predicate> filter
-			, SortParam<String> sort
-			, long start
-			, long count)
-	{
-		CriteriaQuery<T> query = query(em, rootClazz, clazz, queuePath, distinct, search, searchFields, noDeleted, filter, sort);
-		return setLimits(em.createQuery(query), start, count).getResultList();
-	}
+		public static <T, R> OmQuery<T, R> of(EntityManager em, Class<R> rootClazz
+				, Class<T> clazz, BiFunction<CriteriaBuilder, Root<R>, Expression<T>> queuePath)
+		{
+			return new OmQuery<>(em, rootClazz, clazz, queuePath);
+		}
 
-	public static <T, R> CriteriaQuery<T> query(
-			EntityManager em
-			, Class<R> rootClazz
-			, Class<T> clazz
-			, BiFunction<CriteriaBuilder, Root<R>, Expression<T>> queuePath
-			, boolean distinct
-			, String search
-			, List<String> searchFields
-			, boolean noDeleted
-			, BiFunction<CriteriaBuilder, CriteriaQuery<?>, Predicate> filter
-			, SortParam<String> sort)
-	{
-		CriteriaBuilder builder = em.getCriteriaBuilder();
-		CriteriaQuery<T> query = builder.createQuery(clazz);
-		Root<R> root = query.from(rootClazz);
-		query.select(queuePath.apply(builder, root));
-		if (distinct) {
+		public static <T> OmQuery<Long, T> ofCount(EntityManager em, Class<T> clazz) {
+			return ofCount(em, clazz, CriteriaBuilder::count);
+		}
+
+		public static <T> OmQuery<Long, T> ofCount(EntityManager em, Class<T> clazz
+				, BiFunction<CriteriaBuilder, Root<T>, Expression<Long>> queuePath)
+		{
+			return new OmQuery<>(em, clazz, Long.class, queuePath);
+		}
+
+		public OmQuery<T, R> withDistinct(boolean distinct) {
 			query.distinct(distinct);
+			return this;
 		}
 
-		query.where(search(search, searchFields, noDeleted, filter, builder, root, query));
-		sort(sort, builder, root, query);
-		return query;
-	}
-
-	public static <T, Q> Predicate search(String search
+		public OmQuery<T, R> withSearch(String search
 			, List<String> searchFields
 			, boolean noDeleted
-			, BiFunction<CriteriaBuilder, CriteriaQuery<?>, Predicate> filter
-			, CriteriaBuilder builder
-			, Root<T> root
-			, CriteriaQuery<Q> query)
-	{
-		Predicate result = builder.isNull(null);
-		if (noDeleted) {
-			result = builder.and(result, builder.equal(root.get("deleted"), false));
+			, BiFunction<CriteriaBuilder, CriteriaQuery<?>, Predicate> filter)
+		{
+			Predicate result = builder.isNull(null);
+			if (noDeleted) {
+				result = builder.and(result, builder.equal(root.get("deleted"), false));
+			}
+			if (filter != null) {
+				result = builder.and(result, filter.apply(builder, query));
+			}
+			if (!Strings.isEmpty(search)) {
+				Predicate[] criterias = Stream.of(search.replace("\'", "").replace("\"", "").split(" "))
+						.filter(searchItem -> !searchItem.isEmpty())
+						.map(DaoHelper::getStringParam)
+						.flatMap(searchItem -> searchFields.stream().map(col -> like(col, searchItem, builder, root)))
+						.toArray(Predicate[]::new);
+				result = builder.and(result, builder.or(criterias));
+			}
+			query.where(result);
+			return this;
 		}
-		if (filter != null) {
-			result = builder.and(result, filter.apply(builder, query));
+
+		public OmQuery<T, R> withSort(SortParam<String> sort) {
+			if (sort != null && !Strings.isEmpty(sort.getProperty())) {
+				query.orderBy(sort.isAscending()
+						? builder.asc(root.get(sort.getProperty()))
+						: builder.desc(root.get(sort.getProperty())));
+			}
+			return this;
 		}
-		if (!Strings.isEmpty(search)) {
-			Predicate[] criterias = Stream.of(search.replace("\'", "").replace("\"", "").split(" "))
-					.filter(searchItem -> !searchItem.isEmpty())
-					.map(DaoHelper::getStringParam)
-					.flatMap(searchItem -> searchFields.stream().map(col -> like(col, searchItem, builder, root)))
-					.toArray(Predicate[]::new);
-			result = builder.and(result, builder.or(criterias));
+
+		public List<T> list(long start , long count) {
+			return setLimits(em.createQuery(query), start, count)
+					.getResultList();
 		}
-		return result;
+
+		public T get() {
+			return em.createQuery(query).getSingleResult();
+		}
 	}
 
 	public static <T> Predicate like(String col, String searchItem, CriteriaBuilder builder, Path<T> root) {
@@ -169,14 +146,6 @@ public class DaoHelper {
 			colPath = colPath == null ? root.get(s) : colPath.get(s);
 		}
 		return builder.like(builder.lower(colPath), "%" + searchItem + "%");
-	}
-
-	public static <T, Q> void sort(SortParam<String> sort, CriteriaBuilder builder, Root<T> root, CriteriaQuery<Q> query) {
-		if (sort != null && !Strings.isEmpty(sort.getProperty())) {
-			query.orderBy(sort.isAscending()
-					? builder.asc(root.get(sort.getProperty()))
-					: builder.desc(root.get(sort.getProperty())));
-		}
 	}
 
 	public static <T> TypedQuery<T> setLimits(TypedQuery<T> q, Long first, Long max) {
@@ -228,7 +197,9 @@ public class DaoHelper {
 		Subquery<Long> query = parentQ.subquery(Long.class);
 		Root<GroupUser> root = query.from(GroupUser.class);
 		query.select(root.get("group").get("id"));
-		query.where(builder.and(builder.isTrue(root.get("moderator")), builder.equal(root.get("user").get("id"), userId)));
+		query.where(builder.and(
+			builder.isTrue(root.get("moderator"))
+			, builder.equal(root.get("user").get("id"), userId)));
 		return query;
 	}
 }
