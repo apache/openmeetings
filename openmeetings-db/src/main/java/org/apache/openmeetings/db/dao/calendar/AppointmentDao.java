@@ -96,6 +96,37 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 		return update(a, userId, true);
 	}
 
+	private void sendMails(boolean newApp, Appointment a0, Appointment a, Map<Long, MeetingMember> mms) {
+		// update meeting members
+		boolean sendMail = a0 == null
+				|| !CS.equals(a0.getTitle(), a.getTitle())
+				|| !CS.equals(a0.getDescription(), a.getDescription())
+				|| !CS.equals(a0.getLocation(), a.getLocation())
+				|| !a0.getStart().equals(a.getStart())
+				|| !a0.getEnd().equals(a.getEnd());
+		Optional.ofNullable(a.getMeetingMembers()).orElse(List.of()).forEach(mm -> {
+			if (mm.getId() == null || !mms.containsKey(mm.getId())) {
+				invitationManager.processInvitation(a, mm, MessageType.CREATE);
+			} else {
+				mms.remove(mm.getId());
+				invitationManager.processInvitation(a, mm, MessageType.UPDATE, sendMail);
+			}
+		});
+		mms.values().forEach(mm -> {
+			invitationManager.processInvitation(a0, mm, MessageType.CANCEL);
+		});
+		//notify owner
+		MeetingMember owner = new MeetingMember();
+		owner.setUser(a.getOwner());
+		if (newApp) {
+			invitationManager.processInvitation(a, owner, MessageType.CREATE);
+		} else if (a.isDeleted()) {
+			invitationManager.processInvitation(a, owner, MessageType.CANCEL);
+		} else if (sendMail) {
+			invitationManager.processInvitation(a, owner, MessageType.UPDATE, sendMail);
+		}
+	}
+
 	public Appointment update(Appointment app, Long userId, boolean sendmails) {
 		Room r = app.getRoom();
 		if (r.getId() == null) {
@@ -125,32 +156,7 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 			a = em.merge(app);
 		}
 		if (sendmails) {
-			// update meeting members
-			boolean sendMail = a0 == null
-					|| !CS.equals(a0.getTitle(), a.getTitle())
-					|| !CS.equals(a0.getDescription(), a.getDescription())
-					|| !CS.equals(a0.getLocation(), a.getLocation())
-					|| !a0.getStart().equals(a.getStart())
-					|| !a0.getEnd().equals(a.getEnd());
-			Optional.ofNullable(a.getMeetingMembers()).orElse(List.of()).forEach(mm -> {
-				if (mm.getId() == null || !mms.containsKey(mm.getId())) {
-					invitationManager.processInvitation(a, mm, MessageType.CREATE);
-				} else {
-					mms.remove(mm.getId());
-					invitationManager.processInvitation(a, mm, MessageType.UPDATE, sendMail);
-				}
-			});
-			mms.entrySet().forEach(e -> invitationManager.processInvitation(a, e.getValue(), MessageType.CANCEL));
-			//notify owner
-			MeetingMember owner = new MeetingMember();
-			owner.setUser(a.getOwner());
-			if (newApp) {
-				invitationManager.processInvitation(a, owner, MessageType.CREATE);
-			} else if (a.isDeleted()) {
-				invitationManager.processInvitation(a, owner, MessageType.CANCEL);
-			} else if (sendMail) {
-				invitationManager.processInvitation(a, owner, MessageType.UPDATE, sendMail);
-			}
+			sendMails(newApp, a0, a, mms);
 		}
 		return a;
 	}

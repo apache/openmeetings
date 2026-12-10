@@ -18,30 +18,15 @@
  */
 package org.apache.openmeetings.db.manager;
 
-import java.util.Date;
-
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.calendar.MeetingMember;
 import org.apache.openmeetings.db.entity.room.Invitation;
 import org.apache.openmeetings.db.entity.room.Invitation.MessageType;
-import org.apache.openmeetings.db.entity.room.Invitation.Valid;
-import org.apache.openmeetings.db.entity.room.Room;
-import org.apache.openmeetings.db.entity.user.User;
 
 public interface IInvitationManager {
-	void processInvitation(Appointment a, MeetingMember member, MessageType type);
+	void processInvitation(Appointment a, MeetingMember mm, MessageType type);
 
 	void processInvitation(Appointment a, MeetingMember mm, MessageType type, boolean sendMail);
-
-	Invitation getInvitation(Invitation invitation, User inveetee, Room room
-			, boolean isPasswordProtected, String invitationpass, Valid valid,
-			User createdBy, Long languageId, Date gmtTimeStart, Date gmtTimeEnd
-			, Appointment appointment);
-
-	Invitation getInvitation(User inveetee, Room room
-			, boolean isPasswordProtected, String invitationpass, Valid valid,
-			User createdBy, Long languageId, Date gmtTimeStart, Date gmtTimeEnd
-			, Appointment appointment);
 
 	void sendInvitationLink(Invitation i, MessageType type, String subject, String message, boolean ical, String baseUrl);
 }

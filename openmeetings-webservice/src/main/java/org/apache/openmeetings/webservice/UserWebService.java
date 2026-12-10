@@ -72,6 +72,7 @@ import org.apache.wicket.util.string.Strings;
 import org.apache.wicket.validation.IValidationError;
 import org.apache.wicket.validation.Validatable;
 import org.apache.wicket.validation.ValidationError;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -136,7 +137,7 @@ public class UserWebService extends BaseWebService {
 	{
 		try {
 			log.debug("Login user");
-			User usr = userManager.authenticate(user, pass, User.Type.USER, null, (u, checkOtp) -> {
+			User usr = userManager.authenticate(user, pass, User.Type.USER, null, (User u, @NonNull Boolean checkOtp) -> {
 				if (checkOtp) {
 					otpManager.verify(u, otp);
 				}

@@ -30,6 +30,7 @@ import org.apache.openmeetings.db.dao.server.LdapConfigDao;
 import org.apache.openmeetings.db.dao.server.OAuth2Dao;
 import org.apache.openmeetings.db.entity.server.LdapConfig;
 import org.apache.openmeetings.db.entity.server.OAuthServer;
+import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.web.app.UserManager;
@@ -64,6 +65,7 @@ import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 
 import org.apache.wicket.util.string.Strings;
+import org.jspecify.annotations.NonNull;
 
 import de.agilecoders.wicket.core.markup.html.bootstrap.button.BootstrapAjaxLink;
 import de.agilecoders.wicket.core.markup.html.bootstrap.button.Buttons;
@@ -242,7 +244,7 @@ public class SignInDialog extends Modal<String> {
 			final String password = passField.getModelObject();
 			Type type = domain.getId() > 0 ? Type.LDAP : Type.USER;
 			try {
-				userManager.authenticate(login, password, type, domain.getId(), (u, checkOtp) -> {
+				userManager.authenticate(login, password, type, domain.getId(), (User u, @NonNull Boolean checkOtp) -> {
 					if (checkOtp) {
 						OtpDialog otp = (OtpDialog)getPage().get("otpDialog");
 						otp.setModelObject(u);

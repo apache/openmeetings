@@ -37,6 +37,7 @@ import java.util.List;
 
 import org.apache.openmeetings.core.mail.MailHandler;
 import org.apache.openmeetings.db.dao.calendar.AppointmentDao;
+import org.apache.openmeetings.db.dao.room.InvitationDao;
 import org.apache.openmeetings.db.dao.room.RoomDao;
 import org.apache.openmeetings.db.dao.user.PrivateMessageDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
@@ -48,7 +49,6 @@ import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.user.PrivateMessage;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Type;
-import org.apache.openmeetings.db.manager.IInvitationManager;
 import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.common.OmModalCloseButton;
@@ -100,7 +100,7 @@ public class MessageDialog extends Modal<PrivateMessage> {
 	@Inject
 	private PrivateMessageDao msgDao;
 	@Inject
-	private IInvitationManager inviteManager;
+	private InvitationDao inviteDao;
 	@Inject
 	private MailHandler handler;
 
@@ -177,10 +177,12 @@ public class MessageDialog extends Modal<PrivateMessage> {
 									+ Application.getString("1302", to.getLanguageId()) + "</a><br/>" : "";
 						String invitationLink = "";
 						if (p.isBookedRoom()) {
-							Invitation i = inviteManager.getInvitation(to, p.getRoom(),
-									false, null, Valid.PERIOD, owner, to.getLanguageId()
-									, CalendarHelper.getDate(start.getModelObject(), to.getTimeZoneId())
-									, CalendarHelper.getDate(end.getModelObject(), to.getTimeZoneId()), null);
+							Invitation i = inviteDao.update(
+								Invitation.Builder.of(null, owner, p.getRoom(), null)
+									.withPassword(false, null)
+									.withInvitee(to, to.getLanguageId())
+									.withValid(Valid.PERIOD, CalendarHelper.getDate(start.getModelObject(), to.getTimeZoneId()), CalendarHelper.getDate(end.getModelObject(), to.getTimeZoneId()))
+									.get());
 
 							invitationLink = getInvitationLink(i, WebSession.get().getExtendedProperties().getBaseUrl());
 

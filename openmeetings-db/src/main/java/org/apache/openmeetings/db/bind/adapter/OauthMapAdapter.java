@@ -65,29 +65,33 @@ public class OauthMapAdapter extends XmlAdapter<Object, Map<String, String>> {
 		return map;
 	}
 
+	private static void processChildren(Map<String, String> map, NodeList children) {
+		Node key = null;
+		Node value = null;
+		for (int j = 0; j < children.getLength(); ++j) {
+			Node n = children.item(j);
+			if (n.getNodeType() == Node.TEXT_NODE) {
+				continue;
+			}
+			if (key == null) {
+				key = n;
+				continue;
+			}
+			value = n;
+			break;
+		}
+		if (key != null && value != null) {
+			putValue(map, key.getTextContent(), value.getTextContent());
+		}
+	}
+
 	private static Map<String, String> getMap(NodeList entries) {
 		Map<String, String> map = new HashMap<>();
 		for (int i = 0; i < entries.getLength(); ++i) {
 			Node entry = entries.item(i);
 			NodeList children = entry.getChildNodes();
 			if ("entry".equals(entry.getLocalName()) && children.getLength() > 1) {
-				Node key = null;
-				Node value = null;
-				for (int j = 0; j < children.getLength(); ++j) {
-					Node n = children.item(j);
-					if (n.getNodeType() == Node.TEXT_NODE) {
-						continue;
-					}
-					if (key == null) {
-						key = n;
-						continue;
-					}
-					value = n;
-					break;
-				}
-				if (key != null && value != null) {
-					putValue(map, key.getTextContent(), value.getTextContent());
-				}
+				processChildren(map, children);
 			}
 		}
 		return map;

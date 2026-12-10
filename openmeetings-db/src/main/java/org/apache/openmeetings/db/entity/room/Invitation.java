@@ -18,6 +18,9 @@
  */
 package org.apache.openmeetings.db.entity.room;
 
+import static java.util.UUID.randomUUID;
+import static org.apache.openmeetings.db.entity.calendar.Appointment.allowedStart;
+
 import java.util.Date;
 import java.util.stream.Stream;
 
@@ -42,6 +45,7 @@ import org.apache.openmeetings.db.entity.HistoricalEntity;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.record.Recording;
 import org.apache.openmeetings.db.entity.user.User;
+import org.apache.openmeetings.util.crypt.CryptProvider;
 
 @Entity
 @NamedQuery(name = "getInvitationbyId", query = "SELECT i FROM Invitation i WHERE i.deleted = false AND i.id = :id")
@@ -275,5 +279,63 @@ public class Invitation extends HistoricalEntity {
 
 	public boolean isOwner(Long userId) {
 		return invitedBy != null && invitedBy.getId().equals(userId);
+	}
+
+	public static class Builder {
+		private final Invitation invitation;
+
+		private Builder(Invitation inv, User createdBy, Room room, Appointment appointment) {
+			if (null == inv) {
+				invitation = new Invitation();
+				invitation.setHash(randomUUID().toString());
+			} else {
+				invitation = inv;
+			}
+			invitation.setUsed(false);
+			invitation.setDeleted(false);
+			invitation.setInvitedBy(createdBy);
+			invitation.setRoom(room);
+			invitation.setAppointment(appointment);
+		}
+
+		public static Builder of(Invitation inv, User createdBy, Room room, Appointment appointment) {
+			return new Builder(inv, createdBy, room, appointment);
+		}
+
+		public Builder withPassword(boolean on, String pass) {
+			invitation.setPasswordProtected(on);
+			if (on) {
+				invitation.setPassword(CryptProvider.get().hash(pass));
+			}
+			return this;
+		}
+
+		public Builder withValid(Valid valid, Date mmStart, Date mmEnd) {
+			invitation.setValid(valid);
+
+			// valid period of Invitation
+			switch (valid) {
+				case PERIOD:
+					invitation.setValidFrom(allowedStart(mmStart));
+					invitation.setValidTo(mmEnd);
+					break;
+				case ENDLESS, ONE_TIME:
+				default:
+					break;
+			}
+			return this;
+		}
+
+		public Builder withInvitee(User inveetee, Long languageId) {
+			invitation.setInvitee(inveetee);
+			if (languageId != null && User.Type.CONTACT == invitation.getInvitee().getType()) {
+				invitation.getInvitee().setLanguageId(languageId);
+			}
+			return this;
+		}
+
+		public Invitation get() {
+			return invitation;
+		}
 	}
 }

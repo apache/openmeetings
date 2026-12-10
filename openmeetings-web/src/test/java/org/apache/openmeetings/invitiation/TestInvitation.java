@@ -64,12 +64,12 @@ class TestInvitation extends AbstractWicketTesterTest {
 			app = getAppointment(us, r, from, to);
 			appointmentDao.update(app, null, false);
 		}
-		return invitationManager.getInvitation(
-				userDao.getContact("sebawagner@apache.org", "Testname", "Testlastname", us.getId())
-				, r
-				, false, "", valid
-				, us, us.getLanguageId(),
-				from, to, app);
+		return inviteDao.update(
+			Invitation.Builder.of(null, us, r, app)
+				.withInvitee(userDao.getContact("sebawagner@apache.org", "Testname", "Testlastname", us.getId()), us.getLanguageId())
+				.withPassword(false, "")
+				.withValid(Valid.PERIOD, from, to)
+				.get());
 	}
 
 

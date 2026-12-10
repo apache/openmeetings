@@ -48,6 +48,7 @@ module org.apache.openmeetings.webservice {
 	requires org.apache.wicket.util;
 
 	requires io.swagger.v3.oas.annotations;
+	requires org.jspecify;
 	requires java.desktop;
 
 	requires spring.beans;

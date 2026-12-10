@@ -18,18 +18,14 @@
  */
 package org.apache.openmeetings.service.room;
 
-import static java.util.UUID.randomUUID;
-import static org.apache.openmeetings.db.entity.calendar.Appointment.allowedStart;
 import static org.apache.openmeetings.db.util.ApplicationHelper.ensureApplication;
 import static org.apache.openmeetings.db.util.TimezoneUtil.getTimeZone;
 import static org.apache.openmeetings.util.CalendarHelper.getZoneDateTime;
 
-import java.util.Date;
 import java.util.TimeZone;
 
 import org.apache.openmeetings.IApplication;
 import org.apache.openmeetings.core.mail.MailHandler;
-import org.apache.openmeetings.db.dao.room.InvitationDao;
 import org.apache.openmeetings.db.entity.basic.MailMessage;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.calendar.Appointment.Reminder;
@@ -37,16 +33,13 @@ import org.apache.openmeetings.db.entity.calendar.MeetingMember;
 import org.apache.openmeetings.db.entity.room.Invitation;
 import org.apache.openmeetings.db.entity.room.Invitation.MessageType;
 import org.apache.openmeetings.db.entity.room.Invitation.Valid;
-import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.user.User;
-import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.db.manager.IInvitationManager;
 import org.apache.openmeetings.service.mail.template.InvitationTemplate;
 import org.apache.openmeetings.service.mail.template.subject.CanceledAppointmentTemplate;
 import org.apache.openmeetings.service.mail.template.subject.CreatedAppointmentTemplate;
 import org.apache.openmeetings.service.mail.template.subject.SubjectEmailTemplate;
 import org.apache.openmeetings.service.mail.template.subject.UpdatedAppointmentTemplate;
-import org.apache.openmeetings.util.crypt.CryptProvider;
 import org.apache.openmeetings.util.mail.IcalHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,8 +57,6 @@ import jakarta.inject.Inject;
 public class InvitationManager implements IInvitationManager {
 	private static final Logger log = LoggerFactory.getLogger(InvitationManager.class);
 
-	@Inject
-	private InvitationDao invitationDao;
 	@Inject
 	private MailHandler mailHandler;
 
@@ -167,68 +158,16 @@ public class InvitationManager implements IInvitationManager {
 		log.debug(":::: processInvitation ..... {}", reminder);
 		log.debug("Invitation for Appointment : simple email");
 		try {
-			mm.setInvitation(getInvitation(mm.getInvitation()
-					, mm.getUser(), a.getRoom(), a.isPasswordProtected(), a.getPassword()
-					, Valid.PERIOD, a.getOwner(), null, a.getStart(), a.getEnd(), a));
+			mm.setInvitation(Invitation.Builder.of(mm.getInvitation(), a.getOwner(), a.getRoom(), a)
+					.withInvitee(mm.getUser(), null)
+					.withPassword(a.isPasswordProtected(), a.getPassword())
+					.withValid(Valid.PERIOD, a.getStart(), a.getEnd())
+					.get());
 			if (sendMail) {
 				sendInvitionLink(a, mm, type, Reminder.ICAL == reminder);
 			}
 		} catch (Exception e) {
 			log.error("Unexpected error while setting invitation", e);
 		}
-	}
-
-	@Override
-	public Invitation getInvitation(Invitation inInvitation, User inveetee, Room room
-			, boolean isPasswordProtected, String invitationpass, Valid valid
-			, User createdBy, Long languageId, Date mmStart, Date mmEnd
-			, Appointment appointment) {
-
-		Invitation invitation = inInvitation;
-		if (null == inInvitation) {
-			invitation = new Invitation();
-			invitation.setHash(randomUUID().toString());
-		}
-
-		invitation.setPasswordProtected(isPasswordProtected);
-		if (isPasswordProtected) {
-			invitation.setPassword(CryptProvider.get().hash(invitationpass));
-		}
-
-		invitation.setUsed(false);
-		invitation.setValid(valid);
-
-		// valid period of Invitation
-		switch (valid) {
-			case PERIOD:
-				invitation.setValidFrom(allowedStart(mmStart));
-				invitation.setValidTo(mmEnd);
-				break;
-			case ENDLESS, ONE_TIME:
-			default:
-				break;
-		}
-
-		invitation.setDeleted(false);
-
-		invitation.setInvitedBy(createdBy);
-		invitation.setInvitee(inveetee);
-		if (languageId != null && Type.CONTACT == invitation.getInvitee().getType()) {
-			invitation.getInvitee().setLanguageId(languageId);
-		}
-		invitation.setRoom(room);
-		invitation.setAppointment(appointment);
-
-		return invitation;
-	}
-
-	@Override
-	public Invitation getInvitation(User inveetee, Room room, boolean isPasswordProtected, String invitationpass, Valid valid,
-			User createdBy, Long languageId, Date mmStart, Date mmEnd, Appointment appointment)
-	{
-		Invitation i = getInvitation((Invitation)null, inveetee, room, isPasswordProtected, invitationpass, valid, createdBy
-				, languageId, mmStart, mmEnd, appointment);
-		i = invitationDao.update(i);
-		return i;
 	}
 }

@@ -40,6 +40,7 @@ import org.apache.wicket.request.IRequestParameters;
 import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.string.StringValue;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -102,7 +103,7 @@ public class SignInPage extends BaseInitedPage {
 		if (WebSession.get().isSignedIn()) {
 			setResponsePage(Application.get().getHomePage());
 		}
-		final FailableBiConsumer<User, Boolean, OmException> onOtp = (u, checkOtp) -> {
+		final FailableBiConsumer<User, Boolean, OmException> onOtp = (User u, @NonNull Boolean checkOtp) -> {
 			if (checkOtp) {
 				otpDlg.setModelObject(u);
 				otpDlg.show(true);

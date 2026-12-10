@@ -125,9 +125,7 @@ public class AppointmentLogic {
 			for (MeetingMember mm : members) {
 				log.debug("doScheduledMeetingReminder : Member {}", mm.getUser().getAddress().getEmail());
 
-				Invitation inv = mm.getInvitation();
-
-				sendReminder(mm.getUser(), a, inv);
+				sendReminder(mm.getUser(), a, mm.getInvitation());
 			}
 		}
 	}
