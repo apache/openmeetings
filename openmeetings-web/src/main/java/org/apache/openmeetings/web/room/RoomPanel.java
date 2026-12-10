@@ -222,7 +222,7 @@ public class RoomPanel extends BasePanel {
 	private Modal<String> clientKicked;
 	private Alert waitModerator;
 
-	private RoomMenuPanel menu = new RoomMenuPanel("menu");
+	private final RoomMenuPanel menu = new RoomMenuPanel("menu");
 	private RoomSidebar sidebar;
 	private final AbstractWbPanel wb;
 	private String fuid;

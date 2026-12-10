@@ -299,42 +299,39 @@ public abstract class BaseFileItem extends HistoricalEntity {
 	}
 
 	public File getFile(String ext) {
-		File f = null;
-		if (!isDeleted() && getHash() != null) {
-			File d = new File(getUploadFilesDir(), getHash());
-			switch (getType()) {
-				case WML_FILE:
-					f = getFileSafe(getUploadWmlDir(), getHash(), ext, EXTENSION_WML);
-					break;
-				case IMAGE:
-					if (ext == null) {
-						f = getFileSafe(d, getHash(), EXTENSION_PNG);
-						if (!f.exists()) {
-							f = getFileSafe(d, getHash(), EXTENSION_JPG); // backward compatibility
-						}
-					} else {
-						f = getFileSafe(d, getHash(), ext);
-					}
-					break;
-				case RECORDING:
-					f = getFileSafe(getStreamsHibernateDir(), getHash(), ext, EXTENSION_MP4);
-					break;
-				case VIDEO:
-					f = getFileSafe(d, getHash(), ext, EXTENSION_MP4);
-					break;
-				case PRESENTATION:
-					int slide = ext == null ? 0 : toInt(ext, -1);
-					if (slide > -1) {
-						f = new File(d, String.format("%1$s-%2$04d.%3$s", DOC_PAGE_PREFIX, slide, EXTENSION_PNG));
-					} else {
-						f = getFileSafe(d, getHash(), ext, EXTENSION_PDF);
-					}
-					break;
-				case POLL_CHART, FOLDER:
-				default:
-			}
+		if (isDeleted() || getHash() == null) {
+			return null;
 		}
-		return f;
+		File d = new File(getUploadFilesDir(), getHash());
+		return switch (getType()) {
+			case WML_FILE -> getFileSafe(getUploadWmlDir(), getHash(), ext, EXTENSION_WML);
+			case IMAGE -> {
+				File f;
+				if (ext == null) {
+					f = getFileSafe(d, getHash(), EXTENSION_PNG);
+					if (!f.exists()) {
+						f = getFileSafe(d, getHash(), EXTENSION_JPG); // backward compatibility
+					}
+				} else {
+					f = getFileSafe(d, getHash(), ext);
+				}
+				yield f;
+			}
+			case RECORDING -> getFileSafe(getStreamsHibernateDir(), getHash(), ext, EXTENSION_MP4);
+			case VIDEO -> getFileSafe(d, getHash(), ext, EXTENSION_MP4);
+			case PRESENTATION -> {
+				File f;
+				int slide = ext == null ? 0 : toInt(ext, -1);
+				if (slide > -1) {
+					f = new File(d, String.format("%1$s-%2$04d.%3$s", DOC_PAGE_PREFIX, slide, EXTENSION_PNG));
+				} else {
+					f = getFileSafe(d, getHash(), ext, EXTENSION_PDF);
+				}
+				yield f;
+			}
+			case POLL_CHART, FOLDER -> null;
+			default -> null;
+		};
 	}
 
 	public File getOriginal() {

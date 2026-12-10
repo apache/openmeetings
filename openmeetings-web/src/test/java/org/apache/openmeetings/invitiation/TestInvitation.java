@@ -68,7 +68,7 @@ class TestInvitation extends AbstractWicketTesterTest {
 			Invitation.Builder.of(null, us, r, app)
 				.withInvitee(userDao.getContact("sebawagner@apache.org", "Testname", "Testlastname", us.getId()), us.getLanguageId())
 				.withPassword(false, "")
-				.withValid(Valid.PERIOD, from, to)
+				.withValid(valid, from, to)
 				.get());
 	}
 

@@ -152,6 +152,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -167,6 +169,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -247,7 +250,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class BackupImport {
 	private static final Logger log = LoggerFactory.getLogger(BackupImport.class);
-	private static final Map<String, String> outdatedConfigKeys = Map.ofEntries(
+	private static final Map<String, String> OUTDATED_KEYS = Map.ofEntries(
 			entry("crypt_ClassName", CONFIG_CRYPT)
 			, entry("system_email_addr", CONFIG_SMTP_SYSTEM_EMAIL)
 			, entry("smtp_server", CONFIG_SMTP_SERVER)
@@ -279,7 +282,7 @@ public class BackupImport {
 			, entry("exclusive.audio.keycode", CONFIG_KEYCODE_MUTE_OTHERS)
 			, entry("header.csp.frame.options", CONFIG_CSP_FRAME)
 			);
-	private static final Map<String, Configuration.Type> configTypes = Map.ofEntries(
+	private static final Map<String, Configuration.Type> CONFIG_TYPES = Map.ofEntries(
 			entry(CONFIG_REGISTER_FRONTEND, Configuration.Type.BOOL)
 			, entry(CONFIG_REGISTER_SOAP, Configuration.Type.BOOL)
 			, entry(CONFIG_REGISTER_OAUTH, Configuration.Type.BOOL)
@@ -326,6 +329,16 @@ public class BackupImport {
 			, entry(CONFIG_PATH_SOX, Configuration.Type.PATH)
 			);
 	private static final Pattern UUID_PATTERN = Pattern.compile("^[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}$");
+	private static final Map<Integer, String> KEY_MAP = Arrays.stream(KeyEvent.class.getDeclaredFields())
+			.filter(fld -> fld.getName().startsWith("VK_"))
+			.map(BackupImport::getKeyMapEntry)
+			.filter(Objects::nonNull)
+			.collect(Collectors.toMap(
+				Map.Entry::getKey,
+				Map.Entry::getValue,
+				(existing, replacement) -> replacement // Resolves duplicate keys
+			));
+
 
 	@Inject
 	private AppointmentDao appointmentDao;
@@ -523,22 +536,38 @@ public class BackupImport {
 		return list.isEmpty() ? new BackupVersion() : list.get(0);
 	}
 
+	private static void updateKey(Configuration c) {
+		String newKey = OUTDATED_KEYS.get(c.getKey());
+		if (newKey != null) {
+			c.setKey(newKey);
+		}
+	}
+
+	private static void setTypedValue(Configuration c) {
+		Configuration.Type type = CONFIG_TYPES.get(c.getKey());
+		if (type == null) {
+			return;
+		}
+		c.setType(type);
+		if (Configuration.Type.BOOL == type) {
+			c.setValueB("1".equals(c.getValue())
+					|| "yes".equalsIgnoreCase(c.getValue())
+					|| "true".equalsIgnoreCase(c.getValue()));
+		} else if (Configuration.Type.HOTKEY == type) {
+			try {
+				int val = c.getValueN().intValue();
+				c.setValue(KEY_MAP.get(val));
+			} catch(Exception e) {
+				//no-op, value is already HOTKEY
+			}
+		}
+	}
+
 	/*
 	 * ##################### Import Configs
 	 */
 	// public for testing
 	public void importConfigs(File base) throws Exception {
-		final Map<Integer, String> keyMap = new HashMap<>();
-		Arrays.stream(KeyEvent.class.getDeclaredFields())
-				.filter(fld -> fld.getName().startsWith("VK_"))
-				.forEach(fld -> {
-					try {
-						keyMap.put(fld.getInt(null), "Shift+" + WordUtils.capitalizeFully(fld.getName().substring(3)));
-					} catch (IllegalArgumentException|IllegalAccessException e) {
-						log.error("Unexpected exception while building KEY map {}", fld);
-					}
-				});
-
 		Class<Configuration> eClazz = Configuration.class;
 		JAXBContext jc = JAXBContext.newInstance(eClazz);
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
@@ -550,24 +579,8 @@ public class BackupImport {
 					if (c.getKey() == null || c.isDeleted()) {
 						return;
 					}
-					String newKey = outdatedConfigKeys.get(c.getKey());
-					if (newKey != null) {
-						c.setKey(newKey);
-					}
-					Configuration.Type type = configTypes.get(c.getKey());
-					if (type != null) {
-						c.setType(type);
-						if (Configuration.Type.BOOL == type) {
-							c.setValue(String.valueOf("1".equals(c.getValue()) || "yes".equals(c.getValue()) || "true".equals(c.getValue())));
-						} else if (Configuration.Type.HOTKEY == type) {
-							try {
-								int val = c.getValueN().intValue();
-								c.setValue(keyMap.get(val));
-							} catch(Exception e) {
-								//no-op, value is already HOTKEY
-							}
-						}
-					}
+					updateKey(c);
+					setTypedValue(c);
 					Configuration cfg = cfgDao.forceGet(c.getKey());
 					if (cfg != null && !cfg.isDeleted()) {
 						log.warn("Non deleted configuration with same key is found! old value: {}, new value: {}", cfg.getValue(), c.getValue());
@@ -579,7 +592,9 @@ public class BackupImport {
 					if (CONFIG_CRYPT.equals(c.getKey())) {
 						try {
 							Class<?> clazz = Class.forName(c.getValue());
-							clazz.getDeclaredConstructor().newInstance();
+							Constructor<?> ctr = clazz.getDeclaredConstructor();
+							ctr.setAccessible(true);
+							ctr.newInstance();
 						} catch (Exception e) {
 							log.warn("Not existing Crypt class found {}, replacing with SCryptImplementation", c.getValue());
 							c.setValue(SCryptImplementation.class.getCanonicalName());
@@ -1379,6 +1394,15 @@ public class BackupImport {
 				log.error("Unexpected exception while converting OLD format presentations", e);
 			}
 		}
+	}
+
+	private static Map.Entry<Integer, String> getKeyMapEntry(Field fld) {
+		try {
+			return Map.entry(fld.getInt(null), "Shift+" + WordUtils.capitalizeFully(fld.getName().substring(3)));
+		} catch (IllegalArgumentException|IllegalAccessException e) {
+			log.error("Unexpected exception while building KEY map {}", fld);
+		}
+		return null;
 	}
 
 	private static class UserKey {
