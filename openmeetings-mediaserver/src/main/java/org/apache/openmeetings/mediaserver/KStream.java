@@ -116,6 +116,20 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 		Injector.get().inject(this);
 	}
 
+	private void setBroadcastType() {
+		if (StreamType.SCREEN == streamType) {
+			type = Type.SCREEN;
+		} else {
+			if (hasAudio && hasVideo) {
+				type = Type.AUDIO_VIDEO;
+			} else if (hasVideo) {
+				type = Type.VIDEO_ONLY;
+			} else {
+				type = Type.AUDIO_ONLY;
+			}
+		}
+	}
+
 	public void startBroadcast(final StreamDesc sd, final String sdpOffer, Runnable then) {
 		if (outgoingMedia != null) {
 			release(false);
@@ -130,17 +144,7 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 			log.warn("Broadcast started without enough rights, sid {}, uid {}", sid, uid);
 			return;
 		}
-		if (StreamType.SCREEN == streamType) {
-			type = Type.SCREEN;
-		} else {
-			if (hasAudio && hasVideo) {
-				type = Type.AUDIO_VIDEO;
-			} else if (hasVideo) {
-				type = Type.VIDEO_ONLY;
-			} else {
-				type = Type.AUDIO_ONLY;
-			}
-		}
+		setBroadcastType();
 		switch (type) {
 			case AUDIO_VIDEO:
 				profile = MediaProfileSpecType.WEBM;

@@ -563,6 +563,20 @@ public class BackupImport {
 		}
 	}
 
+	private static void validateCrypt(Configuration c) {
+		if (CONFIG_CRYPT.equals(c.getKey())) {
+			try {
+				Class<?> clazz = Class.forName(c.getValue());
+				Constructor<?> ctr = clazz.getDeclaredConstructor();
+				ctr.setAccessible(true);
+				ctr.newInstance();
+			} catch (Exception e) {
+				log.warn("Not existing Crypt class found {}, replacing with SCryptImplementation", c.getValue());
+				c.setValue(SCryptImplementation.class.getCanonicalName());
+			}
+		}
+	}
+
 	/*
 	 * ##################### Import Configs
 	 */
@@ -589,17 +603,7 @@ public class BackupImport {
 					if (c.getUser() != null && c.getUser().getId() == null) {
 						c.setUser(null);
 					}
-					if (CONFIG_CRYPT.equals(c.getKey())) {
-						try {
-							Class<?> clazz = Class.forName(c.getValue());
-							Constructor<?> ctr = clazz.getDeclaredConstructor();
-							ctr.setAccessible(true);
-							ctr.newInstance();
-						} catch (Exception e) {
-							log.warn("Not existing Crypt class found {}, replacing with SCryptImplementation", c.getValue());
-							c.setValue(SCryptImplementation.class.getCanonicalName());
-						}
-					}
+					validateCrypt(c);
 					cfgDao.update(c, null);
 				});
 	}
@@ -661,111 +665,21 @@ public class BackupImport {
 				}, false);
 	}
 
-	private void checkByType(User u) {
-		if (u.getType() == User.Type.LDAP) {
-			if (u.getDomainId() != null && ldapMap.containsKey(u.getDomainId())) {
-				u.setDomainId(ldapMap.get(u.getDomainId()));
-			} else {
-				log.error("Unable to find Domain for ID: {}", u.getDomainId());
-			}
-		}
-		if (u.getType() == User.Type.OAUTH) {
-			if (u.getDomainId() != null && oauthMap.containsKey(u.getDomainId())) {
-				u.setDomainId(oauthMap.get(u.getDomainId()));
-			} else {
-				log.error("Unable to find Domain for ID: {}", u.getDomainId());
-			}
-		}
-	}
-
-	private void checkLogin(User u, Set<UserKey> userLogins) {
-		if (u.getType() == User.Type.CONTACT && u.getLogin().length() < getMinLoginLength()) {
-			u.setLogin(randomUUID().toString());
-		}
-		if (userLogins.contains(new UserKey(u))) {
-			log.warn("LOGIN is duplicated for USER {}", u);
-			String updateLogin = String.format("modified_by_import_<%s>%s", randomUUID(), u.getLogin());
-			u.setLogin(updateLogin);
-		}
-		userLogins.add(new UserKey(u));
-	}
-
 	/*
 	 * ##################### Import Users
 	 */
 	// public for testing
 	public void importUsers(File base) throws Exception {
 		log.info("OAuth2 servers import complete, starting user import");
-		String jNameTimeZone = getDefaultTimezone();
-		//add existent emails from database
-		final Set<String> userEmails = new HashSet<>();
-		final Set<UserKey> userLogins = new HashSet<>();
-		userDao.getAllUsers().forEach(u -> {
-			if (u.getAddress() != null && !Strings.isEmpty(u.getAddress().getEmail())) {
-				userEmails.add(u.getAddress().getEmail());
-			}
-			userLogins.add(new UserKey(u));
-		});
 		Class<User> eClazz = User.class;
 		JAXBContext jc = JAXBContext.newInstance(eClazz);
 		Unmarshaller unmarshaller = jc.createUnmarshaller();
 		unmarshaller.setAdapter(new GroupAdapter(groupDao, groupMap));
 
+		UserImporter importer = new UserImporter();
 		ListReader.of(base, "users.xml", USER_LIST_NODE, USER_NODE, eClazz)
 				.withUnmarshaller(unmarshaller)
-				.readList(u -> {
-					if (u.getLogin() == null || u.isDeleted()) {
-						return;
-					}
-					// check that email is unique
-					if (u.getAddress() != null && u.getAddress().getEmail() != null && User.Type.USER == u.getType()) {
-						if (userEmails.contains(u.getAddress().getEmail())) {
-							log.warn("Email is duplicated for user {}", u);
-							String updateEmail = String.format("modified_by_import_<%s>%s", randomUUID(), u.getAddress().getEmail());
-							u.getAddress().setEmail(updateEmail);
-						}
-						userEmails.add(u.getAddress().getEmail());
-					}
-					checkByType(u);
-					checkLogin(u, userLogins);
-					if (u.getGroupUsers() != null) {
-						for (Iterator<GroupUser> iter = u.getGroupUsers().iterator(); iter.hasNext();) {
-							GroupUser gu = iter.next();
-							if (gu.getGroup().getId() == null) {
-								iter.remove();
-								continue;
-							}
-							gu.setUser(u);
-						}
-					}
-
-					String tz = u.getTimeZoneId();
-					if (tz == null) {
-						u.setTimeZoneId(jNameTimeZone);
-					}
-
-					Long userId = u.getId();
-					u.setId(null);
-					if (u.getSipUser() != null) {
-						AsteriskSipUser sip = u.getSipUser();
-						String digest = getPrivateValue(sip, "passwordDigest", String.class);
-						if (digest == null || !setPrivateValue(sip, "userId", 0)) {
-							u.setSipUser(null);
-						} else {
-							if (!digest.contains(":")) {
-								setPrivateValue(sip, "passwordDigest", "MD5:" + digest);
-								setPrivateValue(sip, "supportedAlgorithmsUac", "MD5");
-								setPrivateValue(sip, "supportedAlgorithmsUas", "MD5");
-							}
-							sip.setUsername(u.getLogin());
-						}
-					}
-					if (AuthLevelUtil.hasLoginLevel(u.getRights()) && !Strings.isEmpty(u.getActivatehash())) {
-						u.setActivatehash(null);
-					}
-					userDao.update(u, Long.valueOf(-1));
-					userMap.put(userId, u.getId());
-				});
+				.readList(importer::process);
 	}
 
 	/*
@@ -1405,6 +1319,108 @@ public class BackupImport {
 		return null;
 	}
 
+	private class UserImporter {
+		private final String jNameTimeZone = getDefaultTimezone();
+		//add existent emails from database
+		private final Set<String> userEmails = new HashSet<>();
+		private final Set<UserKey> userLogins = new HashSet<>();
+
+		private UserImporter() {
+			userDao.getAllUsers().forEach(u -> {
+				if (u.getAddress() != null && !Strings.isEmpty(u.getAddress().getEmail())) {
+					userEmails.add(u.getAddress().getEmail());
+				}
+				userLogins.add(new UserKey(u));
+			});
+		}
+
+		private void processEmail(User u) {
+			// check that email is unique
+			if (u.getAddress() != null && u.getAddress().getEmail() != null && User.Type.USER == u.getType()) {
+				if (userEmails.contains(u.getAddress().getEmail())) {
+					log.warn("Email is duplicated for user {}", u);
+					String updateEmail = String.format("modified_by_import_<%s>%s", randomUUID(), u.getAddress().getEmail());
+					u.getAddress().setEmail(updateEmail);
+				}
+				userEmails.add(u.getAddress().getEmail());
+			}
+		}
+
+		private void checkByType(User u) {
+			if (u.getType() == User.Type.LDAP) {
+				if (u.getDomainId() != null && ldapMap.containsKey(u.getDomainId())) {
+					u.setDomainId(ldapMap.get(u.getDomainId()));
+				} else {
+					log.error("Unable to find Domain for ID: {}", u.getDomainId());
+				}
+			}
+			if (u.getType() == User.Type.OAUTH) {
+				if (u.getDomainId() != null && oauthMap.containsKey(u.getDomainId())) {
+					u.setDomainId(oauthMap.get(u.getDomainId()));
+				} else {
+					log.error("Unable to find Domain for ID: {}", u.getDomainId());
+				}
+			}
+		}
+
+		private void checkLogin(User u, Set<UserKey> userLogins) {
+			if (u.getType() == User.Type.CONTACT && u.getLogin().length() < getMinLoginLength()) {
+				u.setLogin(randomUUID().toString());
+			}
+			if (userLogins.contains(new UserKey(u))) {
+				log.warn("LOGIN is duplicated for USER {}", u);
+				String updateLogin = String.format("modified_by_import_<%s>%s", randomUUID(), u.getLogin());
+				u.setLogin(updateLogin);
+			}
+			userLogins.add(new UserKey(u));
+		}
+
+		private void process(User u) {
+			if (u.getLogin() == null || u.isDeleted()) {
+				return;
+			}
+			processEmail(u);
+			checkByType(u);
+			checkLogin(u, userLogins);
+			if (u.getGroupUsers() != null) {
+				for (Iterator<GroupUser> iter = u.getGroupUsers().iterator(); iter.hasNext();) {
+					GroupUser gu = iter.next();
+					if (gu.getGroup().getId() == null) {
+						iter.remove();
+						continue;
+					}
+					gu.setUser(u);
+				}
+			}
+
+			String tz = u.getTimeZoneId();
+			if (tz == null) {
+				u.setTimeZoneId(jNameTimeZone);
+			}
+
+			Long userId = u.getId();
+			u.setId(null);
+			if (u.getSipUser() != null) {
+				AsteriskSipUser sip = u.getSipUser();
+				String digest = getPrivateValue(sip, "passwordDigest", String.class);
+				if (digest == null || !setPrivateValue(sip, "userId", 0)) {
+					u.setSipUser(null);
+				} else {
+					if (!digest.contains(":")) {
+						setPrivateValue(sip, "passwordDigest", "MD5:" + digest);
+						setPrivateValue(sip, "supportedAlgorithmsUac", "MD5");
+						setPrivateValue(sip, "supportedAlgorithmsUas", "MD5");
+					}
+					sip.setUsername(u.getLogin());
+				}
+			}
+			if (AuthLevelUtil.hasLoginLevel(u.getRights()) && !Strings.isEmpty(u.getActivatehash())) {
+				u.setActivatehash(null);
+			}
+			userDao.update(u, Long.valueOf(-1));
+			userMap.put(userId, u.getId());
+		}
+	}
 	private static class UserKey {
 		private final String login;
 		private final User.Type type;

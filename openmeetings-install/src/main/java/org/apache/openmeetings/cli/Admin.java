@@ -282,12 +282,7 @@ public class Admin {
 		}
 	}
 
-	private void processInstall(String file) throws Exception {
-		if (cmdl.hasOption("file") && (cmdl.hasOption("USER") || cmdl.hasOption(OPTION_EMAIL) || cmdl.hasOption(OPTION_GROUP))) {
-			doLog("Please specify even 'file' option or 'admin USER'.");
-			throw new ExitException();
-		}
-		boolean force = cmdl.hasOption("force");
+	private void setInstallOptions() {
 		if (cmdl.hasOption("skip-default-objects")) {
 			cfg.setCreateDefaultObjects(false);
 		}
@@ -315,6 +310,15 @@ public class Admin {
 		if (cmdl.hasOption(OPTION_DEF_LNG)) {
 			cfg.setDefaultLangId(Integer.parseInt(cmdl.getOptionValue(OPTION_DEF_LNG)));
 		}
+	}
+
+	private void processInstall(String file) throws Exception {
+		if (cmdl.hasOption("file") && (cmdl.hasOption("USER") || cmdl.hasOption(OPTION_EMAIL) || cmdl.hasOption(OPTION_GROUP))) {
+			doLog("Please specify even 'file' option or 'admin USER'.");
+			throw new ExitException();
+		}
+		boolean force = cmdl.hasOption("force");
+		setInstallOptions();
 		ConnectionProperties connectionProperties;
 		File conf = OmFileHelper.getPersistence();
 		if (!conf.exists() || cmdl.hasOption(OPTION_DB_TYPE) || cmdl.hasOption(OPTION_DB_HOST)
