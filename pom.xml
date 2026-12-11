@@ -94,7 +94,7 @@
 		<tomcat.version>11.0.30</tomcat.version>
 		<jetty.version>12.1.16</jetty.version>
 		<ical4j.version>4.5.0</ical4j.version>
-		<cxf.version>4.2.4</cxf.version>
+		<cxf.version>4.2.5</cxf.version>
 		<io.prometheus.version>1.10.0</io.prometheus.version>
 		<aspectjtools.version>1.9.27</aspectjtools.version>
 		<simple-xml.version>2.7.1</simple-xml.version>
