@@ -25,6 +25,8 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import jakarta.annotation.PreDestroy;
@@ -32,12 +34,14 @@ import jakarta.annotation.PreDestroy;
 import org.apache.http.HttpResponse;
 import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.Credentials;
+import org.apache.http.client.ClientProtocolException;
 import org.apache.http.client.HttpClient;
 import org.apache.http.client.methods.HttpOptions;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
 import org.apache.jackrabbit.webdav.DavConstants;
+import org.apache.jackrabbit.webdav.DavException;
 import org.apache.jackrabbit.webdav.MultiStatusResponse;
 import org.apache.jackrabbit.webdav.client.methods.HttpPropfind;
 import org.apache.jackrabbit.webdav.property.DavProperty;
@@ -175,7 +179,7 @@ public class AppointmentManager {
 	 */
 	public boolean createCalendar(HttpClient client, HttpClientContext context, OmCalendar calendar) {
 		if (calendar.getId() == null && calendar.getSyncType() != SyncType.GOOGLE_CALENDAR) {
-			return discoverCalendars(client, context, calendar);
+			return new CalendarDiscoverer(client, context, calendar).discover();
 		}
 		calendarDao.update(calendar);
 		return true;
@@ -260,260 +264,6 @@ public class AppointmentManager {
 		for (OmCalendar calendar : calendars) {
 			syncItem(client, context, calendar);
 		}
-	}
-
-	/**
-	 * Function which finds all the calendars of the Principal URL of the calendar
-	 *
-	 * @param client - {@link HttpClient} to discover calendar
-	 * @param context http context
-	 * @param calendar - calendar to get principal URL from
-	 * @return - <code>true</code> in case calendar was discovered successfully
-	 */
-	private boolean discoverCalendars(HttpClient client, HttpClientContext context, OmCalendar calendar) {
-		cleanupIdleConnections();
-
-		if (calendar.getSyncType() != SyncType.NONE) {
-			return false;
-		}
-		HttpPropfind propFindMethod = null;
-		String userPath = null, homepath = null;
-
-		DavPropertyName curUserPrincipal = DavPropertyName.create("current-user-principal"),
-				calHomeSet = DavPropertyName.create("calendar-home-set", CalDAVConstants.NAMESPACE_CALDAV),
-				suppCalCompSet = DavPropertyName.create("supported-calendar-component-set", CalDAVConstants.NAMESPACE_CALDAV);
-
-		//Find out whether it's a calendar or if we can find the calendar-home or current-user url
-		try {
-			String path = calendar.getHref();
-
-			DavPropertyNameSet properties = new DavPropertyNameSet();
-			properties.add(curUserPrincipal);
-			properties.add(calHomeSet);
-			properties.add(DavPropertyName.RESOURCETYPE);
-
-			propFindMethod = new HttpPropfind(path, properties, CalDAVConstants.DEPTH_0);
-			HttpResponse httpResponse = client.execute(propFindMethod, context);
-
-			if (!propFindMethod.succeeded(httpResponse)) {
-				return false;
-			}
-			for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-				DavPropertySet set = response.getProperties(SC_OK);
-				DavProperty<?> calhome = set.get(calHomeSet), curPrinci = set.get(curUserPrincipal),
-						resourcetype = set.get(DavPropertyName.RESOURCETYPE);
-
-				if (checkCalendarResourceType(resourcetype)) {
-					//This is a calendar and thus initialize and return
-					return initCalendar(client, context, calendar);
-				}
-
-				//Else find all the calendars on the Principal and return.
-				if (calhome != null) {
-					//Calendar Home Path
-					homepath = getTextValuefromProperty(calhome);
-					break;
-				} else if (curPrinci != null) {
-					//Current User Principal Path
-					userPath = getTextValuefromProperty(curPrinci);
-					break;
-				}
-			}
-
-			if (homepath == null && userPath != null) {
-				//If calendar home path wasn't set, then we get it
-				DavPropertyNameSet props = new DavPropertyNameSet();
-				props.add(calHomeSet);
-				propFindMethod = new HttpPropfind(userPath, props, DavConstants.DEPTH_0);
-				httpResponse = client.execute(propFindMethod, context);
-
-				if (!propFindMethod.succeeded(httpResponse)) {
-					return false;
-				}
-				for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-					DavPropertySet set = response.getProperties(SC_OK);
-					DavProperty<?> calhome = set.get(calHomeSet);
-
-					if (calhome != null) {
-						homepath = getTextValuefromProperty(calhome);
-						break;
-					}
-				}
-			}
-
-			if (homepath != null) {
-				DavPropertyNameSet props = new DavPropertyNameSet();
-				props.add(DavPropertyName.RESOURCETYPE);
-				props.add(suppCalCompSet);
-				props.add(DavPropertyName.DISPLAYNAME);
-
-				propFindMethod = new HttpPropfind(homepath, props, DavConstants.DEPTH_1);
-
-				httpResponse = client.execute(propFindMethod, context);
-
-				if (propFindMethod.succeeded(httpResponse)) {
-					boolean success = false;
-
-					URI resourceUri = propFindMethod.getURI();
-					String host = resourceUri.getScheme() + "://" + resourceUri.getHost() + (resourceUri.getPort() == -1 ? "" : ":" + resourceUri.getPort());
-					for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-						boolean isVevent = false, isCalendar;
-
-						DavPropertySet set = response.getProperties(SC_OK);
-						DavProperty<?> p = set.get(suppCalCompSet),
-								resourcetype = set.get(DavPropertyName.RESOURCETYPE),
-								displayname = set.get(DavPropertyName.DISPLAYNAME);
-
-						isCalendar = checkCalendarResourceType(resourcetype);
-
-						if (p != null) {
-							for (Object o : (Collection<?>) p.getValue()) {
-								if (o instanceof Element e) {
-									String name = DomUtil.getAttribute(e, "name", null);
-									if ("VEVENT".equals(name)) {
-										isVevent = true;
-									}
-								}
-							}
-						}
-
-						if (isCalendar && isVevent) {
-							success = true;
-							//Get New Calendar
-							OmCalendar tempCalendar = new OmCalendar();
-
-							if (displayname != null) {
-								tempCalendar.setTitle(displayname.getValue().toString());
-							}
-
-							tempCalendar.setHref(host + response.getHref());
-
-							tempCalendar.setDeleted(false);
-							tempCalendar.setOwner(calendar.getOwner());
-
-							calendarDao.update(tempCalendar);
-							initCalendar(client, context, tempCalendar);
-						}
-					}
-					return success;
-				}
-			}
-
-		} catch (IOException e) {
-			log.error("Error executing PROPFIND Method, during testConnection.", e);
-		} catch (Exception e) {
-			log.error("Severe Error in executing PROPFIND Method, during testConnection.", e);
-		} finally {
-			if (propFindMethod != null) {
-				propFindMethod.reset();
-			}
-		}
-
-		return false;
-	}
-
-	private static String getTextValuefromProperty(DavProperty<?> property) {
-		String value = null;
-
-		if (property != null) {
-			for (Object o : (Collection<?>) property.getValue()) {
-				if (o instanceof Element e) {
-					value = DomUtil.getTextTrim(e);
-					break;
-				}
-			}
-		}
-		return value;
-	}
-
-	/**
-	 * Returns true if the resourcetype Property has a Calendar Element under it.
-	 *
-	 * @param resourcetype ResourceType Property
-	 * @return True if, resource is Calendar, else false.
-	 */
-	private static boolean checkCalendarResourceType(DavProperty<?> resourcetype) {
-		boolean isCalendar = false;
-
-		if (resourcetype != null) {
-			DavPropertyName calProp = DavPropertyName.create("calendar", CalDAVConstants.NAMESPACE_CALDAV);
-
-			for (Object o : (Collection<?>) resourcetype.getValue()) {
-				if (o instanceof Element e && e.getLocalName().equals(calProp.getName())) {
-					isCalendar = true;
-				}
-			}
-		}
-		return isCalendar;
-	}
-
-	/**
-	 * Function to initialize the Calendar on the type of syncing and whether it can be used or not.
-	 *
-	 * @param client - {@link HttpClient} to discover calendar
-	 * @param context http context
-	 * @param calendar - calendar to be inited
-	 * @return <code>true</code> in case calendar was inited
-	 */
-	private boolean initCalendar(HttpClient client, HttpClientContext context, OmCalendar calendar) {
-
-		if (calendar.getToken() == null || calendar.getSyncType() == SyncType.NONE) {
-			calendarDao.update(calendar);
-
-			HttpPropfind propFindMethod = null;
-
-			try {
-				String path = calendar.getHref();
-
-				DavPropertyNameSet properties = new DavPropertyNameSet();
-				properties.add(DavPropertyName.RESOURCETYPE);
-				properties.add(DavPropertyName.DISPLAYNAME);
-				properties.add(CtagHandler.DNAME_GETCTAG);
-				properties.add(WebDAVSyncHandler.DNAME_SYNCTOKEN);
-
-				propFindMethod = new HttpPropfind(path, properties, CalDAVConstants.DEPTH_0);
-				HttpResponse httpResponse = client.execute(propFindMethod, context);
-
-				if (propFindMethod.succeeded(httpResponse)) {
-
-					for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-						DavPropertySet set = response.getProperties(SC_OK);
-
-						if (calendar.getTitle() == null) {
-							DavProperty<?> property = set.get(DavPropertyName.DISPLAYNAME);
-							calendar.setTitle(property == null ? null : property.getValue().toString());
-						}
-
-						DavProperty<?> ctag = set.get(CtagHandler.DNAME_GETCTAG),
-								syncToken = set.get(WebDAVSyncHandler.DNAME_SYNCTOKEN);
-						if (syncToken != null) {
-							calendar.setSyncType(SyncType.WEBDAV_SYNC);
-						} else if (ctag != null) {
-							calendar.setSyncType(SyncType.CTAG);
-						} else {
-							calendar.setSyncType(SyncType.ETAG);
-						}
-					}
-
-					syncItem(client, context, calendar);
-					return true;
-				} else {
-					log.error("Error executing PROPFIND Method, with status Code: {}", httpResponse.getStatusLine().getStatusCode());
-					calendar.setSyncType(SyncType.NONE);
-				}
-
-			} catch (IOException e) {
-				log.error("Error executing OptionsMethod during testConnection.", e);
-			} catch (Exception e) {
-				log.error("Severe Error in executing OptionsMethod during testConnection.", e);
-			} finally {
-				if (propFindMethod != null) {
-					propFindMethod.reset();
-				}
-			}
-		}
-
-		return false;
 	}
 
 	/**
@@ -606,6 +356,290 @@ public class AppointmentManager {
 		if (connmanager != null) {
 			connmanager.shutdown();
 			connmanager = null;
+		}
+	}
+
+	private class CalendarDiscoverer {
+		private static final DavPropertyName CUR_USER_PRINCIPAL = DavPropertyName.create("current-user-principal");
+		private static final DavPropertyName CAL_HOME_SET = DavPropertyName.create("calendar-home-set"
+				, CalDAVConstants.NAMESPACE_CALDAV);
+		private static final DavPropertyName SUPP_CAL_COMP_SET = DavPropertyName.create("supported-calendar-component-set"
+				, CalDAVConstants.NAMESPACE_CALDAV);
+		private static final DavPropertyName CAL_PROP = DavPropertyName.create("calendar", CalDAVConstants.NAMESPACE_CALDAV);
+
+		private final HttpClient client;
+		private final HttpClientContext context;
+		private final OmCalendar calendar;
+		private HttpPropfind propFindMethod = null;
+		private String userPath = null;
+		private String homepath = null;
+
+		private CalendarDiscoverer(HttpClient client, HttpClientContext context, OmCalendar calendar) {
+			this.client = client;
+			this.context = context;
+			this.calendar = calendar;
+		}
+
+		private boolean processPropfind(HttpClient client, HttpClientContext context, OmCalendar calendar
+				, HttpPropfind propFindMethod, HttpResponse httpResponse) throws DavException
+		{
+			if (!propFindMethod.succeeded(httpResponse)) {
+				log.error("Error executing PROPFIND Method, with status Code: {}", httpResponse.getStatusLine().getStatusCode());
+				calendar.setSyncType(SyncType.NONE);
+				return false;
+			}
+
+			for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
+				DavPropertySet set = response.getProperties(SC_OK);
+
+				if (calendar.getTitle() == null) {
+					DavProperty<?> property = set.get(DavPropertyName.DISPLAYNAME);
+					calendar.setTitle(property == null ? null : property.getValue().toString());
+				}
+
+				if (set.get(WebDAVSyncHandler.DNAME_SYNCTOKEN) != null) {
+					calendar.setSyncType(SyncType.WEBDAV_SYNC);
+				} else if (set.get(CtagHandler.DNAME_GETCTAG) != null) {
+					calendar.setSyncType(SyncType.CTAG);
+				} else {
+					calendar.setSyncType(SyncType.ETAG);
+				}
+			}
+
+			syncItem(client, context, calendar);
+			return true;
+		}
+
+		/**
+		 * Function to initialize the Calendar on the type of syncing and whether it can be used or not.
+		 *
+		 * @param client - {@link HttpClient} to discover calendar
+		 * @param context http context
+		 * @param calendar - calendar to be inited
+		 * @return <code>true</code> in case calendar was inited
+		 */
+		private boolean initCalendar(HttpClient client, HttpClientContext context, OmCalendar calendar) {
+
+			if (calendar.getToken() == null || calendar.getSyncType() == SyncType.NONE) {
+				calendarDao.update(calendar);
+
+				HttpPropfind propFindMethod = null;
+
+				try {
+					String path = calendar.getHref();
+
+					DavPropertyNameSet properties = new DavPropertyNameSet();
+					properties.add(DavPropertyName.RESOURCETYPE);
+					properties.add(DavPropertyName.DISPLAYNAME);
+					properties.add(CtagHandler.DNAME_GETCTAG);
+					properties.add(WebDAVSyncHandler.DNAME_SYNCTOKEN);
+
+					propFindMethod = new HttpPropfind(path, properties, CalDAVConstants.DEPTH_0);
+					HttpResponse httpResponse = client.execute(propFindMethod, context);
+
+					if (processPropfind(client, context, calendar, propFindMethod, httpResponse)) {
+						return true;
+					}
+				} catch (IOException e) {
+					log.error("Error executing OptionsMethod during testConnection.", e);
+				} catch (Exception e) {
+					log.error("Severe Error in executing OptionsMethod during testConnection.", e);
+				} finally {
+					if (propFindMethod != null) {
+						propFindMethod.reset();
+					}
+				}
+			}
+			return false;
+		}
+
+		private boolean discoverRoot(HttpResponse multiResponse) throws DavException {
+			for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(multiResponse).getResponses()) {
+				DavPropertySet set = response.getProperties(SC_OK);
+				DavProperty<?> calhome = set.get(CAL_HOME_SET), curPrinci = set.get(CUR_USER_PRINCIPAL);
+				DavProperty<?> resourcetype = set.get(DavPropertyName.RESOURCETYPE);
+
+				if (checkCalendarResourceType(resourcetype)) {
+					//This is a calendar and thus initialize and return
+					return initCalendar(client, context, calendar);
+				}
+
+				//Else find all the calendars on the Principal and return.
+				if (calhome != null) {
+					//Calendar Home Path
+					homepath = getTextValuefromProperty(calhome);
+					break;
+				} else if (curPrinci != null) {
+					//Current User Principal Path
+					userPath = getTextValuefromProperty(curPrinci);
+					break;
+				}
+			}
+			return false;
+		}
+
+		private boolean findHome() throws ClientProtocolException, IOException, DavException {
+			//If calendar home path wasn't set, then we get it
+			DavPropertyNameSet props = new DavPropertyNameSet();
+			props.add(CAL_HOME_SET);
+			propFindMethod = new HttpPropfind(userPath, props, DavConstants.DEPTH_0);
+			HttpResponse multiResponse = client.execute(propFindMethod, context);
+
+			if (!propFindMethod.succeeded(multiResponse)) {
+				return false;
+			}
+			for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(multiResponse).getResponses()) {
+				DavPropertySet set = response.getProperties(SC_OK);
+				DavProperty<?> calhome = set.get(CAL_HOME_SET);
+
+				if (calhome != null) {
+					homepath = getTextValuefromProperty(calhome);
+					return true;
+				}
+			}
+			return false;
+		}
+
+		private boolean discoverHome(HttpResponse multiResponse) throws DavException {
+			boolean success = false;
+
+			URI resourceUri = propFindMethod.getURI();
+			String host = resourceUri.getScheme() + "://" + resourceUri.getHost() + (resourceUri.getPort() == -1 ? "" : ":" + resourceUri.getPort());
+			for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(multiResponse).getResponses()) {
+
+				DavPropertySet set = response.getProperties(SC_OK);
+				DavProperty<?> p = set.get(SUPP_CAL_COMP_SET);
+				DavProperty<?> resourcetype = set.get(DavPropertyName.RESOURCETYPE);
+				DavProperty<?> displayname = set.get(DavPropertyName.DISPLAYNAME);
+
+				final boolean isCalendar = checkCalendarResourceType(resourcetype);
+
+				boolean isVevent = Optional.ofNullable(p)
+					.map(DavProperty::getValue)
+					.<Collection<?>>map(Collection.class::cast)
+					.stream()
+					.flatMap(Collection::stream)
+					.map(Element.class::cast)
+					.filter(Objects::isNull)
+					.map(e -> DomUtil.getAttribute(e, "name", null))
+					.anyMatch("VEVENT"::equals);
+
+				if (isCalendar && isVevent) {
+					success = true;
+					//Get New Calendar
+					OmCalendar tempCalendar = new OmCalendar();
+
+					if (displayname != null) {
+						tempCalendar.setTitle(displayname.getValue().toString());
+					}
+
+					tempCalendar.setHref(host + response.getHref());
+
+					tempCalendar.setDeleted(false);
+					tempCalendar.setOwner(calendar.getOwner());
+
+					calendarDao.update(tempCalendar);
+					initCalendar(client, context, tempCalendar);
+				}
+			}
+			return success;
+		}
+		/**
+		 * Function which finds all the calendars of the Principal URL of the calendar
+		 *
+		 * @param client - {@link HttpClient} to discover calendar
+		 * @param context http context
+		 * @param calendar - calendar to get principal URL from
+		 * @return - <code>true</code> in case calendar was discovered successfully
+		 */
+		private boolean discover() {
+			cleanupIdleConnections();
+
+			if (calendar.getSyncType() != SyncType.NONE) {
+				return false;
+			}
+
+			//Find out whether it's a calendar or if we can find the calendar-home or current-user url
+			try {
+				String path = calendar.getHref();
+
+				DavPropertyNameSet properties = new DavPropertyNameSet();
+				properties.add(CUR_USER_PRINCIPAL);
+				properties.add(CAL_HOME_SET);
+				properties.add(DavPropertyName.RESOURCETYPE);
+
+				propFindMethod = new HttpPropfind(path, properties, CalDAVConstants.DEPTH_0);
+				HttpResponse httpResponse = client.execute(propFindMethod, context);
+
+				if (!propFindMethod.succeeded(httpResponse)) {
+					return false;
+				}
+				if (discoverRoot(httpResponse)) {
+					return true;
+				}
+
+				if (homepath == null && userPath != null && !findHome()) {
+					return false;
+				}
+
+				if (homepath != null) {
+					DavPropertyNameSet props = new DavPropertyNameSet();
+					props.add(DavPropertyName.RESOURCETYPE);
+					props.add(SUPP_CAL_COMP_SET);
+					props.add(DavPropertyName.DISPLAYNAME);
+
+					propFindMethod = new HttpPropfind(homepath, props, DavConstants.DEPTH_1);
+
+					httpResponse = client.execute(propFindMethod, context);
+
+					if (!propFindMethod.succeeded(httpResponse)) {
+						return false;
+					}
+
+					return discoverHome(httpResponse);
+				}
+			} catch (IOException e) {
+				log.error("Error executing PROPFIND Method, during testConnection.", e);
+			} catch (Exception e) {
+				log.error("Severe Error in executing PROPFIND Method, during testConnection.", e);
+			} finally {
+				if (propFindMethod != null) {
+					propFindMethod.reset();
+				}
+			}
+
+			return false;
+		}
+
+		private static String getTextValuefromProperty(DavProperty<?> property) {
+			return Optional.ofNullable(property)
+				.map(DavProperty::getValue)
+				.<Collection<?>>map(Collection.class::cast)
+				.stream()
+				.flatMap(Collection::stream)
+				.map(Element.class::cast)
+				.filter(Objects::isNull)
+				.map(DomUtil::getTextTrim)
+				.findFirst()
+				.orElse(null);
+		}
+
+		/**
+		 * Returns true if the resourcetype Property has a Calendar Element under it.
+		 *
+		 * @param resourcetype ResourceType Property
+		 * @return True if, resource is Calendar, else false.
+		 */
+		private static boolean checkCalendarResourceType(DavProperty<?> resourcetype) {
+			return Optional.ofNullable(resourcetype)
+				.map(DavProperty::getValue)
+				.<Collection<?>>map(Collection.class::cast)
+				.stream()
+				.flatMap(Collection::stream)
+				.map(Element.class::cast)
+				.filter(Objects::isNull)
+				.map(Element::getLocalName)
+				.anyMatch(CAL_PROP.getName()::equals);
 		}
 	}
 }

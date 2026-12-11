@@ -857,6 +857,21 @@ public class BackupImport {
 				});
 	}
 
+	private boolean invalidUser(BaseFileItem file) {
+		if (file.getOwnerId() != null) {
+			Long newOwnerId = userMap.get(file.getOwnerId());
+			if (newOwnerId == null) {
+				return true; // owner was deleted
+			}
+			file.setOwnerId(newOwnerId);
+		}
+		if (file.getInsertedBy() != null) {
+			Long newInsertedBy = userMap.get(file.getInsertedBy());
+			file.setInsertedBy(newInsertedBy);
+		}
+		return false;
+	}
+
 	private boolean isInvalidFile(BaseFileItem file, final Map<Long, Long> folders) {
 		if (file.isDeleted()) {
 			return true;
@@ -879,16 +894,8 @@ public class BackupImport {
 			}
 			file.setRoomId(newRoomId);
 		}
-		if (file.getOwnerId() != null) {
-			Long newOwnerId = userMap.get(file.getOwnerId());
-			if (newOwnerId == null) {
-				return true; // owner was deleted
-			}
-			file.setOwnerId(newOwnerId);
-		}
-		if (file.getInsertedBy() != null) {
-			Long newInsertedBy = userMap.get(file.getInsertedBy());
-			file.setInsertedBy(newInsertedBy);
+		if (invalidUser(file)) {
+			return true;
 		}
 		if (file.getGroupId() != null) {
 			Long newGroupId = groupMap.get(file.getGroupId());
@@ -1375,6 +1382,24 @@ public class BackupImport {
 			userLogins.add(new UserKey(u));
 		}
 
+		private void checkSip(User u) {
+			if (u.getSipUser() == null) {
+				return;
+			}
+			AsteriskSipUser sip = u.getSipUser();
+			String digest = getPrivateValue(sip, "passwordDigest", String.class);
+			if (digest == null || !setPrivateValue(sip, "userId", 0)) {
+				u.setSipUser(null);
+			} else {
+				if (!digest.contains(":")) {
+					setPrivateValue(sip, "passwordDigest", "MD5:" + digest);
+					setPrivateValue(sip, "supportedAlgorithmsUac", "MD5");
+					setPrivateValue(sip, "supportedAlgorithmsUas", "MD5");
+				}
+				sip.setUsername(u.getLogin());
+			}
+		}
+
 		private void process(User u) {
 			if (u.getLogin() == null || u.isDeleted()) {
 				return;
@@ -1400,20 +1425,7 @@ public class BackupImport {
 
 			Long userId = u.getId();
 			u.setId(null);
-			if (u.getSipUser() != null) {
-				AsteriskSipUser sip = u.getSipUser();
-				String digest = getPrivateValue(sip, "passwordDigest", String.class);
-				if (digest == null || !setPrivateValue(sip, "userId", 0)) {
-					u.setSipUser(null);
-				} else {
-					if (!digest.contains(":")) {
-						setPrivateValue(sip, "passwordDigest", "MD5:" + digest);
-						setPrivateValue(sip, "supportedAlgorithmsUac", "MD5");
-						setPrivateValue(sip, "supportedAlgorithmsUas", "MD5");
-					}
-					sip.setUsername(u.getLogin());
-				}
-			}
+			checkSip(u);
 			if (AuthLevelUtil.hasLoginLevel(u.getRights()) && !Strings.isEmpty(u.getActivatehash())) {
 				u.setActivatehash(null);
 			}
@@ -1421,6 +1433,7 @@ public class BackupImport {
 			userMap.put(userId, u.getId());
 		}
 	}
+
 	private static class UserKey {
 		private final String login;
 		private final User.Type type;

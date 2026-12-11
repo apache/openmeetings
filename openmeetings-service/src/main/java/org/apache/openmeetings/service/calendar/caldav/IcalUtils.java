@@ -135,7 +135,7 @@ public class IcalUtils {
 			a.setDeleted(false);
 			a.setRoom(createDefaultRoom());
 			a.setReminder(Appointment.Reminder.NONE);
-			appointments.add(addVEventPropertiestoAppointment(a, event));
+			appointments.add(addVEventPropertiesToAppointment(a, event));
 		}
 		return appointments;
 	}
@@ -156,7 +156,7 @@ public class IcalUtils {
 		}
 		calendar.getComponent(Component.VEVENT).ifPresent(event -> {
 			a.setEtag(etag);
-			addVEventPropertiestoAppointment(a, event);
+			addVEventPropertiesToAppointment(a, event);
 		});
 		return a;
 	}
@@ -169,45 +169,9 @@ public class IcalUtils {
 		return prop == null ? null : Date.from(Instant.from(((DateProperty<? extends Temporal>)prop).getDate()));
 	}
 
-	/**
-	 * Add properties from the Given VEvent Component to the Appointment
-	 *
-	 * @param a     Appointment to which the properties are to be added
-	 * @param event VEvent to parse properties from.
-	 * @return Updated Appointment
-	 */
-	private Appointment addVEventPropertiestoAppointment(Appointment a, CalendarComponent event) {
-		event.getProperty(Property.UID).ifPresent(uid -> a.setIcalId(uid.getValue()));
-
-		Date d = getDate(event, Property.DTSTART);
-		a.setStart(getDate(event, Property.DTSTART));
-		event.getProperty(Property.DTEND).ifPresentOrElse(dtend -> a.setEnd(getDate(dtend))
-				, () -> a.setEnd(addTimetoDate(d, java.util.Calendar.HOUR_OF_DAY, 1)));
-
-		event.getProperty(Property.DTSTAMP).ifPresent(dtstamp -> a.setInserted(getDate(dtstamp)));
-		event.getProperty(Property.LAST_MODIFIED).ifPresent(lastmod -> a.setUpdated(getDate(lastmod)));
-		event.getProperty(Property.DESCRIPTION).ifPresent(description -> a.setDescription(sanitize(description.getValue())));
-		event.getProperty(Property.SUMMARY).ifPresent(summary -> a.setTitle(summary.getValue()));
-		event.getProperty(Property.LOCATION).ifPresent(location -> a.setLocation(location.getValue()));
-
-		event.getProperty(Property.RRULE).ifPresent(recur ->
-			recur.getParameter("FREQ").ifPresent(freq -> {
-				if (freq.getValue().equals(Frequency.DAILY.name())) {
-					a.setIsDaily(true);
-				} else if (freq.getValue().equals(Frequency.WEEKLY.name())) {
-					a.setIsWeekly(true);
-				} else if (freq.getValue().equals(Frequency.MONTHLY.name())) {
-					a.setIsMonthly(true);
-				} else if (freq.getValue().equals(Frequency.YEARLY.name())) {
-					a.setIsYearly(true);
-				}
-			})
-		);
-
-		Set<MeetingMember> attList = a.getMeetingMembers() == null ? new HashSet<>()
-				: new HashSet<>(a.getMeetingMembers());
-		AtomicReference<String> organizerEmail = new AtomicReference<>();
-
+	private void addOrganizer(Appointment a, CalendarComponent event
+			, AtomicReference<String> organizerEmail, Set<MeetingMember> attList)
+	{
 		//Note this value can be repeated in attendees as well.
 		event.getProperty(Property.ORGANIZER).ifPresent(organizer -> {
 			URI uri = URI.create(organizer.getValue());
@@ -229,14 +193,16 @@ public class IcalUtils {
 				}
 			}
 		});
+	}
 
+	private void addAttendees(Appointment a, CalendarComponent event, String organizer, Set<MeetingMember> attList) {
 		event.getProperties(Property.ATTENDEE).forEach(attendee -> {
 			URI uri = URI.create(attendee.getValue());
 			if (SCHEME_MAILTO.equals(uri.getScheme())) {
 				String email = uri.getSchemeSpecificPart();
 
 				Optional<Role> role = attendee.getParameter(Role.CHAIR.getName());
-				if (role.isPresent() && role.get().getValue().equals(Role.CHAIR.getValue()) && email.equals(organizerEmail.get())) {
+				if (role.isPresent() && role.get().getValue().equals(Role.CHAIR.getValue()) && email.equals(organizer)) {
 					return;
 				}
 
@@ -245,11 +211,52 @@ public class IcalUtils {
 					u = userDao.getContact(email, a.getOwner());
 				}
 				attList.add(createMeetingMember(a, u));
-
 			}
 		});
+	}
 
-		a.setMeetingMembers(attList.isEmpty() ? null : new ArrayList<>(attList));
+	/**
+	 * Add properties from the Given VEvent Component to the Appointment
+	 *
+	 * @param a     Appointment to which the properties are to be added
+	 * @param event VEvent to parse properties from.
+	 * @return Updated Appointment
+	 */
+	private Appointment addVEventPropertiesToAppointment(Appointment a, CalendarComponent event) {
+		event.getProperty(Property.UID).ifPresent(uid -> a.setIcalId(uid.getValue()));
+
+		Date d = getDate(event, Property.DTSTART);
+		a.setStart(getDate(event, Property.DTSTART));
+		event.getProperty(Property.DTEND).ifPresentOrElse(dtend -> a.setEnd(getDate(dtend))
+				, () -> a.setEnd(addTimetoDate(d, java.util.Calendar.HOUR_OF_DAY, 1)));
+
+		event.getProperty(Property.DTSTAMP).ifPresent(dtstamp -> a.setInserted(getDate(dtstamp)));
+		event.getProperty(Property.LAST_MODIFIED).ifPresent(lastmod -> a.setUpdated(getDate(lastmod)));
+		event.getProperty(Property.DESCRIPTION).ifPresent(description -> a.setDescription(sanitize(description.getValue())));
+		event.getProperty(Property.SUMMARY).ifPresent(summary -> a.setTitle(summary.getValue()));
+		event.getProperty(Property.LOCATION).ifPresent(location -> a.setLocation(location.getValue()));
+
+		event.getProperty(Property.RRULE).ifPresent(recur ->
+			recur.getParameter("FREQ").ifPresent(freq -> {
+				if (Frequency.DAILY.name().equals(freq.getValue())) {
+					a.setIsDaily(true);
+				} else if (Frequency.WEEKLY.name().equals(freq.getValue())) {
+					a.setIsWeekly(true);
+				} else if (Frequency.MONTHLY.name().equals(freq.getValue())) {
+					a.setIsMonthly(true);
+				} else if (Frequency.YEARLY.name().equals(freq.getValue())) {
+					a.setIsYearly(true);
+				}
+			})
+		);
+
+		Set<MeetingMember> attList = new HashSet<>(a.getMeetingMembers() == null ? List.of() : a.getMeetingMembers());
+		AtomicReference<String> organizerEmail = new AtomicReference<>();
+
+		addOrganizer(a, event, organizerEmail, attList);
+		addAttendees(a, event, organizerEmail.get(), attList);
+
+		a.setMeetingMembers(new ArrayList<>(attList));
 
 		return a;
 	}
