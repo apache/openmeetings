@@ -213,6 +213,8 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 		});
 		outgoingMedia.addMediaFlowInStateChangedListener(evt -> log.warn("Media Flow IN :: {}, {}, {}, sid {}, uid {}"
 				, evt.getState(), evt.getMediaType(), evt.getSource(), sid, uid));
+		outgoingMedia.addMediaStateChangedListener(evt -> log.warn("Media StateChanged :: {}, {}, {}, sid {}, uid {}"
+				, evt.getSource(), evt.getOldState(), evt.getNewState(), sid, uid));
 		if (!sipClient) {
 			addListener(sd.getSid(), sd.getUid(), sdpOffer);
 			addSipProcessor(kRoom.getSipCount());
@@ -329,6 +331,9 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 					.put("uid", uid)
 					.put(PARAM_CANDIDATE, new JSONObject(evt.getCandidate())))
 				);
+		endpoint.addIceComponentStateChangedListener(evt ->
+				log.info("Ice Component change listener state {} ", evt.getState()));
+
 		return endpoint;
 	}
 
@@ -554,6 +559,7 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 					log.info("addIceCandidate iceCandidate while not ready yet, uid: {}, candidate: {}", uid, candidate.getCandidate());
 					candidatesQueue.add(candidate);
 				}
+				log.warn("addCandidate outgoingMedia no WebRtcEndpoint, Add candidate for {}, listener found ? {}", uid);
 				return;
 			}
 			((WebRtcEndpoint)outgoingMedia).addIceCandidate(candidate);
