@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -57,12 +56,8 @@ import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.FormComponent;
 import org.apache.wicket.markup.repeater.Item;
 import org.apache.wicket.markup.repeater.data.DataView;
-import org.apache.wicket.protocol.ws.WebSocketAwareResourceIsolationRequestCycleListener;
-import org.apache.wicket.request.cycle.IRequestCycleListener;
-import org.apache.wicket.request.cycle.RequestCycleListenerCollection;
 import org.apache.wicket.util.string.StringValue;
 import org.apache.wicket.util.tester.FormTester;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.wicketstuff.select2.Settings;
 
@@ -76,18 +71,6 @@ class TestAdminUser extends AbstractWicketTesterTest {
 	private FileItemDao fileDao;
 	@Inject
 	private ExtraMenuDao extraMenuDao;
-
-	@BeforeEach
-	void cleanListeners() {
-		RequestCycleListenerCollection listeners = tester.getApplication().getRequestCycleListeners();
-		for (Iterator<IRequestCycleListener> iter = listeners.iterator(); iter.hasNext();) {
-			IRequestCycleListener l = iter.next();
-			if (l instanceof WebSocketAwareResourceIsolationRequestCycleListener) {
-				listeners.remove(l);
-				break;
-			}
-		}
-	}
 
 	@SuppressWarnings("unchecked")
 	private Item<User> findUser(UsersPanel panel, String login) {

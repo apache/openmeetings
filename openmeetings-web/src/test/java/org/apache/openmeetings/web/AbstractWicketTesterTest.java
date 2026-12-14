@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.Serializable;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -41,6 +42,9 @@ import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.feedback.ExactLevelFeedbackMessageFilter;
 import org.apache.wicket.feedback.FeedbackMessage;
 import org.apache.wicket.protocol.ws.tester.WebSocketTester;
+import org.apache.wicket.protocol.ws.WebSocketAwareResourceIsolationRequestCycleListener;
+import org.apache.wicket.request.cycle.IRequestCycleListener;
+import org.apache.wicket.request.cycle.RequestCycleListenerCollection;
 import org.apache.wicket.util.lang.Args;
 import org.apache.wicket.util.tester.WicketTester;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,9 +98,17 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 		tester = getWicketTester(app);
 		assertNotNull(WebSession.get(), "Web session should not be null");
 		Locale[] locales = Locale.getAvailableLocales();
-		Locale l = locales[RND.nextInt(locales.length)];
-		log.info("{} Locale is selected", l);
-		tester.getSession().setLocale(l);
+		Locale loc = locales[RND.nextInt(locales.length)];
+		log.info("{} Locale is selected", loc);
+		tester.getSession().setLocale(loc);
+		RequestCycleListenerCollection listeners = tester.getApplication().getRequestCycleListeners();
+		for (Iterator<IRequestCycleListener> iter = listeners.iterator(); iter.hasNext();) {
+			IRequestCycleListener listener = iter.next();
+			if (listener instanceof WebSocketAwareResourceIsolationRequestCycleListener) {
+				listeners.remove(listener);
+				break;
+			}
+		}
 	}
 
 	public void login(String login, String password) throws OmException {
