@@ -190,7 +190,7 @@ class TestCalendarService extends CalendarServiceTestBase {
 	}
 
 	@Test
-	void testDelete() {
+	void testDeleteError() {
 		ServiceResult sr = login();
 		Response resp = getClient(getCalendarUrl())
 				.path("/" + Long.MAX_VALUE) //non-existent ID
@@ -198,6 +198,29 @@ class TestCalendarService extends CalendarServiceTestBase {
 				.delete();
 
 		assertNotEquals(Response.Status.OK.getStatusCode(), resp.getStatus(), "Call should NOT be successful");
+	}
+
+	@Test
+	void testDelete() {
+		String sid = loginNewUser();
+
+		JSONObject o = createAppointment("test delete");
+		Response resp1 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid)
+				.form(new Form().param("appointment", o.toString()));
+
+		assertNotNull(resp1, "Valid AppointmentDTO should be returned");
+		assertEquals(Response.Status.OK.getStatusCode(), resp1.getStatus(), "Call should be successful");
+		AppointmentDTO dto = resp1.readEntity(AppointmentDTO.class);
+		assertNotNull(dto, "Valid DTO should be returned");
+
+		Response resp2 = getClient(getCalendarUrl())
+				.path("/" + dto.getId())
+				.query("sid", sid)
+				.delete();
+
+		assertEquals(Response.Status.OK.getStatusCode(), resp2.getStatus(), "Call should be successful");
 	}
 
 	@Test

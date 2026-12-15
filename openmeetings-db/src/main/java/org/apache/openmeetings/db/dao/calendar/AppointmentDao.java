@@ -21,6 +21,7 @@ package org.apache.openmeetings.db.dao.calendar;
 import static java.util.UUID.randomUUID;
 import static org.apache.commons.lang3.Strings.CS;
 import static org.apache.openmeetings.db.util.DaoHelper.only;
+import static org.apache.openmeetings.db.util.DaoHelper.single;
 import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_CALENDAR_ROOM_CAPACITY;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.PARAM_USER_ID;
@@ -131,9 +132,13 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 		Room r = app.getRoom();
 		if (r.getId() == null) {
 			r.setName(app.getTitle());
+			r.setAppointment(true);
+			r.setIspublic(false);
+			r.setOwnerId(app.getOwner().getId());
 			r.setCapacity(cfgDao.getLong(CONFIG_CALENDAR_ROOM_CAPACITY, 50L));
 		}
 		app.setRoom(roomDao.update(r, userId));
+		em.flush(); // saving room to DB
 		final boolean newApp = app.getId() == null;
 		Appointment a0 = get(app.getId());
 		if (a0 != null) {
@@ -168,11 +173,17 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 		if (a == null || a.getId() == null) {
 			return;
 		}
+		if (a.getRoom().isAppointment()) {
+			long count = countByRoom(a.getRoom().getId(), a.getId());
+			if (count == 0) {
+				roomDao.delete(a.getRoom(), userId);
+				em.flush();  // saving room to DB
+			} else {
+				log.warn("Skip deleting: More than one appointment bound to appointment-special-room");
+			}
+		}
 		a.setDeleted(true);
 		a.setMeetingMembers(null);
-		if (a.getRoom().isAppointment()) {
-			a.getRoom().setDeleted(true);
-		}
 		update(a, userId);
 	}
 
@@ -219,30 +230,24 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 
 	// ---------------------------------------------------------------------------------------------
 	public Appointment getByRoom(Long userId, Long roomId) {
-		try {
-			List<Appointment> list = em.createNamedQuery("getAppointmentByOwnerRoomId", Appointment.class)
+		return single(em.createNamedQuery("getAppointmentByOwnerRoomId", Appointment.class)
 					.setParameter(PARAM_USER_ID, userId)
 					.setParameter("roomId", roomId)
-					.getResultList();
-
-			return list.isEmpty() ? null : list.get(0);
-		} catch (Exception e) {
-			log.error("[getByRoom]", e);
-			return null;
-		}
+					.getResultList());
 	}
 
 	public Appointment getByRoom(Long roomId) {
-		List<Appointment> list = em.createNamedQuery("getAppointmentByRoomId", Appointment.class)
+		return single(em.createNamedQuery("getAppointmentByRoomId", Appointment.class)
+				.setParameter("excludeId", null)
 				.setParameter("roomId", roomId)
-				.getResultList();
+				.getResultList());
+	}
 
-		Appointment a = list.isEmpty() ? null : list.get(0);
-		if (a != null && !a.getRoom().isAppointment()) {
-			throw new RuntimeException("Room " + a.getRoom().getName() + " isnt part of an appointed meeting");
-		}
-
-		return a;
+	public long countByRoom(Long roomId, Long excludeId) {
+		return em.createNamedQuery("countAppointmentByRoomId", Long.class)
+				.setParameter("excludeId", excludeId)
+				.setParameter("roomId", roomId)
+				.getSingleResult();
 	}
 
 	//Calendar Related Methods

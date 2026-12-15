@@ -24,8 +24,10 @@ import static org.apache.openmeetings.web.AbstractOmServerTest.createUser;
 import static org.apache.openmeetings.web.AbstractOmServerTest.getUser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.stream.Collector;
 import java.util.stream.Stream;
 
+import org.apache.openmeetings.db.dao.calendar.AppointmentDao;
 import org.apache.openmeetings.db.dao.file.FileItemDao;
 import org.apache.openmeetings.db.dao.record.RecordingDao;
 import org.apache.openmeetings.db.dao.room.RoomDao;
@@ -370,5 +373,130 @@ class TestCalendarServiceRoom extends CalendarServiceTestBase {
 
 		Room r2 = roomDao.get(r.getId());
 		assertEquals(roomName, r2.getName(), "Room name should be preserved");
+	}
+
+	@Test
+	void testReuseAppointmentRoom() {
+		User u1 = getUser(randomUUID().toString());
+		String sid1 = loginUser(u1);
+
+		User u2 = getUser(randomUUID().toString());
+		String sid2 = loginUser(u2);
+
+		JSONObject u1Appt = createAppointment("U1 event")
+				.put("meetingMembers", new JSONArray()
+						.put(new JSONObject()
+								.put("userId", u2.getId())));
+		Response resp1 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid1)
+				.form(new Form().param("appointment", u1Appt.toString()));
+		assertNotNull(resp1, "Valid AppointmentDTO should be returned");
+		assertEquals(Response.Status.OK.getStatusCode(), resp1.getStatus(), "Call should be successful");
+		AppointmentDTO dto1 = resp1.readEntity(AppointmentDTO.class);
+		assertNotNull(dto1, "Valid DTO should be returned");
+		assertNotNull(dto1.getId(), "DTO id should be valid");
+		assertNotNull(dto1.getRoom(), "Appointment should have a room");
+		assertNotNull(dto1.getRoom().getId(), "Room Must have ID");
+
+		JSONObject u2Appt = createAppointment("U2 event");
+		JSONObject jsonRoom = u2Appt.getJSONObject("room");
+		jsonRoom.put("id", dto1.getRoom().getId());
+
+		Response resp2 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid2)
+				.form(new Form().param("appointment", u2Appt.toString()));
+		assertNotNull(resp2, "Valid AppointmentDTO should be returned");
+		assertNotEquals(Response.Status.OK.getStatusCode(), resp2.getStatus(), "Call should be successful");
+	}
+
+	@Test
+	void testCreateIntoExistingAppointmentRoom() throws Exception {
+		User u1 = getUser(randomUUID().toString());
+		String sid1 = loginUser(u1);
+
+		JSONObject u1Appt = createAppointment("U1 event");
+		Response resp1 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid1)
+				.form(new Form().param("appointment", u1Appt.toString()));
+		assertEquals(Response.Status.OK.getStatusCode(), resp1.getStatus(), "Call should be successful");
+		AppointmentDTO dto1 = resp1.readEntity(AppointmentDTO.class);
+		assertNotNull(dto1.getId(), "DTO id should be valid");
+		Long roomId = dto1.getRoom().getId();
+		assertNotNull(roomId, "Room should have ID");
+
+		// appointment room is one-shot: a new appointment must not reuse it
+		JSONObject u1Appt2 = createAppointment("U1 event 2");
+		u1Appt2.getJSONObject("room").put("id", roomId);
+		Response resp2 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid1)
+				.form(new Form().param("appointment", u1Appt2.toString()));
+		assertNotEquals(Response.Status.OK.getStatusCode(), resp2.getStatus(), "Creating into an existing appointment room should be rejected");
+	}
+
+	@Test
+	void testInviteeCannotDeleteOwnerAppointment() throws Exception {
+		User u1 = getUser(randomUUID().toString());
+		String sid1 = loginUser(u1);
+		User u2 = getUser(randomUUID().toString());
+		String sid2 = loginUser(u2);
+
+		JSONObject u1Appt = createAppointment("U1 event")
+				.put("meetingMembers", new JSONArray()
+						.put(new JSONObject().put("userId", u2.getId())));
+		Response resp1 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid1)
+				.form(new Form().param("appointment", u1Appt.toString()));
+		assertEquals(Response.Status.OK.getStatusCode(), resp1.getStatus(), "Call should be successful");
+		AppointmentDTO dto1 = resp1.readEntity(AppointmentDTO.class);
+		assertNotNull(dto1.getId(), "DTO id should be valid");
+		Long roomId = dto1.getRoom().getId();
+
+		Response resp2 = getClient(getCalendarUrl())
+				.path("/" + dto1.getId())
+				.query("sid", sid2)
+				.delete();
+		assertNotEquals(Response.Status.OK.getStatusCode(), resp2.getStatus(), "Invitee must not delete the owner appointment");
+
+		Appointment a = getBean(AppointmentDao.class).get(dto1.getId());
+		assertNotNull(a, "Appointment should still exist");
+		assertFalse(a.isDeleted(), "Appointment must not be deleted");
+		assertFalse(getBean(RoomDao.class).get(roomId).isDeleted(), "Owner room must survive");
+	}
+
+	@Test
+	void testInviteeGetByRoomDenied() throws Exception {
+		User u1 = getUser(randomUUID().toString());
+		String sid1 = loginUser(u1);
+		User u2 = getUser(randomUUID().toString());
+		String sid2 = loginUser(u2);
+
+		JSONObject u1Appt = createAppointment("U1 event")
+				.put("meetingMembers", new JSONArray()
+						.put(new JSONObject().put("userId", u2.getId())));
+		Response resp1 = getClient(getCalendarUrl())
+				.path("/")
+				.query("sid", sid1)
+				.form(new Form().param("appointment", u1Appt.toString()));
+		assertEquals(Response.Status.OK.getStatusCode(), resp1.getStatus(), "Call should be successful");
+		AppointmentDTO dto1 = resp1.readEntity(AppointmentDTO.class);
+		assertNotNull(dto1.getId(), "DTO id should be valid");
+
+		AppointmentDTO own = getClient(getCalendarUrl())
+				.path("/room/" + dto1.getRoom().getId())
+				.query("sid", sid1)
+				.get(AppointmentDTO.class);
+		assertNotNull(own, "Owner should retrieve own appointment");
+		assertEquals(dto1.getId(), own.getId(), "Owner appointment id");
+
+		AppointmentDTO inv = getClient(getCalendarUrl())
+				.path("/room/" + dto1.getRoom().getId())
+				.query("sid", sid2)
+				.get(AppointmentDTO.class);
+		assertNull(inv, "Invitee must not retrieve the owner appointment by room id");
 	}
 }

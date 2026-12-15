@@ -68,59 +68,51 @@ import org.apache.openmeetings.db.entity.user.User;
 @NamedQuery(name="getAppointmentById", query="SELECT a FROM Appointment a WHERE a.deleted = false AND a.id = :id")
 @NamedQuery(name="getAppointmentByIdAny", query="SELECT a FROM Appointment a WHERE a.id = :id")
 @NamedQuery(name="getAppointments", query="SELECT a FROM Appointment a WHERE a.deleted = false ORDER BY a.id")
-@NamedQuery(name="appointmentsInRange",
-	query="SELECT a FROM Appointment a "
-		+ "WHERE a.deleted = false "
-		+ "  AND ( "
-		+ "    (a.start BETWEEN :start AND :end) "
-		+ "      OR (a.end BETWEEN :start AND :end) "
-		+ "      OR (a.start < :start AND a.end > :end) "
-		+ "    )"
-		+ "  AND a.owner.id = :userId"
-	)
-@NamedQuery(name="joinedAppointmentsInRange",
-	query="SELECT a FROM MeetingMember mm INNER JOIN mm.appointment a "
-		+ "WHERE mm.deleted = false AND mm.user.id <> a.owner.id AND mm.user.id = :userId "
-		+ "  AND a.id NOT IN (SELECT a.id FROM Appointment a WHERE a.owner.id = :userId)"
-		+ "  AND mm.connectedEvent = false " //connectedEvent is set for the MeetingMember if event is created from "Private Messages", it is weird
-		+ "  AND ( "
-		+ "    (a.start BETWEEN :start AND :end) "
-		+ "      OR (a.end BETWEEN :start AND :end) "
-		+ "      OR (a.start < :start AND a.end > :end) "
-		+ "  )"
-	)
-@NamedQuery(name="appointmentsInRangeRemind",
-	query="SELECT a FROM Appointment a "
-		//only ReminderType simple mail is concerned!
-		+ "WHERE a.deleted = false AND a.reminderEmailSend = false"
-		+ "  AND (a.reminder <> :none) "
-		+ "  AND ( "
-		+ "    (a.start BETWEEN :start AND :end) "
-		+ "      OR (a.end BETWEEN :start AND :end) "
-		+ "      OR (a.start < :start AND a.end > :end) "
-		+ "  )"
-	)
-@NamedQuery(name="getAppointmentByRoomId", query="SELECT a FROM Appointment a WHERE a.room.id = :roomId")
-@NamedQuery(name="getAppointmentByOwnerRoomId", query="SELECT a FROM Appointment a WHERE a.deleted = false AND a.owner.id = :userId AND a.room.id = :roomId")
+@NamedQuery(name="appointmentsInRange", query="""
+	SELECT a
+	FROM Appointment a
+	WHERE
+		a.deleted = false AND a.owner.id = :userId
+		AND """ + Appointment.DATES_CLAUSE)
+//connectedEvent is set for the MeetingMember if event is created from "Private Messages", it is weird
+@NamedQuery(name="joinedAppointmentsInRange", query="""
+	SELECT a
+	FROM MeetingMember mm INNER JOIN mm.appointment a
+	WHERE
+		mm.deleted = false AND mm.user.id <> a.owner.id AND mm.user.id = :userId
+		AND a.id NOT IN (SELECT a.id FROM Appointment a WHERE a.owner.id = :userId)
+		AND mm.connectedEvent = false
+		AND """ + Appointment.DATES_CLAUSE)
+//only ReminderType simple mail is concerned!
+@NamedQuery(name="appointmentsInRangeRemind", query="""
+	SELECT a
+	FROM Appointment a
+	WHERE
+		a.deleted = false AND a.reminderEmailSend = false
+		AND (a.reminder <> :none)
+		AND """ + Appointment.DATES_CLAUSE)
+@NamedQuery(name="countAppointmentByRoomId", query="SELECT COUNT(a) " + Appointment.APPOINTMENT_BY_ROOM_QUERY)
+@NamedQuery(name="getAppointmentByRoomId", query="SELECT a " + Appointment.APPOINTMENT_BY_ROOM_OWNER_QUERY)
+@NamedQuery(name="getAppointmentByOwnerRoomId", query="""
+	SELECT a
+	FROM Appointment a
+	WHERE
+		a.deleted = false
+		AND a.owner.id = :userId
+		AND a.room.id = :roomId""")
 //this query returns duplicates if the user books an appointment with his own user as second meeting-member, swagner 19.02.2012
-@NamedQuery(name="appointmentsInRangeByUser",
-	query="SELECT a FROM MeetingMember mm, IN(mm.appointment) a "
-		+ "WHERE mm.deleted = false AND mm.user.id <> a.owner.id AND mm.user.id = :userId "
-		+ "  AND ( "
-		+ "    (a.start BETWEEN :start AND :end) "
-		+ "      OR (a.end BETWEEN :start AND :end) "
-		+ "      OR (a.start < :start AND a.end > :end) "
-		+ "  )"
-	)
-@NamedQuery(name="appointedRoomsInRangeByUser",
-	query="SELECT a.room FROM MeetingMember mm, IN(mm.appointment) a "
-		+ "WHERE mm.deleted = false AND mm.user.id <> a.owner.id AND mm.user.id = :userId "
-		+ "  AND ( "
-		+ "    (a.start BETWEEN :start AND :end) "
-		+ "      OR (a.end BETWEEN :start AND :end) "
-		+ "      OR (a.start < :start AND a.end > :end) "
-		+ "  )"
-	)
+@NamedQuery(name="appointmentsInRangeByUser", query="""
+	SELECT a
+	FROM MeetingMember mm, IN(mm.appointment) a
+	WHERE
+		mm.deleted = false AND mm.user.id <> a.owner.id AND mm.user.id = :userId
+		AND """ + Appointment.DATES_CLAUSE)
+@NamedQuery(name="appointedRoomsInRangeByUser", query="""
+	SELECT a.room
+	FROM MeetingMember mm, IN(mm.appointment) a
+	WHERE
+		mm.deleted = false AND mm.user.id <> a.owner.id AND mm.user.id = :userId
+		AND """ + Appointment.DATES_CLAUSE)
 @NamedQuery(name="getNextAppointment", query="SELECT a FROM Appointment a WHERE a.deleted = false AND a.start > :start AND a.owner.id = :userId")
 @NamedQuery(name="getAppointmentsByTitle", query="SELECT a FROM Appointment a WHERE a.deleted = false AND a.title LIKE :title AND a.owner.id = :userId")
 
@@ -135,6 +127,21 @@ import org.apache.openmeetings.db.entity.user.User;
 @XmlAccessorType(XmlAccessType.FIELD)
 public class Appointment extends HistoricalEntity {
 	private static final long serialVersionUID = 1L;
+	static final String DATES_CLAUSE = """
+	(
+		(a.start BETWEEN :start AND :end)
+		OR (a.end BETWEEN :start AND :end)
+		OR (a.start < :start AND a.end > :end)
+	)
+	""";
+	static final String APPOINTMENT_BY_ROOM_QUERY = """
+	FROM Appointment a
+	WHERE
+		a.deleted = false
+		AND (:excludeId IS NULL OR a.id <> :excludeId)
+		AND a.room.id = :roomId
+		AND a.room.appointment = true""";
+	static final String APPOINTMENT_BY_ROOM_OWNER_QUERY = APPOINTMENT_BY_ROOM_QUERY + " AND a.room.ownerId = a.owner.id";
 	public static final int REMINDER_NONE_ID = 1;
 	public static final int REMINDER_EMAIL_ID = 2;
 	public static final int REMINDER_ICAL_ID = 3;

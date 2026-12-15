@@ -57,7 +57,8 @@ class TestImportCalendar extends AbstractTestImport {
 		long appCount = appointmentDao.get().size();
 		File apps = new File(getClass().getClassLoader().getResource(BACKUP_ROOT + "calendar/appointements.xml").toURI());
 		backupImport.importAppointments(apps.getParentFile());
-		assertEquals(appCount + 2, appointmentDao.get().size(), "Appointments should be added");
+		// one appointment has no owner, so it is skipped
+		assertEquals(appCount + 1, appointmentDao.get().size(), "Appointments should be added");
 
 		long mmCount = meetingMemberDao.get().size();
 		backupImport.importMeetingMembers(apps.getParentFile());

@@ -76,15 +76,25 @@ import org.apache.openmeetings.db.entity.user.Group;
 })
 @NamedQuery(name = "getNondeletedRooms", query = "SELECT r FROM Room r WHERE r.deleted = false")
 @NamedQuery(name = "getPublicRooms", query = "SELECT r from Room r WHERE r.ispublic = true and r.deleted = false and r.type = :type")
-@NamedQuery(name = "getRoomByOwnerAndTypeId", query = "SELECT r FROM Room as r WHERE r.ownerId = :ownerId "
-				+ "AND r.type = :type AND r.deleted = false")
+@NamedQuery(name = "getRoomByOwnerAndTypeId", query = """
+	SELECT r
+	FROM Room as r
+	WHERE
+		r.ownerId = :ownerId AND r.type = :type
+		AND r.deleted = false AND r.appointment = false""")
 @NamedQuery(name = "selectMaxFromRooms", query = "SELECT COUNT(r.id) from Room r WHERE r.deleted = false AND r.name LIKE :search ")
-@NamedQuery(name = "getExternalRoom", query = "SELECT rg.room FROM RoomGroup rg WHERE "
-		+ "rg.group.deleted = false AND rg.group.external = true AND rg.group.name = :externalType "
-		+ "AND rg.room.deleted = false AND rg.room.type = :type AND rg.room.externalId = :externalId")
-@NamedQuery(name = "getExternalRoomNoType", query = "SELECT rg.room FROM RoomGroup rg WHERE "
-		+ "rg.group.deleted = false AND rg.group.external = true AND rg.group.name = :externalType "
-		+ "AND rg.room.deleted = false AND rg.room.externalId = :externalId")
+@NamedQuery(name = "getExternalRoom", query = """
+	SELECT rg.room
+	FROM RoomGroup rg
+	WHERE
+		rg.group.deleted = false AND rg.group.external = true AND rg.group.name = :externalType
+		AND rg.room.deleted = false AND rg.room.type = :type AND rg.room.externalId = :externalId""")
+@NamedQuery(name = "getExternalRoomNoType", query = """
+	SELECT rg.room
+	FROM RoomGroup rg
+	WHERE
+		rg.group.deleted = false AND rg.group.external = true AND rg.group.name = :externalType
+		AND rg.room.deleted = false AND rg.room.externalId = :externalId""")
 @NamedQuery(name = "getPublicRoomsOrdered", query = "SELECT r from Room r WHERE r.ispublic= true AND r.deleted= false AND r.appointment = false ORDER BY r.name ASC")
 @NamedQuery(name = "getRoomById", query = "SELECT r FROM Room r WHERE r.deleted = false AND r.id = :id")
 @NamedQuery(name = "getRoomsByIds", query = "SELECT r FROM Room r WHERE r.deleted = false AND r.id IN :ids")
@@ -92,9 +102,12 @@ import org.apache.openmeetings.db.entity.user.Group;
 @NamedQuery(name = "getSipRoomIdsByIds", query = "SELECT r.id FROM Room r WHERE r.deleted = false AND r.sipEnabled = true AND r.id IN :ids")
 @NamedQuery(name = "countRooms", query = "SELECT COUNT(r) FROM Room r WHERE r.deleted = false")
 @NamedQuery(name = "getBackupRooms", query = "SELECT r FROM Room r ORDER BY r.id")
-@NamedQuery(name = "getGroupRooms", query = "SELECT DISTINCT rg.room FROM RoomGroup rg LEFT JOIN FETCH rg.room "
-		+ "WHERE rg.group.id = :groupId AND rg.room.deleted = false AND rg.room.appointment = false "
-		+ "ORDER BY rg.room.name ASC")
+@NamedQuery(name = "getGroupRooms", query = """
+	SELECT DISTINCT rg.room
+	FROM RoomGroup rg LEFT JOIN FETCH rg.room
+	WHERE
+		rg.group.id = :groupId AND rg.room.deleted = false AND rg.room.appointment = false
+	ORDER BY rg.room.name ASC""")
 @Table(name = "room", indexes = {
 		@Index(name = "room_name_idx", columnList = "name")
 })

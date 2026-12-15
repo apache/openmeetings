@@ -320,8 +320,9 @@ public class CalendarWebService extends BaseWebService {
 					return false;
 				}
 				RoomDTO room = appointment.getRoom();
+				Room r = null;
 				if (room.getId() != null) {
-					Room r = roomDao.get(room.getId());
+					r = roomDao.get(room.getId());
 					if (!manager.isAllowedToUser(r, u)) {
 						return false;
 					}
@@ -336,9 +337,16 @@ public class CalendarWebService extends BaseWebService {
 				if (appointment.getId() != null) {
 					Appointment a = dao.get(appointment.getId());
 					appointment.setOwner(new UserDTO(a.getOwner()));
-					return a.getOwner().getId().equals(u.getId());
+					if (!a.getOwner().getId().equals(u.getId())) {
+						return false;
+					}
 				} else if (!AuthLevelUtil.hasWebServiceLevel(u.getRights())) {
 					appointment.setOwner(new UserDTO(u));
+				}
+				if (r != null && r.isAppointment()
+						&& (appointment.getId() == null || dao.countByRoom(r.getId(), appointment.getId()) > 0))
+				{
+					return false;
 				}
 				return true;
 			}, sd -> {

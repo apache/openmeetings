@@ -819,12 +819,17 @@ public class BackupImport {
 
 					// We need to reset this as openJPA reject to store them otherwise
 					a.setId(null);
-					if (a.getOwner() != null && a.getOwner().getId() == null) {
-						a.setOwner(null);
+					if (a.getOwner() == null || a.getOwner().getId() == null) {
+						log.warn("Appointment without owner was found, skipping: {}", a);
+						return;
 					}
 					if (a.getRoom() == null || a.getRoom().getId() == null) {
 						log.warn("Appointment without room was found, skipping: {}", a);
 						return;
+					}
+					if (a.getRoom().isAppointment()) {
+						a.getRoom().setIspublic(false);
+						a.getRoom().setOwnerId(a.getOwner().getId());
 					}
 					if (a.getStart() == null || a.getEnd() == null) {
 						log.warn("Appointment without start/end time was found, skipping: {}", a);
