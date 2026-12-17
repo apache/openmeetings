@@ -87,4 +87,5 @@ module org.apache.openmeetings.web {
 	requires io.prometheus.metrics.core;
 	requires io.prometheus.metrics.model;
 	requires io.prometheus.metrics.exporter.servlet.jakarta;
+	requires java.desktop;
 }

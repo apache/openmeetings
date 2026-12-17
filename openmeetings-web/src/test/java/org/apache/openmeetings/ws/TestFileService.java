@@ -29,6 +29,7 @@ import static org.apache.openmeetings.web.AbstractOmServerTest.getUser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
@@ -55,6 +56,8 @@ import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.test.NonJenkinsTest;
 import org.apache.wicket.util.encoding.UrlEncoder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import jakarta.ws.rs.core.Response;
 
@@ -146,7 +149,7 @@ class TestFileService extends AbstractWebServiceTest {
 		FileItem adminFolder = createFolder(prefix + " Folder", patcher, admin.getId());
 		adminFolder.setParentId(parent3.getId());
 		fileDao.update(adminFolder);
-		//
+
 		FileItem adminFile = new FileItem();
 		adminFile.setName(prefix + " File");
 		adminFile.setType(BaseFileItem.Type.POLL_CHART);
@@ -177,31 +180,146 @@ class TestFileService extends AbstractWebServiceTest {
 		assertFalse(list.isEmpty());
 	}
 
-	@Test
-	void testGetRoomByParent() {
-		UserDao userDao = getBean(UserDao.class);
-		User admin = userDao.getByLogin(ADMIN_USERNAME, User.Type.USER, null);
-		FileItem adminFolder = prepareGetParent(admin, "Admin", fi -> fi.setOwnerId(admin.getId()));
-
+	private User newUser(UserDao userDao, String uuid, String grp) {
 		Group g = new Group();
-		g.setName("group_testGetRoomByParent");
+		g.setName(grp);
 		getBean(GroupDao.class).update(g, null);
+		User u = getUser(uuid);
+		u.addGroup(g);
+		return createUser(userDao, u);
+	}
+
+	private User userInGroup(Group g) {
 		User u = getUser(randomUUID().toString());
 		u.addGroup(g);
-		u = createUser(userDao, u);
+		return createUser(getBean(UserDao.class), u);
+	}
 
-		RoomDao roomDao = getBean(RoomDao.class);
-		Room myRoom = roomDao.getMyRooms(admin.getId(), "conference", "restricted").get(0);
-		accessRoomByParentDenied(-2l, myRoom.getId(), u.getLogin(), createPass());
+	private User admin() {
+		return getBean(UserDao.class).getByLogin(ADMIN_USERNAME, User.Type.USER, null);
+	}
+
+	private Room adminRestrictedRoom() {
+		return getBean(RoomDao.class).getMyRooms(admin().getId(), "conference", "restricted").get(0);
+	}
+
+	@Test
+	void testGetRoomByParentRoomDenied() {
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_testGetRoomByParentRoomDenied");
+		accessRoomByParentDenied(-2L, adminRestrictedRoom().getId(), u.getLogin(), createPass());
+	}
+
+	@Test
+	void testGetRoomByParentOwnerFolder() {
+		User admin = admin();
+		FileItem adminFolder = prepareGetParent(admin, "Admin", fi -> fi.setOwnerId(admin.getId()));
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_testGetRoomByParentOwner");
 		accessRoomByParentDenied(adminFolder.getId(), 5, u.getLogin(), createPass());
 		accessRoomByParentGranted(adminFolder.getId(), 5, ADMIN_USERNAME, USER_PASS);
+	}
 
-		FileItem groupFolder = prepareGetParent(admin, "Group", fi -> fi.setGroupId(g.getId()));
+	@Test
+	void testGetRoomByParentGroupFolder() {
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_testGetRoomByParentGroup");
+		FileItem groupFolder = prepareGetParent(admin(), "Group", fi -> fi.setGroupId(u.getGroupUsers().getFirst().getGroup().getId()));
 		accessRoomByParentDenied(groupFolder.getId(), 5, ADMIN_USERNAME, USER_PASS);
 		accessRoomByParentGranted(groupFolder.getId(), 5, u.getLogin(), createPass());
+	}
 
-		FileItem roomFolder = prepareGetParent(admin, "Room5", fi -> fi.setRoomId(5L));
+	@Test
+	void testGetRoomByParentRoomFolder() {
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_testGetRoomByParentRoom");
+		FileItem roomFolder = prepareGetParent(admin(), "Room5", fi -> fi.setRoomId(5L));
 		accessRoomByParentDenied(roomFolder.getId(), 4, ADMIN_USERNAME, USER_PASS);
 		accessRoomByParentGranted(roomFolder.getId(), 5, u.getLogin(), createPass());
+	}
+
+	@Test
+	void testGetRoomByParent1() {
+		UserDao userDao = getBean(UserDao.class);
+		User admin = userDao.getByLogin(ADMIN_USERNAME, User.Type.USER, null);
+		RoomDao roomDao = getBean(RoomDao.class);
+		Room myRoom = roomDao.getMyRooms(admin.getId(), "conference", "restricted").get(0);
+		FileItem roomFolder = prepareGetParent(admin, "Room" + myRoom.getId(), fi -> fi.setRoomId(myRoom.getId()));
+
+		User u = newUser(userDao, randomUUID().toString(), "group_testGetRoomByParent");
+		accessRoomByParentDenied(roomFolder.getId(), myRoom.getId(), u.getLogin(), createPass());
+	}
+
+	@Test
+	void testGetRoomByParentRoomOwnerGranted() {
+		Room myRoom = adminRestrictedRoom();
+		FileItem roomFolder = prepareGetParent(admin(), "OwnerRoom" + myRoom.getId(), fi -> fi.setRoomId(myRoom.getId()));
+		accessRoomByParentGranted(roomFolder.getId(), myRoom.getId(), ADMIN_USERNAME, USER_PASS);
+	}
+
+	@Test
+	void testGetRoomByParentRoomGroupGranted() {
+		User admin = admin();
+		Group g = new Group();
+		g.setName("group_testGetRoomByParentRoomGroup");
+		getBean(GroupDao.class).update(g, null);
+		Room room = new Room();
+		room.setName("groupRoom_testGetRoomByParentRoomGroup");
+		room.setType(Room.Type.CONFERENCE);
+		room.setIspublic(false);
+		room.setOwnerId(admin.getId());
+		room.addGroup(g);
+		getBean(RoomDao.class).update(room, admin.getId());
+
+		User u = userInGroup(g);
+		FileItem roomFolder = prepareGetParent(admin, "GroupRoom" + room.getId(), fi -> fi.setRoomId(room.getId()));
+		accessRoomByParentGranted(roomFolder.getId(), room.getId(), u.getLogin(), createPass());
+	}
+
+	private enum FolderAccess {
+		OWNER,
+		GROUP;
+	}
+
+	@ParameterizedTest
+	@EnumSource(FolderAccess.class)
+	void testGetRoomByParentFolderVisibleButNoRoomAccess(FolderAccess access) {
+		Room myRoom = adminRestrictedRoom();
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_testGetRoomByParentNoRoomAccess");
+		FileItem folder = prepareGetParent(u, access.name() + myRoom.getId(), fi -> {
+			if (FolderAccess.OWNER == access) {
+				fi.setOwnerId(u.getId());
+				fi.setRoomId(myRoom.getId());
+			} else {
+				fi.setGroupId(u.getGroupUsers().getFirst().getGroup().getId());
+			}
+		});
+		accessRoomByParentDenied(folder.getId(), myRoom.getId(), u.getLogin(), createPass());
+	}
+
+	@Test
+	void testGetRoomByParentOwnFiles() {
+		Room myRoom = adminRestrictedRoom();
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_testGetRoomByParentOwnFiles");
+		FileItem ownFile = createFolder("ownFile_" + randomUUID(), fi -> {
+			fi.setType(BaseFileItem.Type.POLL_CHART);
+			fi.setOwnerId(u.getId());
+		}, u.getId());
+		getBean(FileItemDao.class).update(ownFile);
+
+		ServiceResult r = login(u.getLogin(), createPass());
+		Collection<? extends FileItemDTO> list = getClient(getFileUrl())
+				.path("/room/" + myRoom.getId() + "/" + String.valueOf(-1L))
+				.query("sid", r.getMessage())
+				.getCollection(FileItemDTO.class);
+		assertTrue(list.stream().anyMatch(f -> ownFile.getName().equals(f.getName())), "Own file should be listed");
+	}
+
+	@Test
+	void testGetRoomByParentNoRoomRightDenied() {
+		Group g = new Group();
+		g.setName("group_testGetRoomByParentNoRoomRight");
+		g = getBean(GroupDao.class).update(g, null);
+		User u = getUser(randomUUID().toString());
+		u.addGroup(g);
+		u.getRights().remove(User.Right.ROOM);
+		createUser(getBean(UserDao.class), u);
+		accessRoomByParentDenied(-1L, 5, u.getLogin(), createPass());
 	}
 }

@@ -337,10 +337,12 @@ public class FileWebService extends BaseWebService {
 				if (parentId == -1) {
 					// will get files by owner
 					return true;
-				} else if (parentId < 0) {
-					// will get files by room
-					return roomManager.isAllowedToUser(roomDao.get(roomId), userDao.get(userId));
 				}
+				// parentId < 0 will get ALL files by Room
+				if (!roomManager.isAllowedToUser(roomDao.get(roomId), userDao.get(userId))) {
+					return false;
+				}
+				// parentId > 0 will get files by Room and Parent
 				return fileDao.isAllowedToUser(fileDao.getRoot(parentId), roomId, userId);
 			}, sd -> {
 				List<FileItem> list;

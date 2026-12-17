@@ -209,7 +209,7 @@ public abstract class AbstractOmServerTest {
 		return getUser(randomUUID().toString());
 	}
 
-	protected static String getLogin(String uid) {
+	public static String getLogin(String uid) {
 		return "login" + uid;
 	}
 
