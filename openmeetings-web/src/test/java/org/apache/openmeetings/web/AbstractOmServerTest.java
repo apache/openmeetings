@@ -55,7 +55,6 @@ import org.apache.openmeetings.util.OmFileHelper;
 import org.apache.tomcat.util.scan.Constants;
 import org.apache.wicket.application.IComponentInstantiationListener;
 import org.apache.wicket.injection.IFieldValueFactory;
-import org.apache.wicket.spring.ISpringContextLocator;
 import org.apache.wicket.spring.injection.annot.AnnotProxyFieldValueFactory;
 import org.apache.wicket.spring.injection.annot.SpringComponentInjector;
 import org.junit.jupiter.api.AfterEach;
