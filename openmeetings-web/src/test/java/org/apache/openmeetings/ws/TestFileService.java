@@ -251,6 +251,7 @@ class TestFileService extends AbstractWebServiceTest {
 		Room myRoom = adminRestrictedRoom();
 		FileItem roomFolder = prepareGetParent(admin(), "OwnerRoom" + myRoom.getId(), fi -> fi.setRoomId(myRoom.getId()));
 		accessRoomByParentGranted(roomFolder.getId(), myRoom.getId(), ADMIN_USERNAME, USER_PASS);
+		accessRoomByParentGranted(-2L, myRoom.getId(), ADMIN_USERNAME, USER_PASS);
 	}
 
 	@Test
