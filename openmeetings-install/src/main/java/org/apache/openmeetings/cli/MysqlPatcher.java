@@ -29,8 +29,8 @@ public class MysqlPatcher extends ConnectionPropertiesPatcher {
 	static final String TZ_PARAM = "serverTimezone";
 
 	@Override
-	protected String getUrl(String inUrl, String host, String inPort, String inDb) {
-		Url url = Url.parse(inUrl);
+	protected String getUrl(String urlStr, String host, String inPort, String inDb) {
+		Url url = Url.parse(urlStr.startsWith("jdbc:") ? urlStr.substring(5) : urlStr);
 		url.setHost(host);
 		url.setPort((inPort == null) ? 3306 : Integer.valueOf(inPort));
 		url.getSegments().set(1, (inDb == null) ? DEFAULT_DB_NAME : inDb);
@@ -39,6 +39,6 @@ public class MysqlPatcher extends ConnectionPropertiesPatcher {
 		if (tz.isEmpty()) {
 			url.setQueryParameter(TZ_PARAM, TimeZone.getDefault().getID());
 		}
-		return url.toString(Url.StringMode.FULL);
+		return "jdbc:" + url.toString(Url.StringMode.FULL);
 	}
 }
