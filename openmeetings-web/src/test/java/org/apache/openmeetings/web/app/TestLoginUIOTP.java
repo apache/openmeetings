@@ -135,6 +135,12 @@ class TestLoginUIOTP extends AbstractWicketTesterTest {
 	}
 
 	@Test
+	void otpQr() {
+		String qr = otpManager.getQr("email@local", GCLIENT_SECRET);
+		assertTrue(qr.startsWith("data:image/png;base64,"), "Valid PNG should be generated: " + qr);
+	}
+
+	@Test
 	void otpFallbackPositive() {
 		User otp = userDao.getByLogin(getLogin(OTP_USER_UUID), User.Type.USER, null);
 		assertNotNull(otp, "User must exist");
