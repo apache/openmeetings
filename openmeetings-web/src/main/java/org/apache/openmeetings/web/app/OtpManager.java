@@ -83,7 +83,8 @@ public class OtpManager implements IOtpManager {
 		TimeProvider timeProvider;
 		try {
 			timeProvider = new NtpTimeProvider(ntpServer, ntpTimeout);
-		} catch (UnknownHostException e) {
+			timeProvider.getTime(); // will set it if it's working
+		} catch (Exception e) {
 			log.error("Unable to create NTP time provider, fallback to system, Please CHECK your setup", e);
 			timeProvider = new SystemTimeProvider();
 		}

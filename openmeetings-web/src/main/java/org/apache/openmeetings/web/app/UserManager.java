@@ -386,7 +386,8 @@ public class UserManager implements IUserManager {
 		}, null);
 	}
 
-	private static Map<String, String> getInitParams(final OAuthServer s) {
+	// package private for testing
+	static Map<String, String> getInitParams(final OAuthServer s) {
 		Map<String, String> params = new HashMap<>();
 		params.put("{$client_id}", s.getClientId());
 		params.put("{$redirect_uri}", getRedirectUri(s));
@@ -401,7 +402,8 @@ public class UserManager implements IUserManager {
 		throw new RedirectToUrlException(authUrl);
 	}
 
-	private static String prepareUrl(String urlTemplate, Map<String, String> params) {
+	// package private for testing
+	static String prepareUrl(String urlTemplate, Map<String, String> params) {
 		String result = urlTemplate;
 		for (Entry<String, String> e : params.entrySet()) {
 			if (e.getValue() != null) {
@@ -420,7 +422,8 @@ public class UserManager implements IUserManager {
 		return result;
 	}
 
-	private static Map<String, String> getParams(final OAuthServer s, String code, AuthInfo authInfo) {
+	// package private for testing
+	static Map<String, String> getParams(final OAuthServer s, String code, AuthInfo authInfo) {
 		Map<String, String> params = getInitParams(s);
 		params.put("{$client_id}", s.getClientId());
 		params.put("{$client_secret}", s.getClientSecret());
@@ -538,7 +541,8 @@ public class UserManager implements IUserManager {
 		}
 	}
 
-	private static class AuthInfo {
+	//package private for testing
+	static class AuthInfo {
 		final String accessToken;
 		final String refreshToken;
 		final String tokenType;

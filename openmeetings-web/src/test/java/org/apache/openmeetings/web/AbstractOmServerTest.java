@@ -21,14 +21,21 @@ package org.apache.openmeetings.web;
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.db.util.ApplicationHelper.ensureApplication;
 import static org.apache.openmeetings.test.Utils.getTestCoordinates;
+import static org.apache.openmeetings.util.ImportHelper.getPrivateValue;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.DEFAULT_CONTEXT_NAME;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getCryptClassName;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getWicketApplicationName;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.setWicketApplicationName;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.spy;
 
+import java.io.Serializable;
+import java.lang.reflect.Field;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
 import java.util.Random;
 
 import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
@@ -46,13 +53,18 @@ import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.util.CalendarHelper;
 import org.apache.openmeetings.util.OmFileHelper;
 import org.apache.tomcat.util.scan.Constants;
+import org.apache.wicket.application.IComponentInstantiationListener;
+import org.apache.wicket.injection.IFieldValueFactory;
+import org.apache.wicket.spring.ISpringContextLocator;
+import org.apache.wicket.spring.injection.annot.AnnotProxyFieldValueFactory;
+import org.apache.wicket.spring.injection.annot.SpringComponentInjector;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
+import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
 
 import jakarta.inject.Inject;
@@ -72,6 +84,8 @@ public abstract class AbstractOmServerTest {
 	public static final String UNIT_TEST_ARAB_EXT_TYPE = "النُّجُومُ الخَمْسَةِ";
 	public static final Random RND = new Random();
 
+	@Inject
+	protected ApplicationContext ctx;
 	@Inject
 	protected AppointmentDao appointmentDao;
 	@Inject
@@ -204,6 +218,14 @@ public abstract class AbstractOmServerTest {
 		return String.format("email%s@local", uid);
 	}
 
+	protected static String getFirstname(String uid) {
+		return "firstname" + uid;
+	}
+
+	protected static String getLastname(String uid) {
+		return "lastname" + uid;
+	}
+
 	public static String createPass() {
 		return "pass1_!@#$%_A";
 	}
@@ -211,8 +233,8 @@ public abstract class AbstractOmServerTest {
 	public static User getUser(String uuid) {
 		User u = new User();
 		// add user
-		u.setFirstname("firstname" + uuid);
-		u.setLastname("lastname" + uuid);
+		u.setFirstname(getFirstname(uuid));
+		u.setLastname(getLastname(uuid));
 		u.setLogin(getLogin(uuid));
 		u.setAddress(new Address());
 		u.getAddress().setEmail(getEmail(uuid));
@@ -275,5 +297,64 @@ public abstract class AbstractOmServerTest {
 		user = userDao.update(user, ownerId);
 		assertNotNull(user, "Cann't add user");
 		return user;
+	}
+
+	protected class SpyPatcher implements Serializable {
+		private transient Map<Class<?>, Object> spies = new HashMap<>();
+		private transient SpringComponentInjector appSpringInjector = null;
+		private transient SpringComponentInjector patchedSpringInjector = null;
+		private transient IFieldValueFactory appValueFactory;
+		private transient ISpringContextLocator locator = new ISpringContextLocator() {
+			@Override
+			public ApplicationContext getSpringContext() {
+				return ctx;
+			}
+		};
+		private transient IFieldValueFactory patchedValueFactory = new AnnotProxyFieldValueFactory(locator, true) {
+			@Override
+			public Object getFieldValue(final Field field, final Object fieldOwner) {
+				Object spy = getSpy(field.getType());
+				if (spy != null) {
+					return spy;
+				} else {
+					return appValueFactory.getFieldValue(field, fieldOwner);
+				}
+			}
+		};
+
+		public SpyPatcher(Object ...objects) {
+			if (objects != null) {
+				for (Object o : objects) {
+					spies.put(o.getClass(), spy(o));
+				}
+			}
+			patchedSpringInjector = new SpringComponentInjector(app, ctx, true) {
+				@Override
+				protected void inject(final Object object, final IFieldValueFactory factory) {
+					super.inject(object, patchedValueFactory);
+				}
+			};
+			for (Iterator<IComponentInstantiationListener> it = app.getComponentInstantiationListeners().iterator(); it.hasNext();) {
+				IComponentInstantiationListener item = it.next();
+				if (item instanceof SpringComponentInjector s) {
+					appSpringInjector = s;
+					break;
+				}
+			}
+			appValueFactory = getPrivateValue(appSpringInjector, "fieldValueFactory", IFieldValueFactory.class);
+			app.getComponentInstantiationListeners().remove(appSpringInjector);
+			app.getComponentInstantiationListeners().add(patchedSpringInjector);
+		}
+
+		@SuppressWarnings("unchecked")
+		public <T> T getSpy(Class<T> clazz) {
+			return (T)spies.get(clazz);
+		}
+
+		public void destroy() {
+			app.getComponentInstantiationListeners().remove(patchedSpringInjector);
+			app.getComponentInstantiationListeners().add(appSpringInjector);
+			spies.clear();
+		}
 	}
 }

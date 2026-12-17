@@ -148,7 +148,7 @@
 		<sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
 		<sonar.dynamicAnalysis>reuseReports</sonar.dynamicAnalysis>
 		<sonar.junit.reportPaths>target/surefire-reports</sonar.junit.reportPaths>
-		<jacoco.binary.path>${project.basedir}/../target/jacoco.exec</jacoco.binary.path>
+		<jacoco.binary.path>${project.rootDirectory}/target/jacoco.exec</jacoco.binary.path>
 		<excluded.test.groups>heavy-test</excluded.test.groups>
 		<license.excludedScopes>test</license.excludedScopes>
 		<db_user></db_user>

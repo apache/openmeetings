@@ -91,7 +91,9 @@ public class OtpDialog extends Modal<User> {
 			super.onInitialize();
 			add(feedback.setOutputMarkupId(true));
 			add(otpField.setModelObject("")
-					.setLabel(Model.of(getString("otp.label") + "/" + getString("otp.fallback.label"))));
+					.setLabel(Model.of(getString("otp.label") + "/" + getString("otp.fallback.label")))
+					.setOutputMarkupId(true)
+			);
 			add(new AjaxButton("submit") { //FAKE button so "submit-on-enter" works as expected
 				private static final long serialVersionUID = 1L;
 

@@ -94,7 +94,7 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 	}
 
 	@BeforeEach
-	public void setUp() {
+	public void testerSetup() {
 		tester = getWicketTester(app);
 		assertNotNull(WebSession.get(), "Web session should not be null");
 		Locale[] locales = Locale.getAvailableLocales();
