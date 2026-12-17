@@ -190,7 +190,7 @@ public class StreamProcessor {
 	@TimedApplication
 	public void onToggleActivity(Client c, Activity a) {
 		log.info("PARTICIPANT {}: trying to toggle activity {}", c, a);
-		if (!kHandler.isConnected() || c.isAllowed(a)) {
+		if (!kHandler.isConnected() || !c.isAllowed(a)) {
 			return;
 		}
 
