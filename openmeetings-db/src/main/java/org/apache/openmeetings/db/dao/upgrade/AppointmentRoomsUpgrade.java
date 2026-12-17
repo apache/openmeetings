@@ -36,11 +36,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-// one-shot data fix for appointment rooms created before owner_id was populated, safe to re-run
+/**
+ * one-shot data fix for appointment rooms created before owner_id was populated, safe to re-run
+ * @deprecated was created to perform "inline" data update, Must be dropped in future versions
+ */
 @Service
 @Deprecated(since = "9.3.0", forRemoval = true)
 class AppointmentRoomsUpgrade {
 	private static final Logger log = LoggerFactory.getLogger(AppointmentRoomsUpgrade.class);
+	private static final String SELECT_QUERY = """
+		SELECT r.id, a.owner.id
+		FROM Appointment a JOIN a.room r
+		WHERE r.deleted = false AND r.appointment = true
+			AND r.ownerId IS NULL AND a.deleted = false
+		ORDER BY a.id""";
+	private static final String UPDATE_QUERY = """
+		UPDATE Room r
+		SET r.ownerId = :ownerId, r.ispublic = false
+		WHERE r.id IN :ids""";
 	private static final int BACKFILL_CHUNK_SIZE = 500;
 
 	@PersistenceContext
@@ -60,11 +73,7 @@ class AppointmentRoomsUpgrade {
 				log.debug("[performUpdate] Room(s) {} updated", sublist);
 				try {
 					updated += transactionTemplate.execute(status -> {
-						return em.createQuery("""
-								UPDATE Room r
-								SET r.ownerId = :ownerId, r.ispublic = false
-								WHERE r.id IN :ids
-								""")
+						return em.createQuery(UPDATE_QUERY)
 							.setParameter("ownerId", entry.getKey())
 							.setParameter("ids", sublist)
 							.executeUpdate();
@@ -82,13 +91,7 @@ class AppointmentRoomsUpgrade {
 	private void backfillRooms() {
 		final TransactionTemplate transactionTemplate = new TransactionTemplate(txManager);
 		transactionTemplate.setReadOnly(true);
-		List<Object[]> ids = transactionTemplate.execute(action -> em.createQuery("""
-				SELECT r.id, a.owner.id
-				FROM Appointment a JOIN a.room r
-				WHERE r.deleted = false AND r.appointment = true
-					AND r.ownerId IS NULL AND a.deleted = false
-				ORDER BY a.id
-				""", Object[].class).getResultList());
+		List<Object[]> ids = transactionTemplate.execute(action -> em.createQuery(SELECT_QUERY, Object[].class).getResultList());
 		// room id -> owner of the oldest living appointment
 		Map<Long, Long> rooms = new HashMap<>();
 		for (Object[] row : ids) {

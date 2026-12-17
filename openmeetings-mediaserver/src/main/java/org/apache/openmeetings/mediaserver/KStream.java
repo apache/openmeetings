@@ -554,15 +554,15 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 
 	public void addIceCandidate(IceCandidate candidate, String uid) {
 		if (this.uid.equals(uid)) {
-			if (!(outgoingMedia instanceof WebRtcEndpoint)) {
+			if (!(outgoingMedia instanceof WebRtcEndpoint webEndpoint)) {
 				if (!sipClient) {
 					log.info("addIceCandidate iceCandidate while not ready yet, uid: {}, candidate: {}", uid, candidate.getCandidate());
 					candidatesQueue.add(candidate);
 				}
-				log.warn("addCandidate outgoingMedia no WebRtcEndpoint, Add candidate for {}, listener found ? {}", uid);
+				log.warn("addCandidate outgoingMedia no WebRtcEndpoint, Add candidate for {}", uid);
 				return;
 			}
-			((WebRtcEndpoint)outgoingMedia).addIceCandidate(candidate);
+			webEndpoint.addIceCandidate(candidate);
 		} else {
 			WebRtcEndpoint endpoint = listeners.get(uid);
 			log.debug("Add candidate for {}, listener found ? {}", uid, endpoint != null);

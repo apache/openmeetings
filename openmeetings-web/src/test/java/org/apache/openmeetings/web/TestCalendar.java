@@ -79,7 +79,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 	@Test
 	void testEventCreate() throws OmException {
 		testArea(REGULAR_USERNAME, p -> {
-			doTest(p, (u) -> {
+			doTest(p, u -> {
 				FormTester appTester = tester.newFormTester(PATH_APPOINTMENT_DLG_FRM);
 				assertFalse(p.get(PATH_APPOINTMENT_DLG_FRM + ":inviteeType:groupContainer").isVisible(), "groupContainer shouldn't be visible");
 				final String title = "title" + randomUUID();
@@ -97,7 +97,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 	void testCreateWithRoom() throws OmException {
 		List<Room> adminRooms = roomDao.getMyRooms(Long.valueOf(1L), null, null);
 		testArea(REGULAR_USERNAME, p -> {
-			doTest(p, (u) -> {
+			doTest(p, u -> {
 				// enable room chooser
 				tester.getRequest().setParameter("createRoom", String.valueOf(true));
 				tester.executeAjaxEvent(p.get(PATH_APPOINTMENT_DLG_FRM + ":createRoom"), "click");

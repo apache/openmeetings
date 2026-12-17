@@ -304,13 +304,7 @@ public abstract class AbstractOmServerTest {
 		private transient SpringComponentInjector appSpringInjector = null;
 		private transient SpringComponentInjector patchedSpringInjector = null;
 		private transient IFieldValueFactory appValueFactory;
-		private transient ISpringContextLocator locator = new ISpringContextLocator() {
-			@Override
-			public ApplicationContext getSpringContext() {
-				return ctx;
-			}
-		};
-		private transient IFieldValueFactory patchedValueFactory = new AnnotProxyFieldValueFactory(locator, true) {
+		private transient IFieldValueFactory patchedValueFactory = new AnnotProxyFieldValueFactory(() ->  ctx, true) {
 			@Override
 			public Object getFieldValue(final Field field, final Object fieldOwner) {
 				Object spy = getSpy(field.getType());

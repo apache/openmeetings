@@ -443,9 +443,7 @@ public class KurentoHandler {
 			String pipeId = stream.getPipeline().getId();
 			log.trace("KWatchDog::checkPipeline stream found! Room match ? {}, Pipe match ? {}"
 					, sRoomId.equals(tRoomId), pipeId.equals(pipe.getId()));
-			if (sRoomId.equals(tRoomId) && pipeId.equals(pipe.getId())) {
-				return;
-			} else {
+			if (!sRoomId.equals(tRoomId) || !pipeId.equals(pipe.getId())) {
 				stream.release();
 			}
 		}

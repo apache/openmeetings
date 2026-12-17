@@ -35,6 +35,7 @@ public class OpenmeetingsVariables {
 	public static final String ATTR_VALUE = "value";
 	public static final String ATTR_DISABLED = "disabled";
 	public static final String PARAM_USER_ID = "userId";
+	public static final String PARAM_ROOM_ID = "roomId";
 	public static final String PARAM_STATUS = "status";
 	public static final String PARAM_SRC = "src";
 	public static final String PARAM_SRC_UND = "_src";

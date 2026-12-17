@@ -343,16 +343,16 @@ public class FileWebService extends BaseWebService {
 				}
 				return fileDao.isAllowedToUser(fileDao.getRoot(parentId), roomId, userId);
 			}, sd -> {
-			List<FileItem> list;
-			if (parentId == -1) {
-				list = fileDao.getByOwner(sd.getUserId());
-			} else if (parentId < 0) {
-				list = fileDao.getByRoom(roomId);
-			} else {
-				list = fileDao.getByParent(parentId);
-			}
-			return FileItemDTO.list(list);
-		});
+				List<FileItem> list;
+				if (parentId == -1) {
+					list = fileDao.getByOwner(sd.getUserId());
+				} else if (parentId < 0) {
+					list = fileDao.getByRoom(roomId);
+				} else {
+					list = fileDao.getByParent(parentId);
+				}
+				return FileItemDTO.list(list);
+			});
 	}
 
 	/**

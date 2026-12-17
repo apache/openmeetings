@@ -73,7 +73,6 @@ class TestAppointmentRoomsUpgrade extends AbstractOmServerTest {
 		Instant deadline = Instant.now().plus(Duration.ofSeconds(15));
 		Room r = null;
 		while (Instant.now().isBefore(deadline)) {
-			//r = dbRoom(roomId);
 			r = roomDao.get(roomId);
 			if (r != null && expectedOwner.equals(r.getOwnerId())) {
 				return r;

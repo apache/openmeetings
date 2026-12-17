@@ -423,7 +423,7 @@ public class AppointmentManager {
 			if (calendar.getToken() == null || calendar.getSyncType() == SyncType.NONE) {
 				calendarDao.update(calendar);
 
-				HttpPropfind propFindMethod = null;
+				HttpPropfind pFindMethod = null;
 
 				try {
 					String path = calendar.getHref();
@@ -434,10 +434,10 @@ public class AppointmentManager {
 					properties.add(CtagHandler.DNAME_GETCTAG);
 					properties.add(WebDAVSyncHandler.DNAME_SYNCTOKEN);
 
-					propFindMethod = new HttpPropfind(path, properties, CalDAVConstants.DEPTH_0);
-					HttpResponse httpResponse = client.execute(propFindMethod, context);
+					pFindMethod = new HttpPropfind(path, properties, CalDAVConstants.DEPTH_0);
+					HttpResponse httpResponse = client.execute(pFindMethod, context);
 
-					if (processPropfind(client, context, calendar, propFindMethod, httpResponse)) {
+					if (processPropfind(client, context, calendar, pFindMethod, httpResponse)) {
 						return true;
 					}
 				} catch (IOException e) {
@@ -445,8 +445,8 @@ public class AppointmentManager {
 				} catch (Exception e) {
 					log.error("Severe Error in executing OptionsMethod during testConnection.", e);
 				} finally {
-					if (propFindMethod != null) {
-						propFindMethod.reset();
+					if (pFindMethod != null) {
+						pFindMethod.reset();
 					}
 				}
 			}
@@ -456,7 +456,8 @@ public class AppointmentManager {
 		private boolean discoverRoot(HttpResponse multiResponse) throws DavException {
 			for (MultiStatusResponse response : propFindMethod.getResponseBodyAsMultiStatus(multiResponse).getResponses()) {
 				DavPropertySet set = response.getProperties(SC_OK);
-				DavProperty<?> calhome = set.get(CAL_HOME_SET), curPrinci = set.get(CUR_USER_PRINCIPAL);
+				DavProperty<?> calhome = set.get(CAL_HOME_SET);
+				DavProperty<?> curPrinci = set.get(CUR_USER_PRINCIPAL);
 				DavProperty<?> resourcetype = set.get(DavPropertyName.RESOURCETYPE);
 
 				if (checkCalendarResourceType(resourcetype)) {

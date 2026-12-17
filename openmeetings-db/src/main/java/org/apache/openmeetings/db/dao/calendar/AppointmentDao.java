@@ -25,6 +25,7 @@ import static org.apache.openmeetings.db.util.DaoHelper.single;
 import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_CALENDAR_ROOM_CAPACITY;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.PARAM_USER_ID;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.PARAM_ROOM_ID;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -232,21 +233,21 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 	public Appointment getByRoom(Long userId, Long roomId) {
 		return single(em.createNamedQuery("getAppointmentByOwnerRoomId", Appointment.class)
 					.setParameter(PARAM_USER_ID, userId)
-					.setParameter("roomId", roomId)
+					.setParameter(PARAM_ROOM_ID, roomId)
 					.getResultList());
 	}
 
 	public Appointment getByRoom(Long roomId) {
 		return single(em.createNamedQuery("getAppointmentByRoomId", Appointment.class)
 				.setParameter("excludeId", null)
-				.setParameter("roomId", roomId)
+				.setParameter(PARAM_ROOM_ID, roomId)
 				.getResultList());
 	}
 
 	public long countByRoom(Long roomId, Long excludeId) {
 		return em.createNamedQuery("countAppointmentByRoomId", Long.class)
 				.setParameter("excludeId", excludeId)
-				.setParameter("roomId", roomId)
+				.setParameter(PARAM_ROOM_ID, roomId)
 				.getSingleResult();
 	}
 
