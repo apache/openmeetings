@@ -134,8 +134,8 @@ public class RoomWebService extends BaseWebService {
 			, @Parameter(required = true, description = "Type of public rooms need to be retrieved") @PathParam("type") @WebParam(name="type") String type
 			) throws ServiceException
 	{
-		Room.Type t = Strings.isEmpty(type) ? null : Room.Type.valueOf(type);
-		return performCall(sid, User.Right.ROOM, sd -> RoomDTO.list(roomDao.getPublicRooms(t)));
+		return performCall(sid, User.Right.ROOM, sd ->
+				RoomDTO.list(roomDao.getPublicRooms(Strings.isEmpty(type) ? null : Room.Type.valueOf(type))));
 	}
 
 	/**

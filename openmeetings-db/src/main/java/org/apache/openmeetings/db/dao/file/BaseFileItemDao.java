@@ -103,7 +103,7 @@ public class BaseFileItemDao implements IDataProviderDao<BaseFileItem> {
 		updateBase(f);
 	}
 
-	private void updateExternalType(BaseFileItem f) {
+	private void updateExternalType(BaseFileItem f, String extType) {
 		if (Strings.isEmpty(f.getExternalType())) {
 			Room r = roomDao.get(f.getRoomId());
 			if (r != null) {
@@ -128,15 +128,19 @@ public class BaseFileItemDao implements IDataProviderDao<BaseFileItem> {
 				f.setExternalType(u.externalType());
 			}
 		}
+		if (Strings.isEmpty(f.getExternalType())) {
+			f.setExternalType(extType); // restoring original
+		}
 	}
 
 	public BaseFileItem updateBase(BaseFileItem f) {
+		String extType = f.getExternalType();
 		f.setExternalType(null);
 		BaseFileItem parent = get(f.getParentId());
 		if (parent != null) {
 			f.setExternalType(parent.getExternalType());
 		}
-		updateExternalType(f);
+		updateExternalType(f, extType);
 		if (f.getId() == null) {
 			em.persist(f);
 		} else {

@@ -21,6 +21,7 @@ package org.apache.openmeetings.ws;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.web.AbstractOmServerTest.ADMIN_USERNAME;
+import static org.apache.openmeetings.web.AbstractOmServerTest.SOAP_USERNAME;
 import static org.apache.openmeetings.web.AbstractOmServerTest.UNIT_TEST_ARAB_EXT_TYPE;
 import static org.apache.openmeetings.web.AbstractOmServerTest.USER_PASS;
 import static org.apache.openmeetings.web.AbstractOmServerTest.createUser;
@@ -29,6 +30,7 @@ import static org.apache.openmeetings.web.AbstractOmServerTest.getUser;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Graphics;
@@ -46,6 +48,7 @@ import org.apache.openmeetings.db.dao.room.RoomDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.dto.basic.ServiceResult;
+import org.apache.openmeetings.db.dto.basic.ServiceResult.Type;
 import org.apache.openmeetings.db.dto.file.FileExplorerObject;
 import org.apache.openmeetings.db.dto.file.FileItemDTO;
 import org.apache.openmeetings.db.entity.file.BaseFileItem;
@@ -322,5 +325,171 @@ class TestFileService extends AbstractWebServiceTest {
 		u.getRights().remove(User.Right.ROOM);
 		createUser(getBean(UserDao.class), u);
 		accessRoomByParentDenied(-1L, 5, u.getLogin(), createPass());
+	}
+
+	private FileItem createFile(String name, BaseFileItem.Type type, Long ownerId) {
+		return getBean(FileItemDao.class).update(createFolder(name, fi -> {
+			fi.setType(type);
+			if (ownerId != null) {
+				fi.setOwnerId(ownerId);
+			}
+		}, admin().getId()));
+	}
+
+	private void deleteFile(Long id) {
+		ServiceResult r = login();
+		Response resp = getClient(getFileUrl())
+				.path("/" + id)
+				.query("sid", r.getMessage())
+				.delete();
+		assertEquals(200, resp.getStatus(), "Call should be successful");
+		assertEquals(Type.SUCCESS.name(), resp.readEntity(ServiceResult.class).getType(), "OM call should be successful");
+	}
+
+	@Test
+	void deleteTest() {
+		FileItem f = createFile("delete_" + randomUUID(), BaseFileItem.Type.POLL_CHART, admin().getId());
+		deleteFile(f.getId());
+		assertNull(getBean(FileItemDao.class).get(f.getId()), "File should be deleted");
+	}
+
+	@Test
+	void deleteOwnFileTest() {
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_deleteOwnFile");
+		FileItem f = createFile("own_" + randomUUID(), BaseFileItem.Type.POLL_CHART, u.getId());
+		ServiceResult r = login(u.getLogin(), createPass());
+		Response resp = getClient(getFileUrl())
+				.path("/" + f.getId())
+				.query("sid", r.getMessage())
+				.delete();
+		assertEquals(200, resp.getStatus(), "Call should be successful");
+		assertEquals(Type.SUCCESS.name(), resp.readEntity(ServiceResult.class).getType(), "OM call should be successful");
+		assertNull(getBean(FileItemDao.class).get(f.getId()), "File should be deleted");
+	}
+
+	@Test
+	void deleteForeignFileDeniedTest() {
+		User u = newUser(getBean(UserDao.class), randomUUID().toString(), "group_deleteForeignFile");
+		FileItem f = createFile("foreign_" + randomUUID(), BaseFileItem.Type.POLL_CHART, admin().getId());
+		ServiceResult r = login(u.getLogin(), createPass());
+		Response resp = getClient(getFileUrl())
+				.path("/" + f.getId())
+				.query("sid", r.getMessage())
+				.delete();
+		assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(), resp.getStatus(), "Call should NOT be successful");
+	}
+
+	@Test
+	void deleteNotFoundTest() {
+		ServiceResult r = login();
+		Response resp = getClient(getFileUrl())
+				.path("/123456789")
+				.query("sid", r.getMessage())
+				.delete();
+		assertEquals(200, resp.getStatus(), "Call should be successful");
+		assertEquals(Type.ERROR.name(), resp.readEntity(ServiceResult.class).getType(), "OM call should report error");
+	}
+
+	@Test
+	void deleteExternalTest() {
+		String extId = randomUUID().toString();
+		FileItem f = createFile("ext_" + randomUUID(), BaseFileItem.Type.IMAGE, admin().getId());
+		f.setExternalId(extId);
+		f.setExternalType(UNIT_TEST_EXT_TYPE);
+		f = getBean(FileItemDao.class).update(f);
+
+		ServiceResult r = login();
+		Response resp = getClient(getFileUrl())
+				.path("/" + UNIT_TEST_EXT_TYPE + "/" + extId)
+				.query("sid", r.getMessage())
+				.delete();
+		ServiceResult res = resp.readEntity(ServiceResult.class);
+		assertEquals(200, resp.getStatus(), "Call should be successful: " + res);
+		assertEquals(Type.SUCCESS.name(), res.getType(), "OM call should be successful");
+		assertNull(getBean(FileItemDao.class).get(f.getId()), "File should be deleted");
+
+		// missing external file is a no-op
+		resp = getClient(getFileUrl())
+				.path("/" + UNIT_TEST_EXT_TYPE + "/" + extId)
+				.query("sid", r.getMessage())
+				.delete();
+		assertEquals(200, resp.getStatus(), "Call should be successful");
+		assertEquals(Type.SUCCESS.name(), resp.readEntity(ServiceResult.class).getType(), "OM call should be successful");
+	}
+
+	@Test
+	void renameTest() {
+		FileItem f = createFile("rename_" + randomUUID(), BaseFileItem.Type.POLL_CHART, admin().getId());
+		String newName = "renamed_" + randomUUID();
+		ServiceResult r = login();
+		FileItemDTO dto = getClient(getFileUrl())
+				.path("/rename/" + f.getId() + "/" + newName)
+				.query("sid", r.getMessage())
+				.post("", FileItemDTO.class);
+		assertNotNull(dto, "Valid FileItemDTO should be returned");
+		assertEquals(f.getId(), dto.getId(), "Id should match");
+		assertEquals(newName, dto.getName(), "New name should be returned");
+	}
+
+	@Test
+	void renameNotFoundTest() {
+		ServiceResult r = login();
+		FileItemDTO dto = getClient(getFileUrl())
+				.path("/rename/123456789/missing")
+				.query("sid", r.getMessage())
+				.post("", FileItemDTO.class);
+		assertNull(dto, "No FileItemDTO should be returned for missing id");
+	}
+
+	private FileItemDTO move(FileItem f, long roomId, long parentId) {
+		ServiceResult r = login();
+		FileItemDTO dto = getClient(getFileUrl())
+				.path(String.format("/move/%s/%s/%s", roomId, f.getId(), parentId))
+				.query("sid", r.getMessage())
+				.post("", FileItemDTO.class);
+		assertNotNull(dto, "Valid FileItemDTO should be returned");
+		assertEquals(f.getId(), dto.getId(), "Id should match");
+		return dto;
+	}
+
+	@Test
+	void movePublicTest() {
+		FileItem f = createFile("movePublic_" + randomUUID(), BaseFileItem.Type.POLL_CHART, admin().getId());
+		move(f, 5, -2);
+		FileItem m = getBean(FileItemDao.class).get(f.getId());
+		assertNull(m.getOwnerId(), "Owner should be NULL");
+		assertEquals(5L, m.getRoomId(), "Room should match");
+		assertNull(m.getParentId(), "Parent should be NULL");
+	}
+
+	@Test
+	void moveOwnTest() {
+		FileItem f = createFile("moveOwn_" + randomUUID(), BaseFileItem.Type.POLL_CHART, admin().getId());
+		move(f, 5, -1);
+		Long soapId = getBean(UserDao.class).getByLogin(SOAP_USERNAME, User.Type.USER, null).getId();
+		FileItem m = getBean(FileItemDao.class).get(f.getId());
+		assertEquals(soapId, m.getOwnerId(), "SOAP user should be the owner");
+		assertNull(m.getRoomId(), "Room should be NULL");
+		assertNull(m.getParentId(), "Parent should be NULL");
+	}
+
+	@Test
+	void moveFolderTest() {
+		FileItem f = createFile("moveFolder_" + randomUUID(), BaseFileItem.Type.POLL_CHART, admin().getId());
+		FileItem folder = getBean(FileItemDao.class).update(createFolder("moveFolder_" + randomUUID(), fi -> {}, admin().getId()));
+		move(f, 5, folder.getId());
+		FileItem m = getBean(FileItemDao.class).get(f.getId());
+		assertNull(m.getOwnerId(), "Owner should be NULL");
+		assertEquals(folder.getId(), m.getParentId(), "Parent should match");
+	}
+
+	@Test
+	void moveNotFoundTest() {
+		ServiceResult r = login();
+		FileItemDTO dto = getClient(getFileUrl())
+				.path("/move/5/123456789/-2")
+				.query("sid", r.getMessage())
+				.post("", FileItemDTO.class);
+		assertNull(dto, "No FileItemDTO should be returned for missing id");
 	}
 }

@@ -105,7 +105,8 @@ public class FileItemDao extends BaseFileItemDao {
 		log.debug("get started");
 
 		return only(em.createNamedQuery("getFileExternal", FileItem.class)
-				.setParameter("externalFileId", externalId).setParameter("externalType", externalType)
+				.setParameter("externalId", externalId)
+				.setParameter("externalType", externalType)
 				.getResultList());
 	}
 

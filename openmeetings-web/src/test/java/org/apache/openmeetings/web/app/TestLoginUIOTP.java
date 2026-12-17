@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.apache.openmeetings.util.ImportHelper.getPrivateValue;
+import static org.apache.openmeetings.util.ImportHelper.setPrivateValue;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_OTP_ENABLED;
 import static org.apache.openmeetings.web.app.TestLoginUIOAUTH.GCLIENT_ID;
 import static org.apache.openmeetings.web.app.TestLoginUIOAUTH.GCLIENT_SECRET;
@@ -56,6 +57,7 @@ import org.junit.jupiter.api.Test;
 import dev.samstevens.totp.code.CodeGenerator;
 import dev.samstevens.totp.code.DefaultCodeVerifier;
 import dev.samstevens.totp.exceptions.CodeGenerationException;
+import dev.samstevens.totp.time.SystemTimeProvider;
 import dev.samstevens.totp.time.TimeProvider;
 import jakarta.inject.Inject;
 
@@ -77,6 +79,8 @@ class TestLoginUIOTP extends AbstractWicketTesterTest {
 	void setup() {
 		spyPatcher = new SpyPatcher(userManager);
 		if (userDao.getByLogin(getLogin(OTP_USER_UUID), User.Type.USER, null) == null) {
+			DefaultCodeVerifier verifier = getPrivateValue(otpManager, "codeVerifier", DefaultCodeVerifier.class);
+			setPrivateValue(verifier, "timeProvider", new SystemTimeProvider());
 			Group grp = groupDao.get(GROUP);
 			User otp = createUser(OTP_USER_UUID);
 			otp.setOtpSecret(otpManager.generateSecret());

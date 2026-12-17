@@ -21,14 +21,17 @@ package org.apache.openmeetings.ws;
 import static java.util.UUID.randomUUID;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_FORM_URLENCODED;
 import static org.apache.openmeetings.web.AbstractOmServerTest.ADMIN_USERNAME;
-import static org.apache.openmeetings.web.AbstractOmServerTest.createPass;
 import static org.apache.openmeetings.web.AbstractOmServerTest.RND;
 import static org.apache.openmeetings.web.AbstractOmServerTest.USER_PASS;
+import static org.apache.openmeetings.web.AbstractOmServerTest.createUser;
+import static org.apache.openmeetings.web.AbstractOmServerTest.createPass;
+import static org.apache.openmeetings.web.AbstractOmServerTest.getUser;
 import static org.apache.openmeetings.db.util.ApplicationHelper.ensureApplication;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collection;
@@ -38,6 +41,7 @@ import java.util.TimeZone;
 import jakarta.ws.rs.core.Form;
 import jakarta.ws.rs.core.Response;
 
+import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.dto.basic.ServiceResult;
 import org.apache.openmeetings.db.dto.basic.ServiceResult.Type;
@@ -134,14 +138,14 @@ class TestUserService extends AbstractWebServiceTest {
 
 	private static record AddUserResult<T>(UserDTO initial, T created) {}
 
-	private <T> AddUserResult<T> sendAddUser(String uuid, String email, String extId, int expCode, Class<T> expected) {
+	private <T> AddUserResult<T> sendAddUser(String uuid, String email, String extId, String pass, int expCode, Class<T> expected) {
 		String[] tzList = TimeZone.getAvailableIDs();
 		String tz = TimeZone.getTimeZone(tzList[RND.nextInt(tzList.length)]).getID();
 		ServiceResult r = login();
 		UserDTO u = new UserDTO();
 		u.setType(null); // check auto-set
 		u.setLogin("test" + uuid);
-		u.setPassword(createPass());
+		u.setPassword(pass);
 		u.setFirstname("testF" + uuid);
 		u.setLastname("testL" + uuid);
 		u.setAddress(new Address());
@@ -164,7 +168,7 @@ class TestUserService extends AbstractWebServiceTest {
 	}
 
 	private UserDTO doAddUser(String uuid, String extId) {
-		AddUserResult<UserDTO> result = sendAddUser(uuid, uuid + "@local", extId, 200, UserDTO.class);
+		AddUserResult<UserDTO> result = sendAddUser(uuid, uuid + "@local", extId, createPass(), 200, UserDTO.class);
 		assertNotNull(result.created, "Valid UserDTO should be returned");
 		assertNotNull(result.created.getId(), "Id should not be NULL");
 		assertEquals(result.initial.getLogin(), result.created.getLogin(), "Login should match");
@@ -176,7 +180,7 @@ class TestUserService extends AbstractWebServiceTest {
 	@ValueSource(strings = {"", "  ", "aaaaa", "aaa\rbbb@eeeee", "gggg\n@hhhh"})
 	void addUserBadEmailTest(String email) {
 		String uuid = randomUUID().toString();
-		AddUserResult<ServiceResult> result = sendAddUser(uuid, email, uuid, 500, ServiceResult.class);
+		AddUserResult<ServiceResult> result = sendAddUser(uuid, email, uuid, createPass(), 500, ServiceResult.class);
 		assertEquals(ServiceResult.Type.ERROR.name(), result.created.getType());
 	}
 
@@ -214,5 +218,52 @@ class TestUserService extends AbstractWebServiceTest {
 		assertTrue(r.hasEntity());
 		ServiceResult result = r.readEntity(ServiceResult.class);
 		assertEquals(ServiceResult.Type.ERROR.name(), result.getType());
+	}
+
+	@Test
+	void deleteTest() {
+		User u = createUser(getBean(UserDao.class), getUser(randomUUID().toString()));
+		ServiceResult r = login(ADMIN_USERNAME, USER_PASS);
+		Response resp = getClient(getUserUrl())
+				.path("/" + u.getId())
+				.query("sid", r.getMessage()).delete();
+		assertEquals(200, resp.getStatus(), "Call should be successful");
+		ServiceResult result = resp.readEntity(ServiceResult.class);
+		assertEquals(Type.SUCCESS.name(), result.getType(), "OM call should be successful");
+		// deleted user should NOT be able to login anymore
+		assertEquals(Type.ERROR.name(), loginNoCheck(u.getLogin(), createPass()).getType(), "Login should NOT be successful");
+	}
+
+	@Test
+	void deleteExternalTest() {
+		String extId = randomUUID().toString();
+		User u = getUser(randomUUID().toString());
+		u.addGroup(getBean(GroupDao.class).getExternal(UNIT_TEST_EXT_TYPE));
+		u.setExternalId(extId);
+		webCreateUser(u);
+		ServiceResult r = login(ADMIN_USERNAME, USER_PASS);
+		Response resp = getClient(getUserUrl())
+				.path("/" + UNIT_TEST_EXT_TYPE + "/" + extId)
+				.query("sid", r.getMessage()).delete();
+		assertEquals(200, resp.getStatus(), "Call should be successful");
+		ServiceResult result = resp.readEntity(ServiceResult.class);
+		assertEquals(Type.SUCCESS.name(), result.getType(), "OM call should be successful");
+		assertNull(getBean(UserDao.class).getExternalUser(extId, UNIT_TEST_EXT_TYPE), "User should be deleted");
+	}
+
+	@Test
+	void addUserWeakPasswordTest() {
+		String uuid = randomUUID().toString();
+		AddUserResult<ServiceResult> result = sendAddUser(uuid, uuid + "@local", uuid, "12345", 500, ServiceResult.class);
+		assertEquals(Type.ERROR.name(), result.created.getType(), "OM call should report error");
+	}
+
+	@Test
+	void addUserDuplicateExternalTest() {
+		String uuid = randomUUID().toString();
+		doAddUser(uuid, uuid);
+		AddUserResult<ServiceResult> result = sendAddUser(randomUUID().toString(), uuid + "@local", uuid, createPass(), 500, ServiceResult.class);
+		assertEquals(Type.ERROR.name(), result.created.getType(), "OM call should report error");
+		assertEquals("User does already exist!", result.created.getMessage(), "Duplicate should be reported");
 	}
 }

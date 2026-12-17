@@ -27,6 +27,7 @@ import java.nio.file.Files;
 
 import org.apache.catalina.LifecycleException;
 import org.apache.catalina.LifecycleState;
+import org.apache.catalina.Context;
 import org.apache.catalina.connector.Connector;
 import org.apache.catalina.startup.Tomcat;
 import org.apache.openmeetings.web.AbstractOmServerTest;
@@ -35,13 +36,14 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 
 public class CreateTomcatExtension implements BeforeAllCallback {
 	private String host;
-	private String context;
+	private String contextName;
 	private int port = 8080;
 	private Tomcat tomcat;
+	private Context context;
 
 	public CreateTomcatExtension(String host, String context) {
 		this.host = host;
-		this.context = context;
+		this.contextName = context;
 	}
 
 	@Override
@@ -74,7 +76,7 @@ public class CreateTomcatExtension implements BeforeAllCallback {
 			tomcat.getHost().setAutoDeploy(false);
 			tomcat.getHost().setDeployOnStartup(false);
 			tomcat.setAddDefaultWebXmlToWebapp(false);
-			tomcat.addWebapp(context, getOmHome().getAbsolutePath());
+			context = tomcat.addWebapp(contextName, getOmHome().getAbsolutePath());
 			tomcat.getConnector(); // to init the connector
 			tomcat.start();
 			port = tomcat.getConnector().getLocalPort();
@@ -83,5 +85,13 @@ public class CreateTomcatExtension implements BeforeAllCallback {
 
 	public int getPort() {
 		return port;
+	}
+
+	public Tomcat getTomcat() {
+		return tomcat;
+	}
+
+	public Context getContext() {
+		return context;
 	}
 }

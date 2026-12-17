@@ -186,8 +186,12 @@ abstract class AbstractWebServiceTest {
 		return new CallResult<>(r.getMessage(), f1);
 	}
 
+	protected static String getAppUrl() {
+		return String.format("http://%s:%s%s", HOST, port, CONTEXT);
+	}
+
 	protected static String getServiceUrl(String mount) {
-		return String.format("http://%s:%s%s/services/%s", HOST, port, CONTEXT, mount);
+		return getAppUrl() + "/services/" + mount;
 	}
 
 	protected static String getUserUrl() {
