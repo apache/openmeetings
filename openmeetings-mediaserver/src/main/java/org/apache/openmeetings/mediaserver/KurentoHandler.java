@@ -428,24 +428,26 @@ public class KurentoHandler {
 			scheduler = Executors.newScheduledThreadPool(watchThreadCount);
 		}
 
-		private void checkKuid(String inKuid, MediaPipeline pipe, Map<String, String> tags) {
+		private boolean validKuid(String inKuid, MediaPipeline pipe, Map<String, String> tags) {
 			if (!kuid.equals(inKuid)) {
-				return;
+				return false;
 			}
 			String streamUId = tags.get(TAG_STREAM_UID);
 			log.trace("KWatchDog::checkPipeline kuid matched, streamId: {}", streamUId);
 			KStream stream = streamProcessor.getByUid(streamUId);
 			if (stream == null) {
-				return;
+				return false;
 			}
 			Long sRoomId = stream.getRoomId();
 			Long tRoomId = Long.valueOf(tags.get(TAG_ROOM));
 			String pipeId = stream.getPipeline().getId();
 			log.trace("KWatchDog::checkPipeline stream found! Room match ? {}, Pipe match ? {}"
 					, sRoomId.equals(tRoomId), pipeId.equals(pipe.getId()));
-			if (!sRoomId.equals(tRoomId) || !pipeId.equals(pipe.getId())) {
-				stream.release();
+			if (sRoomId.equals(tRoomId) && pipeId.equals(pipe.getId())) {
+				return true;
 			}
+			stream.release();
+			return false;
 		}
 
 		private void checkPipeline(String roomOid) {
@@ -467,7 +469,9 @@ public class KurentoHandler {
 						log.trace("KWatchDog::checkPipeline test pipeline detected");
 						return;
 					}
-					checkKuid(inKuid, pipe, tags);
+					if (validKuid(inKuid, pipe, tags)) {
+						return;
+					}
 				} catch (Exception e) {
 					log.warn("Unexpected error while checking MediaPipeline {}, tags: {}", pipe.getId(), tags, e);
 				}
