@@ -4,7 +4,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -49,7 +49,7 @@ public abstract class AbstractStream {
 
 	public abstract void release(boolean remove);
 
-	public static WebRtcEndpoint createWebRtcEndpoint(MediaPipeline pipeline, Boolean recv,
+	static WebRtcEndpoint createWebRtcEndpoint(MediaPipeline pipeline, Boolean recv,
 			CertificateKeyType certificateType) {
 		WebRtcEndpoint.Builder builder = new WebRtcEndpoint.Builder(pipeline);
 		// See https://doc-kurento.readthedocs.io/en/latest/features/security.html#media-plane-security-dtls
@@ -68,17 +68,17 @@ public abstract class AbstractStream {
 		return builder.build();
 	}
 
-	public static RecorderEndpoint createRecorderEndpoint(MediaPipeline pipeline, String path, MediaProfileSpecType profile) {
+	static RecorderEndpoint createRecorderEndpoint(MediaPipeline pipeline, String path, MediaProfileSpecType profile) {
 		return new RecorderEndpoint.Builder(pipeline, path)
 				.stopOnEndOfStream()
 				.withMediaProfile(profile).build();
 	}
 
-	public static PlayerEndpoint createPlayerEndpoint(MediaPipeline pipeline, String path) {
+	static PlayerEndpoint createPlayerEndpoint(MediaPipeline pipeline, String path) {
 		return new PlayerEndpoint.Builder(pipeline, path).build();
 	}
 
-	public static RtpEndpoint createRtpEndpoint(MediaPipeline pipeline) {
+	static RtpEndpoint createRtpEndpoint(MediaPipeline pipeline) {
 		return new RtpEndpoint.Builder(pipeline).build();
 	}
 }

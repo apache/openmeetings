@@ -4,7 +4,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -63,7 +63,9 @@ module org.apache.openmeetings.web {
 
 	requires jakarta.annotation;
 	requires jakarta.inject;
+	requires static jakarta.mail;
 	requires jakarta.servlet;
+	requires static jakarta.xml.bind;
 	requires jakarta.websocket.client;
 	requires jakarta.ws.rs;
 
@@ -88,4 +90,5 @@ module org.apache.openmeetings.web {
 	requires io.prometheus.metrics.model;
 	requires io.prometheus.metrics.exporter.servlet.jakarta;
 	requires java.desktop;
+	requires ical4j.core;
 }

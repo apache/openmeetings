@@ -7,7 +7,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -552,7 +552,7 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 		sipProcessor = Optional.empty();
 	}
 
-	public void addIceCandidate(IceCandidate candidate, String uid) {
+	void addIceCandidate(IceCandidate candidate, String uid) {
 		if (this.uid.equals(uid)) {
 			if (!(outgoingMedia instanceof WebRtcEndpoint webEndpoint)) {
 				if (!sipClient) {
@@ -590,12 +590,12 @@ public class KStream extends AbstractStream implements ISipCallbacks {
 		return streamType;
 	}
 
-	public MediaProfileSpecType getProfile() {
-		return profile;
+	public String getProfile() {
+		return String.valueOf(profile);
 	}
 
-	public RecorderEndpoint getRecorder() {
-		return recorder;
+	public String getRecorder() {
+		return recorder == null ? null : String.valueOf(recorder);
 	}
 
 	public Long getChunkId() {

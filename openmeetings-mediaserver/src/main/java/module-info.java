@@ -4,7 +4,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -20,7 +20,7 @@
 module org.apache.openmeetings.mediaserver {
 	exports org.apache.openmeetings.mediaserver;
 
-	requires com.github.openjson;
+	requires transitive com.github.openjson;
 
 	requires org.apache.commons.lang3;
 
@@ -38,7 +38,7 @@ module org.apache.openmeetings.mediaserver {
 	requires spring.context;
 	requires spring.core;
 
-	requires transitive kurento.client;
+	requires kurento.client;
 	requires kurento.jsonrpc.client;
 	requires kurento.commons;
 

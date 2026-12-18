@@ -4,7 +4,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -30,7 +30,7 @@ module org.apache.openmeetings.util {
 	requires com.github.openjson;
 
 	requires org.apache.commons.codec;
-	requires transitive org.apache.commons.lang3;
+	requires org.apache.commons.lang3;
 
 	requires org.apache.tika.core;
 	requires org.apache.tika.serialization;

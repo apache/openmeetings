@@ -4,7 +4,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -53,8 +53,8 @@ public class KStreamDto implements IDataProviderEntity {
 		roomId = kStream.getRoomId();
 		connectedSince = kStream.getConnectedSince();
 		streamType = kStream.getStreamType();
-		profile = "" + kStream.getProfile();
-		recorder = (kStream.getRecorder() == null) ? null : kStream.getRecorder().toString();
+		profile = kStream.getProfile();
+		recorder = kStream.getRecorder();
 		chunkId = kStream.getChunkId();
 		type = kStream.getType();
 	}

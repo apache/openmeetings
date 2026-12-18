@@ -4,7 +4,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -73,6 +73,7 @@ import net.fortuna.ical4j.model.property.Description;
 import net.fortuna.ical4j.model.property.Location;
 import net.fortuna.ical4j.model.property.Organizer;
 import net.fortuna.ical4j.model.property.ProdId;
+import net.fortuna.ical4j.model.property.RRule;
 import net.fortuna.ical4j.model.property.Sequence;
 import net.fortuna.ical4j.model.property.Uid;
 import net.fortuna.ical4j.model.property.immutable.ImmutableCalScale;
@@ -236,19 +237,16 @@ public class IcalUtils {
 		event.getProperty(Property.SUMMARY).ifPresent(summary -> a.setTitle(summary.getValue()));
 		event.getProperty(Property.LOCATION).ifPresent(location -> a.setLocation(location.getValue()));
 
-		event.getProperty(Property.RRULE).ifPresent(recur ->
-			recur.getParameter("FREQ").ifPresent(freq -> {
-				if (Frequency.DAILY.name().equals(freq.getValue())) {
-					a.setIsDaily(true);
-				} else if (Frequency.WEEKLY.name().equals(freq.getValue())) {
-					a.setIsWeekly(true);
-				} else if (Frequency.MONTHLY.name().equals(freq.getValue())) {
-					a.setIsMonthly(true);
-				} else if (Frequency.YEARLY.name().equals(freq.getValue())) {
-					a.setIsYearly(true);
-				}
-			})
-		);
+		event.getProperty(Property.RRULE).ifPresent(recur -> {
+			Frequency freq = ((RRule)recur).getRecur().getFrequency();
+			switch (freq) {
+				case DAILY -> a.setIsDaily(true);
+				case WEEKLY -> a.setIsWeekly(true);
+				case MONTHLY -> a.setIsMonthly(true);
+				case YEARLY -> a.setIsYearly(true);
+				default -> log.error("Invalid unsupported frequency {}", freq);
+			}
+			});
 
 		Set<MeetingMember> attList = new HashSet<>(a.getMeetingMembers() == null ? List.of() : a.getMeetingMembers());
 		AtomicReference<String> organizerEmail = new AtomicReference<>();

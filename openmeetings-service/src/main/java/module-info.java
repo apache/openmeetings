@@ -4,7 +4,7 @@
  * distributed with this work for additional information
  * regarding copyright ownership.  The ASF licenses this file
  * to you under the Apache License, Version 2.0 (the
- * "License") +  you may not use this file except in compliance
+ * "License"); you may not use this file except in compliance
  * with the License.  You may obtain a copy of the License at
  *
  *   http://www.apache.org/licenses/LICENSE-2.0
@@ -44,6 +44,8 @@ module org.apache.openmeetings.service {
 	requires jakarta.inject;
 	requires jakarta.servlet;
 
+	requires com.github.openjson;
+
 	requires spring.context;
 
 	requires org.apache.wicket.core;
@@ -53,10 +55,11 @@ module org.apache.openmeetings.service {
 
 	requires org.apache.httpcomponents.httpcore;
 	requires org.apache.httpcomponents.httpclient;
-	//requires jackrabbit.webdav; FIXME TODO have to be placed back as soon as `jackrabbit.webdav` will be jackarta compatible
-	requires caldav4j;
+	// Vendored Jackrabbit WebDAV (not yet Jakarta-compatible) — remove these exports
+	// and restore `requires jackrabbit.webdav;` once upstream supports Jakarta	requires transitive caldav4j;
 	requires java.xml;
 	requires ical4j.core;
+	requires caldav4j;
 
 	requires org.slf4j;
 }
