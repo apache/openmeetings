@@ -29,8 +29,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
 import jakarta.persistence.NoResultException;
@@ -40,6 +42,9 @@ import org.apache.openmeetings.db.entity.basic.Configuration;
 import org.apache.openmeetings.web.AbstractOmServerTest;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class TestConfigurationDao extends AbstractOmServerTest {
 	@Inject
@@ -131,24 +136,23 @@ class TestConfigurationDao extends AbstractOmServerTest {
 		assertNull(c.getId());
 	}
 
-	@Test
-	void reloadNoopTest() {
+	static Stream<Arguments> provideConfigPairs() {
+		return Stream.of(
+			arguments(CONFIG_CHAT_SEND_ON_ENTER, false)
+			, arguments(CONFIG_MYROOMS_ENABLED, true)
+			, arguments(CONFIG_REGISTER_FRONTEND, true)
+			, arguments(CONFIG_SIP_ENABLED, false)
+		);
+	}
+
+	@ParameterizedTest
+	@MethodSource("provideConfigPairs")
+	void reloadNoopTest(String cfgKey, boolean value) {
 		// re-save seeded keys with their defaults to exercise the reload branches
-		String[][] keys = {
-			{CONFIG_CHAT_SEND_ON_ENTER, "false"},
-			{CONFIG_MYROOMS_ENABLED, "true"},
-			{CONFIG_REGISTER_FRONTEND, "false"},
-			{CONFIG_SIP_ENABLED, "false"},
-		};
-		for (String[] k : keys) {
-			Configuration c = configurationDao.forceGet(k[0]);
-			if (c == null) {
-				continue;
-			}
-			c.setValue(k[1]);
-			configurationDao.update(c, 1L);
-			assertEquals(Boolean.valueOf(k[1]), configurationDao.getBool(k[0], false));
-		}
+		Configuration c = configurationDao.forceGet(cfgKey);
+		c.setValueB(value);
+		configurationDao.update(c, 1L);
+		assertEquals(value, configurationDao.getBool(cfgKey, false));
 	}
 
 	@Test

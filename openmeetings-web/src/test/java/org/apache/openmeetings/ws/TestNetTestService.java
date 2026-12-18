@@ -21,9 +21,11 @@ package org.apache.openmeetings.ws;
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.stream.Stream;
 
 import org.apache.cxf.jaxrs.client.WebClient;
 import org.apache.cxf.transports.http.configuration.HTTPClientPolicy;
@@ -31,7 +33,8 @@ import org.apache.openmeetings.webservice.NetTestWebService;
 import org.apache.openmeetings.webservice.NetTestWebService.TestType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -44,15 +47,19 @@ class TestNetTestService extends AbstractWebServiceTest {
 	private static final int MAX_DOWNLOAD_SIZE = 5 * 1024 * 1024;
 	private static final int MAX_UPLOAD_SIZE = 5 * 512 * 1024;
 
+	static Stream<Arguments> provideTestTypePairs() {
+		return Stream.of(
+			arguments("null", TestType.UNKNOWN)
+			, arguments(" ping ", TestType.PING)
+			, arguments("jitter", TestType.JITTER)
+			, arguments("download_speed", TestType.DOWNLOAD_SPEED)
+			, arguments("upload_speed", TestType.UPLOAD_SPEED)
+			, arguments("bogus", TestType.UNKNOWN)
+		);
+	}
+
 	@ParameterizedTest
-	@CsvSource({
-		"null, UNKNOWN",
-		" ping , PING",
-		"jitter, JITTER",
-		"download_speed, DOWNLOAD_SPEED",
-		"upload_speed, UPLOAD_SPEED",
-		"bogus, UNKNOWN",
-	})
+	@MethodSource("provideTestTypePairs")
 	void getTypeByStringTest(String in, TestType expected) {
 		assertEquals(expected, NetTestWebService.getTypeByString(in));
 	}
