@@ -56,7 +56,7 @@ module org.apache.openmeetings.service {
 	requires org.apache.httpcomponents.httpcore;
 	requires org.apache.httpcomponents.httpclient;
 	// Vendored Jackrabbit WebDAV (not yet Jakarta-compatible) — remove these exports
-	// and restore `requires jackrabbit.webdav;` once upstream supports Jakarta	requires transitive caldav4j;
+	// and restore `requires jackrabbit.webdav;` once upstream supports Jakarta
 	requires java.xml;
 	requires ical4j.core;
 	requires caldav4j;

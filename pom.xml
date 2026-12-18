@@ -1145,6 +1145,12 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
+				<!-- FIXME TODO this need to be dropped after jackrabbit will be replaced with library-->
+				<configuration>
+					<excludes>
+						<exclude>**/org/apache/jackrabbit/**</exclude>
+					</excludes>
+				</configuration>
 				<executions>
 					<execution>
 						<id>prepare-agent</id>

@@ -47,7 +47,7 @@ import org.slf4j.LoggerFactory;
 
 public class DaoHelper {
 	private static final Logger log = LoggerFactory.getLogger(DaoHelper.class);
-	public static final UnsupportedOperationException UNSUPPORTED = new UnsupportedOperationException("Should not be used");
+	public static final String UNSUPPORTED_MSG = "Should not be used";
 
 	private DaoHelper() {}
 

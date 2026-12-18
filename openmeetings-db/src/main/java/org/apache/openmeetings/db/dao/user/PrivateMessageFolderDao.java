@@ -19,7 +19,7 @@
 package org.apache.openmeetings.db.dao.user;
 
 import static org.apache.openmeetings.db.util.DaoHelper.only;
-import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED;
+import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED_MSG;
 import static org.apache.openmeetings.db.util.DaoHelper.setLimits;
 
 import java.util.Date;
@@ -104,16 +104,16 @@ public class PrivateMessageFolderDao implements IDataProviderDao<PrivateMessageF
 
 	@Override
 	public List<PrivateMessageFolder> get(String search, long start, long count, SortParam<String> order) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public long count() {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public long count(String search) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 }

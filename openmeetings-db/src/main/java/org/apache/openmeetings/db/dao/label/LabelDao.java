@@ -23,7 +23,7 @@ import static java.util.Locale.ROOT;
 import static java.util.ResourceBundle.Control.FORMAT_PROPERTIES;
 import static java.util.ResourceBundle.Control.getControl;
 import static org.apache.openmeetings.db.util.ApplicationHelper.ensureApplication;
-import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED;
+import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED_MSG;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getAppClass;
 
 import java.io.File;
@@ -202,22 +202,22 @@ public class LabelDao implements IDataProviderDao<StringLabel>{
 
 	@Override
 	public StringLabel get(long id) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public StringLabel get(Long id) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public List<StringLabel> get(long start, long count) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public List<StringLabel> get(String search, long start, long count, SortParam<String> order) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	public static OmLanguage getLanguage(Long id) {
@@ -257,12 +257,12 @@ public class LabelDao implements IDataProviderDao<StringLabel>{
 
 	@Override
 	public long count() {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public long count(String search) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	public static long count(Locale l, final String search) {
@@ -271,7 +271,7 @@ public class LabelDao implements IDataProviderDao<StringLabel>{
 
 	@Override
 	public StringLabel update(StringLabel entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	public static StringLabel update(Locale l, StringLabel entity) throws Exception {
@@ -286,7 +286,7 @@ public class LabelDao implements IDataProviderDao<StringLabel>{
 
 	@Override
 	public void delete(StringLabel entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	public static void delete(Locale l, StringLabel entity) throws Exception {

@@ -18,7 +18,7 @@
  */
 package org.apache.openmeetings.db.dao.user;
 
-import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED;
+import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED_MSG;
 import static org.apache.openmeetings.db.util.DaoHelper.getRoot;
 import static org.apache.openmeetings.db.util.DaoHelper.setLimits;
 import static org.apache.openmeetings.db.util.DaoHelper.single;
@@ -59,12 +59,12 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 
 	@Override
 	public List<GroupUser> get(long start, long count) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public List<GroupUser> get(String search, long start, long count, SortParam<String> sort) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	private Predicate getGroupFilter(Long groupId, CriteriaBuilder builder, CriteriaQuery<?> query) {
@@ -101,7 +101,7 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 
 	@Override
 	public long count() {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
@@ -119,12 +119,12 @@ public class GroupUserDao implements IDataProviderDao<GroupUser> {
 
 	@Override
 	public GroupUser update(GroupUser entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public void delete(GroupUser entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	public long getGroupUserCountAddedAfter(Long id, Date date) {

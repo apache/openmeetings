@@ -19,7 +19,7 @@
 package org.apache.openmeetings.db.dao.calendar;
 
 import static org.apache.openmeetings.db.util.DaoHelper.only;
-import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED;
+import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED_MSG;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.PARAM_USER_ID;
 
 import java.util.List;
@@ -116,31 +116,31 @@ public class OmCalendarDao implements IDataProviderDao<OmCalendar> {
 
 	@Override
 	public List<OmCalendar> get(long start, long count) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public List<OmCalendar> get(String search, long start, long count, SortParam<String> order) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public long count() {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public long count(String search) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public OmCalendar update(OmCalendar entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public void delete(OmCalendar entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 }

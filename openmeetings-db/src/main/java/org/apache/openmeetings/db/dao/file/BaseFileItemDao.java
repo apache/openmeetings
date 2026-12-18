@@ -18,7 +18,7 @@
  */
 package org.apache.openmeetings.db.dao.file;
 
-import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED;
+import static org.apache.openmeetings.db.util.DaoHelper.UNSUPPORTED_MSG;
 import static org.apache.openmeetings.db.util.DaoHelper.single;
 
 import java.util.List;
@@ -151,32 +151,32 @@ public class BaseFileItemDao implements IDataProviderDao<BaseFileItem> {
 
 	@Override
 	public List<BaseFileItem> get(long start, long count) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public List<BaseFileItem> get(String search, long start, long count, SortParam<String> order) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public long count() {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public long count(String search) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public BaseFileItem update(BaseFileItem entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	@Override
 	public void delete(BaseFileItem entity, Long userId) {
-		throw UNSUPPORTED;
+		throw new UnsupportedOperationException(UNSUPPORTED_MSG);
 	}
 
 	public BaseFileItem getRoot(long id) {
