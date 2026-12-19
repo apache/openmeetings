@@ -18,15 +18,19 @@
  */
 package org.apache.openmeetings.ws;
 
-import static java.util.UUID.randomUUID;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_FORM_URLENCODED;
+import static java.util.UUID.randomUUID;
+import static org.apache.openmeetings.db.util.ApplicationHelper.ensureApplication;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_OTP_ENABLED;
 import static org.apache.openmeetings.web.AbstractOmServerTest.ADMIN_USERNAME;
+import static org.apache.openmeetings.web.AbstractOmServerTest.OTP_USER_UUID;
 import static org.apache.openmeetings.web.AbstractOmServerTest.RND;
 import static org.apache.openmeetings.web.AbstractOmServerTest.USER_PASS;
-import static org.apache.openmeetings.web.AbstractOmServerTest.createUser;
+import static org.apache.openmeetings.web.AbstractOmServerTest.createOtpUser;
 import static org.apache.openmeetings.web.AbstractOmServerTest.createPass;
+import static org.apache.openmeetings.web.AbstractOmServerTest.createUser;
+import static org.apache.openmeetings.web.AbstractOmServerTest.getLogin;
 import static org.apache.openmeetings.web.AbstractOmServerTest.getUser;
-import static org.apache.openmeetings.db.util.ApplicationHelper.ensureApplication;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -38,9 +42,7 @@ import java.util.Collection;
 import java.util.Locale;
 import java.util.TimeZone;
 
-import jakarta.ws.rs.core.Form;
-import jakarta.ws.rs.core.Response;
-
+import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.user.GroupDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.dto.basic.ServiceResult;
@@ -48,19 +50,64 @@ import org.apache.openmeetings.db.dto.basic.ServiceResult.Type;
 import org.apache.openmeetings.db.dto.room.RoomOptionsDTO;
 import org.apache.openmeetings.db.dto.user.ExternalUserDTO;
 import org.apache.openmeetings.db.dto.user.UserDTO;
+import org.apache.openmeetings.db.entity.basic.Configuration;
 import org.apache.openmeetings.db.entity.user.Address;
 import org.apache.openmeetings.db.entity.user.User;
+import org.apache.openmeetings.util.OmException;
+import org.apache.openmeetings.web.app.OtpManager;
 import org.apache.openmeetings.web.app.UserManager;
 import org.apache.openmeetings.web.app.WebSession;
-import org.apache.openmeetings.util.OmException;
 import org.apache.wicket.util.string.StringValue;
 import org.apache.wicket.util.string.Strings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import jakarta.ws.rs.core.Form;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
 class TestUserService extends AbstractWebServiceTest {
 	private static final String DUMMY_PICTURE_URL = "https://openmeetings.apache.org/images/logo.svg";
+
+	private void doTestOtp(Runnable continuation) {
+		ConfigurationDao cfgDao = getBean(ConfigurationDao.class);
+		Configuration cfg = cfgDao.get(CONFIG_OTP_ENABLED);
+		cfg.setValueB(true);
+		cfgDao.update(cfg, null);
+		createOtpUser(getBean(UserDao.class), getBean(GroupDao.class), getBean(OtpManager.class));
+		try {
+			continuation.run();
+		} finally {
+			cfg.setValueB(false);
+			cfgDao.update(cfg, null);
+		}
+	}
+
+	@Test
+	void otpInvalidLogin() {
+		doTestOtp(() -> {
+			User otp = getBean(UserDao.class).getByLogin(getLogin(OTP_USER_UUID), User.Type.USER, null);
+			ServiceResult r = getClient(getUserUrl()).path("/login")
+				.type(MediaType.APPLICATION_FORM_URLENCODED)
+				.post(new Form()
+						.param("user", otp.getLogin())
+						.param("pass", createPass())
+						.param("otp", otp.getOtpRecoveryCodes().split(" ")[0])
+					, ServiceResult.class);
+			assertNotNull(r, "Valid ServiceResult should be returned");
+			assertEquals(Type.SUCCESS.name(), r.getType(), "Login should be successful");
+		});
+	}
+
+	@Test
+	void otpFallbackLogin() {
+		doTestOtp(() -> {
+			ServiceResult r = loginNoCheck(getLogin(OTP_USER_UUID), createPass());
+			assertNotNull(r, "Valid ServiceResult should be returned");
+			assertEquals(Type.ERROR.name(), r.getType(), "Login should NOT be successful");
+		});
+	}
 
 	@Test
 	void invalidLoginTest() {

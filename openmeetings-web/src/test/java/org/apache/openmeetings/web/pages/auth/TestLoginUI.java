@@ -21,6 +21,7 @@ package org.apache.openmeetings.web.pages.auth;
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_EMAIL_AT_REGISTER;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_EMAIL_VERIFICATION;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_REGISTER_FRONTEND;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isSendVerificationEmail;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.setSendVerificationEmail;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -33,12 +34,14 @@ import java.util.List;
 import java.util.Locale;
 
 import org.apache.openmeetings.web.AbstractWicketTesterTest;
+import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.entity.basic.Configuration;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.pages.ActivatePage;
 import org.apache.openmeetings.web.pages.MainPage;
 import org.apache.openmeetings.web.pages.ResetPage;
+import org.apache.wicket.Page;
 import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.extensions.markup.html.captcha.CaptchaImageResource;
 import org.apache.wicket.markup.html.image.Image;
@@ -51,9 +54,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import jakarta.inject.Inject;
+
 class TestLoginUI extends AbstractWicketTesterTest {
 	private static final Logger log = LoggerFactory.getLogger(TestLoginUI.class);
 	private static final String PATH_REGISTER = "register:form";
+
+	@Inject
+	private ConfigurationDao cfgDao;
 
 	private void checkLogin(String login, String pass) {
 		FormTester formTester = tester.newFormTester("signin:signin");
@@ -72,8 +80,6 @@ class TestLoginUI extends AbstractWicketTesterTest {
 		tester.startPage(MainPage.class);
 		tester.assertRenderedPage(SignInPage.class);
 
-		//assertNull(tester.getComponentFromLastRenderedPage("signin:signin:oauth")
-		//		, "OAuth is disabled by default");
 		checkLogin(ADMIN_USERNAME, USER_PASS);
 	}
 
@@ -95,6 +101,25 @@ class TestLoginUI extends AbstractWicketTesterTest {
 		AbstractAjaxBehavior b = getButtonBehavior("signin", 1);
 		tester.executeBehavior(b);
 		return tester.newFormTester(PATH_REGISTER);
+	}
+
+	@Test
+	void testDisabledRegister() {
+		Configuration c = cfgDao.forceGet(CONFIG_REGISTER_FRONTEND);
+		c.setValueB(false);
+		cfgDao.update(c, null);
+		try {
+			tester.startPage(SignInPage.class);
+			tester.assertRenderedPage(SignInPage.class);
+
+			Page p = tester.getLastRenderedPage();
+			assertFalse(p.get("signin:dialog:footer:buttons:1:button").isVisible(), "Register should NOT be visible");
+
+			assertFalse(p.get("signin:signin:oauth").isVisible(), "OAuth is disabled by default");
+		} finally {
+			c.setValueB(true);
+			cfgDao.update(c, null);
+		}
 	}
 
 	@Test

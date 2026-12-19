@@ -49,6 +49,7 @@ import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.web.AbstractWicketTesterTest;
 import org.apache.openmeetings.web.pages.MainPage;
 import org.apache.openmeetings.web.pages.auth.SignInPage;
+import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,7 +63,6 @@ import dev.samstevens.totp.time.TimeProvider;
 import jakarta.inject.Inject;
 
 class TestLoginUIOTP extends AbstractWicketTesterTest {
-	private static final String OTP_USER_UUID = randomUUID().toString();
 	private static final String OAUTH_USER_UUID = randomUUID().toString();
 	private static final String BAD_OTP_CODE = "666";
 	private static final String BAD_OTP_FALLBACK = "abracadabra";
@@ -78,15 +78,12 @@ class TestLoginUIOTP extends AbstractWicketTesterTest {
 	@BeforeEach
 	void setup() {
 		spyPatcher = new SpyPatcher(userManager);
-		if (userDao.getByLogin(getLogin(OTP_USER_UUID), User.Type.USER, null) == null) {
+		createOtpUser(userDao, groupDao, otpManager);
+
+		if (userDao.getByLogin(getLogin(OAUTH_USER_UUID), User.Type.OAUTH, GSERVER_ID) == null) {
 			DefaultCodeVerifier verifier = getPrivateValue(otpManager, "codeVerifier", DefaultCodeVerifier.class);
 			setPrivateValue(verifier, "timeProvider", new SystemTimeProvider());
 			Group grp = groupDao.get(GROUP);
-			User otp = createUser(OTP_USER_UUID);
-			otp.setOtpSecret(otpManager.generateSecret());
-			otp.setOtpRecoveryCodes(String.join(" ", otpManager.getRecoveryCodes()));
-			otp.addGroup(grp);
-			userDao.update(otp, otp.getId());
 
 			User oauth = getUser(OAUTH_USER_UUID);
 			oauth.setLogin(getEmail(OAUTH_USER_UUID));
@@ -136,6 +133,16 @@ class TestLoginUIOTP extends AbstractWicketTesterTest {
 		formTester.submit("submit");
 
 		doTestOtp(otp, continuation);
+	}
+
+	@Test
+	void otpPageSignin() {
+		tester.startPage(MainPage.class, new PageParameters()
+				.add("login", getLogin(OTP_USER_UUID))
+				.add("password", createPass())
+		);
+		assertFalse(((WebSession)tester.getSession()).isSignedIn(), "OTP user shouldn't signIn without OTP");
+		tester.assertRenderedPage(SignInPage.class);
 	}
 
 	@Test

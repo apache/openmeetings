@@ -46,10 +46,12 @@ import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
 import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.user.Address;
+import org.apache.openmeetings.db.entity.user.Group;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.installation.ImportInitvalues;
 import org.apache.openmeetings.installation.InstallationConfig;
 import org.apache.openmeetings.web.app.Application;
+import org.apache.openmeetings.web.app.OtpManager;
 import org.apache.openmeetings.util.CalendarHelper;
 import org.apache.openmeetings.util.OmFileHelper;
 import org.apache.tomcat.util.scan.Constants;
@@ -82,6 +84,7 @@ public abstract class AbstractOmServerTest {
 	public static final String EMAIL = "junit@openmeetings.apache.org";
 	public static final String UNIT_TEST_ARAB_EXT_TYPE = "النُّجُومُ الخَمْسَةِ";
 	public static final Random RND = new Random();
+	public static final String OTP_USER_UUID = randomUUID().toString();
 
 	@Inject
 	protected ApplicationContext ctx;
@@ -296,6 +299,17 @@ public abstract class AbstractOmServerTest {
 		user = userDao.update(user, ownerId);
 		assertNotNull(user, "Cann't add user");
 		return user;
+	}
+
+	public static void createOtpUser(UserDao userDao, GroupDao groupDao, OtpManager otpManager) {
+		if (userDao.getByLogin(getLogin(OTP_USER_UUID), User.Type.USER, null) == null) {
+			Group grp = groupDao.get(GROUP);
+			User otp = createUser(userDao, getUser(OTP_USER_UUID));
+			otp.setOtpSecret(otpManager.generateSecret());
+			otp.setOtpRecoveryCodes(String.join(" ", otpManager.getRecoveryCodes()));
+			otp.addGroup(grp);
+			userDao.update(otp, otp.getId());
+		}
 	}
 
 	protected class SpyPatcher implements Serializable {

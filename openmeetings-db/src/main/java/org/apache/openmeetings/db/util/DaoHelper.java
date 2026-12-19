@@ -179,7 +179,7 @@ public class DaoHelper {
 
 	public static <T> T only(List<T> l) {
 		if (l.size() > 1) {
-			log.error("More than one ({}) record found", l.size());
+			log.error("More than one ({}) records found", l.size());
 		}
 		return l.isEmpty() ? null : l.get(0);
 	}
