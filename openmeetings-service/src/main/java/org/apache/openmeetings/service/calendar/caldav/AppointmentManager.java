@@ -18,16 +18,15 @@
  */
 package org.apache.openmeetings.service.calendar.caldav;
 
-import static jakarta.servlet.http.HttpServletResponse.SC_NO_CONTENT;
 import static jakarta.servlet.http.HttpServletResponse.SC_OK;
 
 import java.io.IOException;
 import java.net.URI;
 import java.util.Collection;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import jakarta.annotation.PreDestroy;
 
@@ -36,7 +35,6 @@ import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.Credentials;
 import org.apache.http.client.ClientProtocolException;
 import org.apache.http.client.HttpClient;
-import org.apache.http.client.methods.HttpOptions;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
@@ -145,24 +143,26 @@ public class AppointmentManager {
 	public boolean testConnection(HttpClient client, HttpClientContext context, OmCalendar calendar) {
 		cleanupIdleConnections();
 
-		HttpOptions optionsMethod = null;
+		// OPTIONS is not authenticated on some servers (e.g. Radicale), so probe
+		// with a PROPFIND that answers 401 on bad credentials
+		HttpPropfind propFindMethod = null;
 		try {
-			String path = calendar.getHref();
-			optionsMethod = new HttpOptions(path);
-			optionsMethod.setHeader("Accept", "*/*");
-			HttpResponse response = client.execute(optionsMethod, context);
-			int status = response.getStatusLine().getStatusCode();
-			if (status == SC_OK || status == SC_NO_CONTENT) {
+			DavPropertyNameSet properties = new DavPropertyNameSet();
+			properties.add(DavPropertyName.RESOURCETYPE);
+			propFindMethod = new HttpPropfind(calendar.getHref(), properties, DavConstants.DEPTH_0);
+			HttpResponse response = client.execute(propFindMethod, context);
+			if (propFindMethod.succeeded(response)) {
 				return true;
 			}
+			log.debug("testConnection failed with status {}", response.getStatusLine().getStatusCode());
 		} catch (IOException e) {
-			log.error("Error executing OptionsMethod during testConnection.", e);
+			log.error("Error executing PropfindMethod during testConnection.", e);
 		} catch (Exception e) {
 			//Should not ever reach here.
-			log.error("Severe Error in executing OptionsMethod during testConnection.", e);
+			log.error("Severe Error in executing PropfindMethod during testConnection.", e);
 		} finally {
-			if (optionsMethod != null) {
-				optionsMethod.reset();
+			if (propFindMethod != null) {
+				propFindMethod.reset();
 			}
 		}
 		UserDao.badPwdPenalty(); // random delay in case of unsuccessful test
@@ -365,7 +365,8 @@ public class AppointmentManager {
 				, CalDAVConstants.NAMESPACE_CALDAV);
 		private static final DavPropertyName SUPP_CAL_COMP_SET = DavPropertyName.create("supported-calendar-component-set"
 				, CalDAVConstants.NAMESPACE_CALDAV);
-		private static final DavPropertyName CAL_PROP = DavPropertyName.create("calendar", CalDAVConstants.NAMESPACE_CALDAV);
+		private static final DavPropertyName CAL_PROP = DavPropertyName.create("calendar"
+				, CalDAVConstants.NAMESPACE_CALDAV);
 
 		private final HttpClient client;
 		private final HttpClientContext context;
@@ -380,8 +381,8 @@ public class AppointmentManager {
 			this.calendar = calendar;
 		}
 
-		private boolean processPropfind(HttpClient client, HttpClientContext context, OmCalendar calendar
-				, HttpPropfind propFindMethod, HttpResponse httpResponse) throws DavException
+		private boolean processPropfind(OmCalendar calendar, HttpPropfind propFindMethod, HttpResponse httpResponse)
+			throws DavException
 		{
 			if (!propFindMethod.succeeded(httpResponse)) {
 				log.error("Error executing PROPFIND Method, with status Code: {}", httpResponse.getStatusLine().getStatusCode());
@@ -413,20 +414,17 @@ public class AppointmentManager {
 		/**
 		 * Function to initialize the Calendar on the type of syncing and whether it can be used or not.
 		 *
-		 * @param client - {@link HttpClient} to discover calendar
-		 * @param context http context
-		 * @param calendar - calendar to be inited
+		 * @param cal - calendar to be inited
 		 * @return <code>true</code> in case calendar was inited
 		 */
-		private boolean initCalendar(HttpClient client, HttpClientContext context, OmCalendar calendar) {
-
-			if (calendar.getToken() == null || calendar.getSyncType() == SyncType.NONE) {
-				calendarDao.update(calendar);
+		private boolean initCalendar(OmCalendar cal) {
+			if (cal.getToken() == null || cal.getSyncType() == SyncType.NONE) {
+				calendarDao.update(cal);
 
 				HttpPropfind pFindMethod = null;
 
 				try {
-					String path = calendar.getHref();
+					String path = cal.getHref();
 
 					DavPropertyNameSet properties = new DavPropertyNameSet();
 					properties.add(DavPropertyName.RESOURCETYPE);
@@ -437,13 +435,13 @@ public class AppointmentManager {
 					pFindMethod = new HttpPropfind(path, properties, CalDAVConstants.DEPTH_0);
 					HttpResponse httpResponse = client.execute(pFindMethod, context);
 
-					if (processPropfind(client, context, calendar, pFindMethod, httpResponse)) {
+					if (processPropfind(cal, pFindMethod, httpResponse)) {
 						return true;
 					}
 				} catch (IOException e) {
-					log.error("Error executing OptionsMethod during testConnection.", e);
+					log.error("Error executing OptionsMethod during initCalendar.", e);
 				} catch (Exception e) {
-					log.error("Severe Error in executing OptionsMethod during testConnection.", e);
+					log.error("Severe Error in executing OptionsMethod during initCalendar.", e);
 				} finally {
 					if (pFindMethod != null) {
 						pFindMethod.reset();
@@ -462,7 +460,7 @@ public class AppointmentManager {
 
 				if (checkCalendarResourceType(resourcetype)) {
 					//This is a calendar and thus initialize and return
-					return initCalendar(client, context, calendar);
+					return initCalendar(calendar);
 				}
 
 				//Else find all the calendars on the Principal and return.
@@ -483,7 +481,7 @@ public class AppointmentManager {
 			//If calendar home path wasn't set, then we get it
 			DavPropertyNameSet props = new DavPropertyNameSet();
 			props.add(CAL_HOME_SET);
-			propFindMethod = new HttpPropfind(userPath, props, DavConstants.DEPTH_0);
+			propFindMethod = new HttpPropfind(URI.create(calendar.getHref()).resolve(userPath), props, DavConstants.DEPTH_0);
 			HttpResponse multiResponse = client.execute(propFindMethod, context);
 
 			if (!propFindMethod.succeeded(multiResponse)) {
@@ -515,13 +513,7 @@ public class AppointmentManager {
 
 				final boolean isCalendar = checkCalendarResourceType(resourcetype);
 
-				boolean isVevent = Optional.ofNullable(p)
-					.map(DavProperty::getValue)
-					.<Collection<?>>map(Collection.class::cast)
-					.stream()
-					.flatMap(Collection::stream)
-					.map(Element.class::cast)
-					.filter(Objects::isNull)
+				boolean isVevent = toElementStream(p)
 					.map(e -> DomUtil.getAttribute(e, "name", null))
 					.anyMatch("VEVENT"::equals);
 
@@ -540,17 +532,19 @@ public class AppointmentManager {
 					tempCalendar.setOwner(calendar.getOwner());
 
 					calendarDao.update(tempCalendar);
-					initCalendar(client, context, tempCalendar);
+					initCalendar(tempCalendar);
 				}
 			}
 			return success;
 		}
+		private boolean hasCredentials() {
+			URI uri = URI.create(calendar.getHref());
+			return context.getCredentialsProvider().getCredentials(new AuthScope(uri.getHost(), uri.getPort())) != null;
+		}
+
 		/**
 		 * Function which finds all the calendars of the Principal URL of the calendar
 		 *
-		 * @param client - {@link HttpClient} to discover calendar
-		 * @param context http context
-		 * @param calendar - calendar to get principal URL from
 		 * @return - <code>true</code> in case calendar was discovered successfully
 		 */
 		private boolean discover() {
@@ -565,7 +559,10 @@ public class AppointmentManager {
 				String path = calendar.getHref();
 
 				DavPropertyNameSet properties = new DavPropertyNameSet();
-				properties.add(CUR_USER_PRINCIPAL);
+				// Radicale answers current-user-principal with an auth challenge for anonymous clients
+				if (hasCredentials()) {
+					properties.add(CUR_USER_PRINCIPAL);
+				}
 				properties.add(CAL_HOME_SET);
 				properties.add(DavPropertyName.RESOURCETYPE);
 
@@ -589,7 +586,7 @@ public class AppointmentManager {
 					props.add(SUPP_CAL_COMP_SET);
 					props.add(DavPropertyName.DISPLAYNAME);
 
-					propFindMethod = new HttpPropfind(homepath, props, DavConstants.DEPTH_1);
+					propFindMethod = new HttpPropfind(URI.create(calendar.getHref()).resolve(homepath), props, DavConstants.DEPTH_1);
 
 					httpResponse = client.execute(propFindMethod, context);
 
@@ -600,9 +597,9 @@ public class AppointmentManager {
 					return discoverHome(httpResponse);
 				}
 			} catch (IOException e) {
-				log.error("Error executing PROPFIND Method, during testConnection.", e);
+				log.error("Error executing PROPFIND Method, during discover.", e);
 			} catch (Exception e) {
-				log.error("Severe Error in executing PROPFIND Method, during testConnection.", e);
+				log.error("Severe Error in executing PROPFIND Method, during discover.", e);
 			} finally {
 				if (propFindMethod != null) {
 					propFindMethod.reset();
@@ -612,14 +609,17 @@ public class AppointmentManager {
 			return false;
 		}
 
-		private static String getTextValuefromProperty(DavProperty<?> property) {
+		private static Stream<Element> toElementStream(DavProperty<?> property) {
 			return Optional.ofNullable(property)
 				.map(DavProperty::getValue)
-				.<Collection<?>>map(Collection.class::cast)
 				.stream()
-				.flatMap(Collection::stream)
-				.map(Element.class::cast)
-				.filter(Objects::isNull)
+				.<Object>flatMap(val -> val instanceof Collection<?> col ? col.stream() : Stream.of(val))
+				.filter(Element.class::isInstance)
+				.map(Element.class::cast);
+		}
+
+		private static String getTextValuefromProperty(DavProperty<?> property) {
+			return toElementStream(property)
 				.map(DomUtil::getTextTrim)
 				.findFirst()
 				.orElse(null);
@@ -628,17 +628,11 @@ public class AppointmentManager {
 		/**
 		 * Returns true if the resourcetype Property has a Calendar Element under it.
 		 *
-		 * @param resourcetype ResourceType Property
+		 * @param property ResourceType Property
 		 * @return True if, resource is Calendar, else false.
 		 */
-		private static boolean checkCalendarResourceType(DavProperty<?> resourcetype) {
-			return Optional.ofNullable(resourcetype)
-				.map(DavProperty::getValue)
-				.<Collection<?>>map(Collection.class::cast)
-				.stream()
-				.flatMap(Collection::stream)
-				.map(Element.class::cast)
-				.filter(Objects::isNull)
+		private static boolean checkCalendarResourceType(DavProperty<?> property) {
+			return toElementStream(property)
 				.map(Element::getLocalName)
 				.anyMatch(CAL_PROP.getName()::equals);
 		}

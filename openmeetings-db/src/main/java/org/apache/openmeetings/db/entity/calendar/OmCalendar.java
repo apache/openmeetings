@@ -47,21 +47,32 @@ import org.apache.openmeetings.db.entity.user.User;
 @Entity
 @Table(name = "om_calendar")
 @NamedQuery(name = "getCalendars", query = "SELECT c FROM OmCalendar c WHERE c.deleted = false ORDER BY c.id")
-@NamedQuery(name = "getCalendarbyUser", query = "SELECT c FROM OmCalendar c"
-		+ " WHERE c.deleted = false AND c.owner.id = :userId AND c.syncType <> OmCalendar$SyncType.GOOGLE_CALENDAR "
-		+ " ORDER BY c.id")
+@NamedQuery(name = "getCalendarbyUser", query = """
+	SELECT c
+	FROM OmCalendar c
+	WHERE
+		c.deleted = false
+		AND c.owner.id = :userId
+		AND c.syncType <> OmCalendar$SyncType.GOOGLE_CALENDAR
+	ORDER BY c.id""")
 // OpenJPA has trouble with referencing Subclasses, thus java $ symbol is used
 // Comes from the OpenJPA Mailing List.
-@NamedQuery(name = "getGoogleCalendars", query = "SELECT c FROM OmCalendar c WHERE c.deleted = false AND c.owner.id = :userId "
-		+ "AND c.syncType = OmCalendar$SyncType.GOOGLE_CALENDAR ORDER BY c.id")
-@NamedQuery(name = "getAppointmentsbyCalendarinRange", query = "SELECT a FROM Appointment a "
-		+ "WHERE a.deleted = false "
-		+ "  AND ( "
-		+ "    (a.start BETWEEN :start AND :end) "
-		+ "      OR (a.end BETWEEN :start AND :end) "
-		+ "      OR (a.start < :start AND a.end > :end) "
-		+ "  )"
-		+ "  AND a.owner.id = :userId AND a.calendar.id = :calId")
+@NamedQuery(name = "getGoogleCalendars", query = """
+	SELECT c
+	FROM OmCalendar c
+	WHERE
+		c.deleted = false
+		AND c.owner.id = :userId
+		AND c.syncType = OmCalendar$SyncType.GOOGLE_CALENDAR
+	ORDER BY c.id""")
+@NamedQuery(name = "getAppointmentsbyCalendarinRange", query = """
+	SELECT a
+	FROM Appointment a
+	WHERE
+		a.deleted = false
+		AND a.owner.id = :userId
+		AND a.calendar.id = :calId
+		AND """ + Appointment.DATES_CLAUSE)
 @NamedQuery(name = "getCalendarbyId", query = "SELECT c FROM OmCalendar c WHERE c.deleted = false AND c.id = :calId")
 @XmlRootElement(name = CALENDAR_NODE)
 @XmlAccessorType(XmlAccessType.FIELD)

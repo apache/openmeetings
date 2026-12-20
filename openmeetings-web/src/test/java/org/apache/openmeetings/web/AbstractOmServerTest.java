@@ -54,7 +54,6 @@ import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.web.app.OtpManager;
 import org.apache.openmeetings.util.CalendarHelper;
 import org.apache.openmeetings.util.OmFileHelper;
-import org.apache.tomcat.util.scan.Constants;
 import org.apache.wicket.application.IComponentInstantiationListener;
 import org.apache.wicket.injection.IFieldValueFactory;
 import org.apache.wicket.spring.injection.annot.AnnotProxyFieldValueFactory;
@@ -104,7 +103,7 @@ public abstract class AbstractOmServerTest {
 	@BeforeAll
 	public static void init() {
 		setOmHome();
-		System.setProperty(Constants.SKIP_JARS_PROPERTY, "*");
+		System.setProperty("tomcat.util.scan.StandardJarScanFilter.jarsToSkip", "*");
 		LabelDao.initLanguageMap();
 		if (LabelDao.getLanguages().isEmpty()) {
 			fail("Failed to set languages");

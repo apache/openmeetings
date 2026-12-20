@@ -51,6 +51,7 @@ import org.apache.openmeetings.db.entity.room.Invitation.MessageType;
 import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.manager.IInvitationManager;
 import org.apache.wicket.extensions.markup.html.repeater.util.SortParam;
+import org.apache.wicket.util.string.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -59,7 +60,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @Transactional
-public class AppointmentDao implements IDataProviderDao<Appointment>{
+public class AppointmentDao implements IDataProviderDao<Appointment> {
 	private static final Logger log = LoggerFactory.getLogger(AppointmentDao.class);
 	private static final String PARAM_START = "start";
 	private static final String PARAM_CALID = "calId";
@@ -155,7 +156,10 @@ public class AppointmentDao implements IDataProviderDao<Appointment>{
 		}
 		final Appointment a;
 		if (newApp) {
-			app.setIcalId(randomUUID().toString());
+			// keep the UID pulled from the server, randomize only local appointments
+			if (Strings.isEmpty(app.getIcalId())) {
+				app.setIcalId(randomUUID().toString());
+			}
 			em.persist(app);
 			a = app;
 		} else {

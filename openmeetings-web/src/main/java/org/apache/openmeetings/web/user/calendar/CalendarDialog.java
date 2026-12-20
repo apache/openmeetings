@@ -46,6 +46,7 @@ import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.ResourceModel;
 
+import org.apache.wicket.util.string.Strings;
 import org.apache.wicket.validation.IValidatable;
 import org.apache.wicket.validation.validator.UrlValidator;
 import org.slf4j.Logger;
@@ -533,8 +534,10 @@ public class CalendarDialog extends Modal<OmCalendar> {
 						HttpClient client = calendarPanel.getHttpClient();
 						HttpClientContext context = calendarPanel.getHttpClientContext();
 
-						apptManager.provideCredentials(context, calendar,
-								new UsernamePasswordCredentials(username.getInput(), pass.getInput()));
+						if (!Strings.isEmpty(username.getInput())) {
+							apptManager.provideCredentials(context, calendar,
+									new UsernamePasswordCredentials(username.getInput(), pass.getInput()));
+						}
 						if (apptManager.testConnection(client, context, calendar)) {
 							return;
 						}

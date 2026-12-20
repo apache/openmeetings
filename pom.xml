@@ -143,6 +143,7 @@
 		<swagger.version>2.2.56</swagger.version>
 		<totp.version>1.7.1</totp.version>
 		<owasp-sanitizer.version>20261110.1</owasp-sanitizer.version>
+		<testcontainers.version>2.0.5</testcontainers.version>
 		<!--  Exclude all generated code  -->
 		<sonar.exclusions>file:**/generated-sources/**, file:**/jquery-ui.css, file:**/cssemoticons.js, file:**/bootstrap-confirmation.js, file:**/org/apache/jackrabbit/**</sonar.exclusions>
 		<sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
@@ -998,6 +999,12 @@
 				<groupId>org.mockito</groupId>
 				<artifactId>mockito-core</artifactId>
 				<version>${mockito.version}</version>
+				<scope>test</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.testcontainers</groupId>
+				<artifactId>testcontainers-junit-jupiter</artifactId>
+				<version>${testcontainers.version}</version>
 				<scope>test</scope>
 			</dependency>
 			<dependency>

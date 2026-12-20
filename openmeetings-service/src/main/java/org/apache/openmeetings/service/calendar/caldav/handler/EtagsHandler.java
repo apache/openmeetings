@@ -215,6 +215,8 @@ public class EtagsHandler extends AbstractCalendarHandler {
 					}
 				} else {
 					//Appointment not created on the server
+					log.error("PUT for appointment {} failed with status {}", appointment.getId(),
+							httpResponse.getStatusLine());
 					return false;
 				}
 

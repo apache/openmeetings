@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package org.apache.openmeetings.web;
+package org.apache.openmeetings.web.pages;
 
 import static org.apache.openmeetings.web.util.OmUrlFragment.TYPE_BACKUP;
 import static org.apache.openmeetings.web.util.OmUrlFragment.TYPE_CALENDAR;
@@ -40,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.function.Consumer;
 
+import org.apache.openmeetings.web.AbstractWicketTesterTest;
 import org.apache.openmeetings.web.admin.backup.BackupPanel;
 import org.apache.openmeetings.web.admin.configurations.ConfigsPanel;
 import org.apache.openmeetings.web.admin.connection.ConnectionsPanel;

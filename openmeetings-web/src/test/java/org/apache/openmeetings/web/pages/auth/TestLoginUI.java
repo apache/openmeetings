@@ -22,6 +22,7 @@ import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_EMAIL_AT_REGISTER;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_EMAIL_VERIFICATION;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_REGISTER_FRONTEND;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_REGISTER_OAUTH;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isSendVerificationEmail;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.setSendVerificationEmail;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -105,9 +106,12 @@ class TestLoginUI extends AbstractWicketTesterTest {
 
 	@Test
 	void testDisabledRegister() {
-		Configuration c = cfgDao.forceGet(CONFIG_REGISTER_FRONTEND);
-		c.setValueB(false);
-		cfgDao.update(c, null);
+		Configuration confRegister = cfgDao.forceGet(CONFIG_REGISTER_FRONTEND);
+		confRegister.setValueB(false);
+		cfgDao.update(confRegister, null);
+		Configuration confOauth = cfgDao.forceGet(CONFIG_REGISTER_OAUTH);
+		confOauth.setValueB(false);
+		cfgDao.update(confOauth, null);
 		try {
 			tester.startPage(SignInPage.class);
 			tester.assertRenderedPage(SignInPage.class);
@@ -117,8 +121,8 @@ class TestLoginUI extends AbstractWicketTesterTest {
 
 			assertFalse(p.get("signin:signin:oauth").isVisible(), "OAuth is disabled by default");
 		} finally {
-			c.setValueB(true);
-			cfgDao.update(c, null);
+			confRegister.setValueB(true);
+			cfgDao.update(confRegister, null);
 		}
 	}
 

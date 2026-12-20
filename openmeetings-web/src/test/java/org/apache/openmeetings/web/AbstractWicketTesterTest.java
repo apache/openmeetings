@@ -37,7 +37,6 @@ import org.apache.openmeetings.web.app.UserManager;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.pages.MainPage;
 import org.apache.openmeetings.util.OmException;
-import org.apache.wicket.Component;
 import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.feedback.ExactLevelFeedbackMessageFilter;
 import org.apache.wicket.feedback.FeedbackMessage;
@@ -57,6 +56,7 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 	private static final Logger log = LoggerFactory.getLogger(AbstractWicketTesterTest.class);
 	public static final String PATH_CHILD = "main-container:main:contents:child";
 	public static final String PATH_MENU = "main-container:main:topControls:menu:menu";
+	public static final String PATH_BTN_TMPL = ":dialog:footer:buttons:%s:button";
 
 	@Inject
 	protected UserManager userManager;
@@ -113,8 +113,7 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 
 	public void login(String login, String password) throws OmException {
 		signIn(login, password, Type.USER, null);
-		final WebSession s = WebSession.get();
-		assertTrue(s.isSignedIn(), "Web session is not signed in for user: " + (login != null ? login : ADMIN_USERNAME));
+		assertTrue(WebSession.get().isSignedIn(), "Web session is not signed in for user: " + (login != null ? login : ADMIN_USERNAME));
 	}
 
 	public AbstractAjaxBehavior getButtonBehavior(String path, int idx) {
@@ -123,8 +122,8 @@ public abstract class AbstractWicketTesterTest extends AbstractOmServerTest {
 
 	public static <T extends Serializable> AbstractAjaxBehavior getButtonBehavior(WicketTester tester, String path, int idx) {
 		Args.notNull(path, "path");
-		Component btn = tester.getComponentFromLastRenderedPage(path + ":dialog:footer:buttons:" + idx + ":button");
-		return btn.getBehaviors(AbstractAjaxBehavior.class).get(0);
+		return tester.getComponentFromLastRenderedPage(path + String.format(PATH_BTN_TMPL, idx))
+				.getBehaviors(AbstractAjaxBehavior.class).get(0);
 	}
 
 	protected void testArea(String user, Consumer<MainPage> consumer) throws OmException {
