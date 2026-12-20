@@ -90,7 +90,7 @@
 		<wicketstuff.version>11.1.0-SNAPSHOT</wicketstuff.version>
 		<wicket-bootstrap.version>8.0.1</wicket-bootstrap.version>
 		<fullcalendar.version>7.1.5</fullcalendar.version>
-		<spring.version>7.1.0</spring.version>
+		<spring.version>7.1.1</spring.version>
 		<tomcat.version>11.0.30</tomcat.version>
 		<jetty.version>12.1.16</jetty.version>
 		<ical4j.version>4.5.0</ical4j.version>
