@@ -68,6 +68,49 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 		super(path, calendar, client, context, appointmentDao, utils);
 	}
 
+	private boolean performSync(SyncMethod method, HttpResponse httpResponse, Long ownerId) throws DavException {
+		boolean additionalSyncNeeded = false;
+		//Map of Href and the Appointments, belonging to it.
+		Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
+
+		for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
+			int status = response.getStatus()[0].getStatusCode();
+			if (status == SC_OK) {
+				Appointment a = map.get(response.getHref());
+
+				if (a != null) {
+					//Old Event to get
+					String origetag = a.getEtag();
+					String currentetag = CalendarDataProperty.getEtagfromResponse(response);
+
+					//If event modified, only then get it.
+					if (!currentetag.equals(origetag)) {
+						Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
+						a = utils.parseCalendartoAppointment(a, calendar, currentetag);
+						appointmentDao.update(a, ownerId);
+					}
+				} else {
+					//New Event, to get
+					createAppointment(response, ownerId);
+				}
+			} else if (status == SC_NOT_FOUND) {
+				//Delete the Appointments not found on the server.
+				Appointment a = map.get(response.getHref());
+
+				//Only if the event exists on the database, delete it.
+				if (a != null) {
+					appointmentDao.delete(a, calendar.getOwner().getId());
+				}
+			} else if (status == SC_INSUFFICIENT_SPACE_ON_RESOURCE) {
+				additionalSyncNeeded = true;
+			}
+		}
+
+		//Set the new token
+		calendar.setToken(method.getResponseSynctoken(httpResponse));
+		return additionalSyncNeeded;
+	}
+
 	/**
 	 * Sync using WebDAV-Sync.
 	 * @throws IOException on error
@@ -88,48 +131,10 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 		HttpResponse httpResponse = client.execute(method, context);
 
 		if (method.succeeded(httpResponse)) {
-
-			//Map of Href and the Appointments, belonging to it.
-			Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
-
-			for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-				int status = response.getStatus()[0].getStatusCode();
-				if (status == SC_OK) {
-					Appointment a = map.get(response.getHref());
-
-					if (a != null) {
-						//Old Event to get
-						String origetag = a.getEtag();
-						String currentetag = CalendarDataProperty.getEtagfromResponse(response);
-
-						//If event modified, only then get it.
-						if (!currentetag.equals(origetag)) {
-							Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
-							a = utils.parseCalendartoAppointment(a, calendar, currentetag);
-							appointmentDao.update(a, ownerId);
-						}
-					} else {
-						//New Event, to get
-						createAppointment(response, ownerId);
-					}
-				} else if (status == SC_NOT_FOUND) {
-					//Delete the Appointments not found on the server.
-					Appointment a = map.get(response.getHref());
-
-					//Only if the event exists on the database, delete it.
-					if (a != null) {
-						appointmentDao.delete(a, calendar.getOwner().getId());
-					}
-				} else if (status == SC_INSUFFICIENT_SPACE_ON_RESOURCE) {
-					additionalSyncNeeded = true;
-				}
-			}
-
-			//Set the new token
-			calendar.setToken(method.getResponseSynctoken(httpResponse));
+			additionalSyncNeeded = performSync(method, httpResponse, ownerId);
 		} else if (httpResponse.getStatusLine().getStatusCode() == SC_FORBIDDEN
-				|| httpResponse.getStatusLine().getStatusCode() == SC_PRECONDITION_FAILED) {
-
+				|| httpResponse.getStatusLine().getStatusCode() == SC_PRECONDITION_FAILED)
+		{
 			//Specific case where a server might sometimes forget the sync token
 			//Thus requiring a full sync needed to be done.
 			log.info("Sync Token not accepted by server. Doing a full sync again.");
