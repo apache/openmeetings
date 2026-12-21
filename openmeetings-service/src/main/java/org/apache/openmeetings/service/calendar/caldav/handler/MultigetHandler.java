@@ -103,6 +103,22 @@ public class MultigetHandler extends AbstractCalendarHandler {
 		return this;
 	}
 
+	private void processAppointment(Appointment a, MultiStatusResponse response, Long ownerId) {
+		String origEtag = a.getEtag();
+		String currentEtag = CalendarDataProperty.getEtagfromResponse(response);
+
+		//If etag is modified
+		if (!currentEtag.equals(origEtag)) {
+			if (onlyEtag) {
+				a.setEtag(currentEtag);
+			} else {
+				Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
+				a = utils.parseCalendartoAppointment(a, calendar, currentEtag);
+			}
+			appointmentDao.update(a, ownerId);
+		}
+	}
+
 	@Override
 	BaseDavRequest internalSyncItems() throws IOException, DavException {
 		Long ownerId = this.calendar.getOwner().getId();
@@ -127,19 +143,7 @@ public class MultigetHandler extends AbstractCalendarHandler {
 
 			//Check if it's an updated Appointment
 			if (a != null) {
-				String origEtag = a.getEtag();
-				String currentEtag = CalendarDataProperty.getEtagfromResponse(response);
-
-				//If etag is modified
-				if (!currentEtag.equals(origEtag)) {
-					if (onlyEtag) {
-						a.setEtag(currentEtag);
-					} else {
-						Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
-						a = utils.parseCalendartoAppointment(a, calendar, currentEtag);
-					}
-					appointmentDao.update(a, ownerId);
-				}
+				processAppointment(a, response, ownerId);
 			} else if (!onlyEtag) {
 				// Else it's a new Appointment i.e. parse into a new Appointment
 				// Only applicable when we get calendar data along with etag.
