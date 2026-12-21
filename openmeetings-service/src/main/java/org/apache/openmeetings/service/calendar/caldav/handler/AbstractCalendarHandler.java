@@ -18,6 +18,8 @@
  */
 package org.apache.openmeetings.service.calendar.caldav.handler;
 
+import static jakarta.servlet.http.HttpServletResponse.SC_OK;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,7 @@ import org.apache.http.client.HttpClient;
 import org.apache.http.client.methods.HttpRequestBase;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.jackrabbit.webdav.DavException;
+import org.apache.jackrabbit.webdav.MultiStatusResponse;
 import org.apache.jackrabbit.webdav.client.methods.BaseDavRequest;
 import org.apache.openmeetings.db.dao.calendar.AppointmentDao;
 import org.apache.openmeetings.db.entity.calendar.Appointment;
@@ -35,6 +38,10 @@ import org.apache.openmeetings.db.entity.calendar.OmCalendar;
 import org.apache.openmeetings.service.calendar.caldav.IcalUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import net.fortuna.ical4j.model.Calendar;
+
+import com.github.caldav4j.model.response.CalendarDataProperty;
 
 /**
  * Abstract Class which contains all the common code for all Handlers.
@@ -107,4 +114,14 @@ public abstract class AbstractCalendarHandler implements CalendarHandler {
 	 * @throws DavException on error
 	 */
 	abstract BaseDavRequest internalSyncItems() throws IOException, DavException;
+
+	void createAppointment(MultiStatusResponse response, Long ownerId) {
+		if (response.getStatus()[0].getStatusCode() == SC_OK) {
+			String etag = CalendarDataProperty.getEtagfromResponse(response);
+			Calendar ical = CalendarDataProperty.getCalendarfromResponse(response);
+			Appointment app = utils.parseCalendartoAppointment(ical, response.getHref(), etag, calendar);
+
+			appointmentDao.update(app, ownerId);
+		}
+	}
 }

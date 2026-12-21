@@ -115,14 +115,7 @@ public class EtagsHandler extends AbstractCalendarHandler {
 
 				//Parse the responses into Appointments
 				for (MultiStatusResponse response : multiStatusResponses) {
-					if (response.getStatus()[0].getStatusCode() == SC_OK) {
-						String etag = CalendarDataProperty.getEtagfromResponse(response);
-						Calendar ical = CalendarDataProperty.getCalendarfromResponse(response);
-						Appointment appointments = utils.parseCalendartoAppointment(
-								ical, response.getHref(), etag, calendar);
-
-						appointmentDao.update(appointments, ownerId);
-					}
+					createAppointment(response, ownerId);
 				}
 			} else {
 				//Calendar has been inited before
@@ -133,8 +126,8 @@ public class EtagsHandler extends AbstractCalendarHandler {
 
 						//Event updated
 						if (appointment != null) {
-							String origetag = appointment.getEtag(),
-									currentetag = CalendarDataProperty.getEtagfromResponse(response);
+							String origetag = appointment.getEtag();
+							String currentetag = CalendarDataProperty.getEtagfromResponse(response);
 
 							//If etag is modified
 							if (!currentetag.equals(origetag)) {
@@ -145,12 +138,7 @@ public class EtagsHandler extends AbstractCalendarHandler {
 							map.remove(response.getHref());
 						} else {
 							// The orig list of events doesn't contain this event.
-							String etag = CalendarDataProperty.getEtagfromResponse(response);
-							Calendar ical = CalendarDataProperty.getCalendarfromResponse(response);
-							Appointment appointments = utils.parseCalendartoAppointment(
-									ical, response.getHref(), etag, calendar);
-
-							appointmentDao.update(appointments, ownerId);
+							createAppointment(response, ownerId);
 						}
 					}
 				}

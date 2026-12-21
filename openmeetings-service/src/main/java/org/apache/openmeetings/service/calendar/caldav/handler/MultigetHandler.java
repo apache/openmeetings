@@ -120,8 +120,8 @@ public class MultigetHandler extends AbstractCalendarHandler {
 
 						//Check if it's an updated Appointment
 						if (a != null) {
-							String origetag = a.getEtag(),
-									currentetag = CalendarDataProperty.getEtagfromResponse(response);
+							String origetag = a.getEtag();
+							String currentetag = CalendarDataProperty.getEtagfromResponse(response);
 
 							//If etag is modified
 							if (!currentetag.equals(origetag)) {
@@ -137,11 +137,7 @@ public class MultigetHandler extends AbstractCalendarHandler {
 							//Else it's a new Appointment
 							// i.e. parse into a new Appointment
 							// Only applicable when we get calendar data along with etag.
-							String etag = CalendarDataProperty.getEtagfromResponse(response);
-							Calendar ical = CalendarDataProperty.getCalendarfromResponse(response);
-							Appointment appointments = utils.parseCalendartoAppointment(
-									ical, response.getHref(), etag, calendar);
-							appointmentDao.update(appointments, ownerId);
+							createAppointment(response, ownerId);
 						}
 					}
 				}

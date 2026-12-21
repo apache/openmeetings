@@ -99,9 +99,8 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 
 					if (a != null) {
 						//Old Event to get
-						String origetag = a.getEtag(),
-								currentetag = CalendarDataProperty
-										.getEtagfromResponse(response);
+						String origetag = a.getEtag();
+						String currentetag = CalendarDataProperty.getEtagfromResponse(response);
 
 						//If event modified, only then get it.
 						if (!currentetag.equals(origetag)) {
@@ -111,11 +110,7 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 						}
 					} else {
 						//New Event, to get
-						String etag = CalendarDataProperty.getEtagfromResponse(response);
-						Calendar ical = CalendarDataProperty.getCalendarfromResponse(response);
-						Appointment appointments = utils.parseCalendartoAppointment(
-								ical, response.getHref(), etag, calendar);
-						appointmentDao.update(appointments, ownerId);
+						createAppointment(response, ownerId);
 					}
 				} else if (status == SC_NOT_FOUND) {
 					//Delete the Appointments not found on the server.
