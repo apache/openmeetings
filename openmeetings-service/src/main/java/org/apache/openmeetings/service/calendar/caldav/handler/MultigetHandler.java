@@ -106,47 +106,47 @@ public class MultigetHandler extends AbstractCalendarHandler {
 	@Override
 	BaseDavRequest internalSyncItems() throws IOException, DavException {
 		Long ownerId = this.calendar.getOwner().getId();
-		if (!isMultigetDisabled) {
-			HttpCalDAVReportMethod method = new HttpCalDAVReportMethod(path, query, CalDAVConstants.DEPTH_1);
+		if (isMultigetDisabled) {
+			return null;
+		}
+		HttpCalDAVReportMethod method = new HttpCalDAVReportMethod(path, query, CalDAVConstants.DEPTH_1);
 
-			HttpResponse httpResponse = client.execute(method, context);
-			if (method.succeeded(httpResponse)) {
-				//Map for each Href as key and Appointment as Value.
-				Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
-
-				for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-					if (response.getStatus()[0].getStatusCode() == SC_OK) {
-						Appointment a = map.get(response.getHref());
-
-						//Check if it's an updated Appointment
-						if (a != null) {
-							String origetag = a.getEtag();
-							String currentetag = CalendarDataProperty.getEtagfromResponse(response);
-
-							//If etag is modified
-							if (!currentetag.equals(origetag)) {
-								if (onlyEtag) {
-									a.setEtag(currentetag);
-								} else {
-									Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
-									a = utils.parseCalendartoAppointment(a, calendar, currentetag);
-								}
-								appointmentDao.update(a, ownerId);
-							}
-						} else if (!onlyEtag) {
-							//Else it's a new Appointment
-							// i.e. parse into a new Appointment
-							// Only applicable when we get calendar data along with etag.
-							createAppointment(response, ownerId);
-						}
-					}
-				}
-			} else {
-				log.error("Report Method return Status: {} for calId {}", httpResponse.getStatusLine().getStatusCode(), calendar.getId());
-			}
+		HttpResponse httpResponse = client.execute(method, context);
+		if (!method.succeeded(httpResponse)) {
+			log.error("Report Method return Status: {} for calId {}", httpResponse.getStatusLine().getStatusCode(), calendar.getId());
 			return method;
 		}
-		return null;
+		//Map for each Href as key and Appointment as Value.
+		Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
+
+		for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
+			if (response.getStatus()[0].getStatusCode() != SC_OK) {
+				continue;
+			}
+			Appointment a = map.get(response.getHref());
+
+			//Check if it's an updated Appointment
+			if (a != null) {
+				String origEtag = a.getEtag();
+				String currentEtag = CalendarDataProperty.getEtagfromResponse(response);
+
+				//If etag is modified
+				if (!currentEtag.equals(origEtag)) {
+					if (onlyEtag) {
+						a.setEtag(currentEtag);
+					} else {
+						Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
+						a = utils.parseCalendartoAppointment(a, calendar, currentEtag);
+					}
+					appointmentDao.update(a, ownerId);
+				}
+			} else if (!onlyEtag) {
+				// Else it's a new Appointment i.e. parse into a new Appointment
+				// Only applicable when we get calendar data along with etag.
+				createAppointment(response, ownerId);
+			}
+		}
+		return method;
 	}
 
 	// Doesn't handle Creation, Updation and Deletion of events.

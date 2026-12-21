@@ -19,6 +19,7 @@
 package org.apache.openmeetings.web.app;
 
 import static java.util.UUID.randomUUID;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_REGISTER_OAUTH;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -31,6 +32,7 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 
 import org.apache.openmeetings.db.dao.server.OAuth2Dao;
+import org.apache.openmeetings.db.entity.basic.Configuration;
 import org.apache.openmeetings.db.entity.server.OAuthServer;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.web.AbstractWicketTesterTest;
@@ -61,6 +63,9 @@ class TestLoginUIOAUTH extends AbstractWicketTesterTest {
 
 	@BeforeEach
 	void setup() {
+		Configuration confOauth = cfgDao.forceGet(CONFIG_REGISTER_OAUTH);
+		confOauth.setValueB(true);
+		cfgDao.update(confOauth, null);
 		spyPatcher = new SpyPatcher(userManager);
 		oAuth2Dao.update(oAuth2Dao.get(GSERVER_ID)
 				.setClientId(GCLIENT_ID)
