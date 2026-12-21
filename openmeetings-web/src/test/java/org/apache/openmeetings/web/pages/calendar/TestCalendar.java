@@ -104,7 +104,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 		});
 	}
 
-	private Appointment createAppointment(MainPage p, User u, String title) {
+	private Appointment createAppointment(User u, String title) {
 		FormTester appTester = tester.newFormTester(PATH_APPOINTMENT_DLG_FRM);
 		appTester.setValue("title", title);
 		tester.executeBehavior(getButtonBehavior(PATH_APPOINTMENT_DLG, 0));
@@ -118,7 +118,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 	void testEventCreate() throws OmException {
 		doTest(REGULAR_USERNAME, (p, u) -> {
 			assertFalse(p.get(PATH_APPOINTMENT_DLG_FRM + ":inviteeType:groupContainer").isVisible(), "groupContainer shouldn't be visible");
-			assertNotNull(createAppointment(p, u, "title" + randomUUID()));
+			assertNotNull(createAppointment(u, "title" + randomUUID()));
 		});
 	}
 
@@ -143,7 +143,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 	@Test
 	void testEventUpdate() throws OmException {
 		doTest(REGULAR_USERNAME, (p, u) -> {
-			Appointment a = createAppointment(p, u, "title" + randomUUID());
+			Appointment a = createAppointment(u, "title" + randomUUID());
 			clickEvent(tester, (CalendarPanel)p.get(PATH_CHILD), a);
 
 			final String newTitle = "updated" + randomUUID();
@@ -158,7 +158,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 	@Test
 	void testEventDelete() throws OmException {
 		doTest(REGULAR_USERNAME, (p, u) -> {
-			Appointment a = createAppointment(p, u, "title" + randomUUID());
+			Appointment a = createAppointment(u, "title" + randomUUID());
 			clickEvent(tester, (CalendarPanel)p.get(PATH_CHILD), a);
 
 			Component delBtn = p.get(PATH_APPOINTMENT_DLG + String.format(PATH_BTN_TMPL, 2));
@@ -173,7 +173,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 	void testEventDrop() throws OmException {
 		doTest(REGULAR_USERNAME, (p, u) -> {
 			CalendarPanel cal = (CalendarPanel)p.get(PATH_CHILD);
-			Appointment a = createAppointment(p, u, "title" + randomUUID());
+			Appointment a = createAppointment(u, "title" + randomUUID());
 			Date start = a.getStart(), end = a.getEnd();
 
 			tester.getRequest().setParameter("eventId", String.valueOf(a.getId()));
@@ -191,7 +191,7 @@ class TestCalendar extends AbstractWicketTesterTest {
 	void testEventResize() throws OmException {
 		doTest(REGULAR_USERNAME, (p, u) -> {
 			CalendarPanel cal = (CalendarPanel)p.get(PATH_CHILD);
-			Appointment a = createAppointment(p, u, "title" + randomUUID());
+			Appointment a = createAppointment(u, "title" + randomUUID());
 			Date start = a.getStart(), end = a.getEnd();
 
 			tester.getRequest().setParameter("eventId", String.valueOf(a.getId()));

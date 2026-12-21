@@ -164,7 +164,7 @@ class TestPatcher {
 	}
 
 	@AfterAll
-	static void cleanup() throws IOException {
+	static void cleanup() {
 		System.setProperty("om.home", ORIG_DIR);
 		setOmHome();
 	}

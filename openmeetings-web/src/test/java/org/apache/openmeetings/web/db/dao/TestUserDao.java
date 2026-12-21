@@ -20,6 +20,7 @@ package org.apache.openmeetings.web.db.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -130,7 +131,8 @@ class TestUserDao extends AbstractOmServerTest {
 
 	@Test
 	void groupUserUpdateUnsupportedTest() {
-		assertThrows(UnsupportedOperationException.class, () -> groupUserDao.update(new GroupUser(), null));
+		GroupUser gu = new GroupUser();
+		assertThrows(UnsupportedOperationException.class, () -> groupUserDao.update(gu, null));
 	}
 
 	@Test
@@ -173,7 +175,7 @@ class TestUserDao extends AbstractOmServerTest {
 		// combined login shorter than minLoginLength falls back to a random one
 		User c4 = userDao.getContact("x", "f", "l", 1L);
 		assertEquals(User.Type.CONTACT, c4.getType());
-		assertFalse(c4.getLogin().equals("1_x"));
+		assertNotEquals("1_x", c4.getLogin());
 	}
 
 	@Test

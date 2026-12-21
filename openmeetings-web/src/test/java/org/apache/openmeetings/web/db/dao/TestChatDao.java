@@ -139,7 +139,8 @@ class TestChatDao extends AbstractOmServerTest {
 		Room r = newRoom();
 		ChatMessage m = newMessage(u, r, null, "to-delete", false);
 		chatDao.delete(m, u.getId());
-		assertThrows(NoResultException.class, () -> chatDao.get(m.getId()));
+		Long msgId = m.getId();
+		assertThrows(NoResultException.class, () -> chatDao.get(msgId));
 	}
 
 	@Test
@@ -155,12 +156,15 @@ class TestChatDao extends AbstractOmServerTest {
 		ChatMessage globalMsg = newMessage(u5, null, null, "global-bulk", false);
 
 		chatDao.deleteRoom(r.getId());
-		assertThrows(NoResultException.class, () -> chatDao.get(roomMsg.getId()));
+		Long roomMsgId = roomMsg.getId();
+		assertThrows(NoResultException.class, () -> chatDao.get(roomMsgId));
 
 		chatDao.deleteUser(u3.getId(), u4.getId());
-		assertThrows(NoResultException.class, () -> chatDao.get(userMsg.getId()));
+		Long userMsgId = userMsg.getId();
+		assertThrows(NoResultException.class, () -> chatDao.get(userMsgId));
 
 		chatDao.deleteGlobal();
-		assertThrows(NoResultException.class, () -> chatDao.get(globalMsg.getId()));
+		Long globalMsgId = globalMsg.getId();
+		assertThrows(NoResultException.class, () -> chatDao.get(globalMsgId));
 	}
 }

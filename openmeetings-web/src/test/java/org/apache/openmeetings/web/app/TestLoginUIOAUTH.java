@@ -76,7 +76,7 @@ class TestLoginUIOAUTH extends AbstractWicketTesterTest {
 		spyPatcher = null;
 	}
 
-	static String clickOauth(WicketTester tester, OAuthServer s) throws Exception {
+	static String clickOauth(WicketTester tester, OAuthServer s) {
 		tester.startPage(MainPage.class);
 		tester.assertRenderedPage(SignInPage.class);
 
@@ -160,7 +160,7 @@ class TestLoginUIOAUTH extends AbstractWicketTesterTest {
 	}
 
 	@Test
-	void oauthWrongState() throws Exception {
+	void oauthWrongState() {
 		final OAuthServer s = oAuth2Dao.get(GSERVER_ID);
 		// a state issued by another flow must not be accepted
 		clickOauth(tester, s);

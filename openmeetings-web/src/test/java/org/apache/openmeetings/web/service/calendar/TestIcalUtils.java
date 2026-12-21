@@ -145,10 +145,22 @@ class TestIcalUtils extends AbstractOmServerTest {
 
 	@Test
 	void parseCalendartoAppointmentsTest() throws Exception {
-		String text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
-			+ "BEGIN:VEVENT\r\nUID:uid-1\r\nSUMMARY:Event A\r\nDTSTART:20260115T100000Z\r\nEND:VEVENT\r\n"
-			+ "BEGIN:VEVENT\r\nUID:uid-2\r\nSUMMARY:Event B\r\nDTSTART:20260116T100000Z\r\nEND:VEVENT\r\n"
-			+ "END:VCALENDAR";
+		String text =
+			"""
+			BEGIN:VCALENDAR\r
+			VERSION:2.0\r
+			BEGIN:VEVENT\r
+			UID:uid-1\r
+			SUMMARY:Event A\r
+			DTSTART:20260115T100000Z\r
+			END:VEVENT\r
+			BEGIN:VEVENT\r
+			UID:uid-2\r
+			SUMMARY:Event B\r
+			DTSTART:20260116T100000Z\r
+			END:VEVENT\r
+			END:VCALENDAR\r
+			""";
 		List<Appointment> aps = icalUtils.parseCalendartoAppointments(new CalendarBuilder().build(new StringReader(text)), 1L);
 		assertEquals(2, aps.size(), "two events");
 		assertEquals("uid-1", aps.get(0).getIcalId(), "uid 1");

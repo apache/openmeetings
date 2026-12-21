@@ -477,7 +477,7 @@ public class AppointmentManager {
 			return false;
 		}
 
-		private boolean findHome() throws ClientProtocolException, IOException, DavException {
+		private boolean findHome() throws IOException, DavException {
 			//If calendar home path wasn't set, then we get it
 			DavPropertyNameSet props = new DavPropertyNameSet();
 			props.add(CAL_HOME_SET);

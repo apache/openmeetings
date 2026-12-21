@@ -20,6 +20,7 @@ package org.apache.openmeetings.web.db.dao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -79,7 +80,7 @@ class TestLabelDao extends AbstractOmServerTest {
 		List<StringLabel> byKeyAsc = LabelDao.get(GERMAN, null, 0L, 10L, new SortParam<>(LabelDao.KEY_ATTR, true));
 		List<StringLabel> byKeyDesc = LabelDao.get(GERMAN, null, 0L, 10L, new SortParam<>(LabelDao.KEY_ATTR, false));
 		assertEquals(10, byKeyAsc.size());
-		assertFalse(byKeyAsc.equals(byKeyDesc));
+		assertNotEquals(byKeyAsc, byKeyDesc);
 		List<StringLabel> byValue = LabelDao.get(GERMAN, null, 0L, 20L, new SortParam<>("value", true));
 		for (int i = 1; i < byValue.size(); i++) {
 			assertTrue(byValue.get(i - 1).getValue().compareTo(byValue.get(i).getValue()) <= 0);
