@@ -104,7 +104,11 @@ public class OmCalendarDao implements IDataProviderDao<OmCalendar> {
 	 *
 	 * @param c Calendar to Delete
 	 */
-	public void delete(OmCalendar c) {
+	public void delete(OmCalendar cal) {
+		if (cal == null || cal.getId() == null) {
+			return;
+		}
+		OmCalendar c = get(cal.getId());
 		c.setDeleted(true);
 
 		//Delete all appointments in calendar.

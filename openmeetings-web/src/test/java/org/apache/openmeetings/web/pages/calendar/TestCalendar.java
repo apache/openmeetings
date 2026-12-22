@@ -42,14 +42,17 @@ import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.web.AbstractWicketTesterTest;
 import org.apache.openmeetings.web.pages.MainPage;
 import org.apache.openmeetings.web.user.calendar.CalendarPanel;
+import org.apache.openmeetings.web.util.UserMultiChoice;
 import org.apache.openmeetings.util.OmException;
 import org.apache.wicket.Component;
 import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.feedback.FeedbackMessage;
+import org.apache.wicket.util.string.StringValue;
 import org.apache.wicket.util.tester.FormTester;
 import org.apache.wicket.util.tester.WicketTester;
 import org.junit.jupiter.api.Test;
 import org.wicketstuff.jquery.ui.calendar7.CalendarView;
+import org.wicketstuff.select2.Settings;
 
 import de.agilecoders.wicket.core.markup.html.bootstrap.navbar.Navbar;
 import jakarta.inject.Inject;
@@ -119,6 +122,29 @@ class TestCalendar extends AbstractWicketTesterTest {
 		doTest(REGULAR_USERNAME, (p, u) -> {
 			assertFalse(p.get(PATH_APPOINTMENT_DLG_FRM + ":inviteeType:groupContainer").isVisible(), "groupContainer shouldn't be visible");
 			assertNotNull(createAppointment(u, "title" + randomUUID()));
+		});
+	}
+
+	@Test
+	void testCreateWithGuests() throws OmException {
+		doTest(REGULAR_USERNAME, (p, u) -> {
+			String title = "title" + randomUUID();
+			UserMultiChoice attendees = (UserMultiChoice)p.get(PATH_APPOINTMENT_DLG_FRM + ":inviteeType:attendees");
+			String gEmail = "max@local";
+			String guest = "\"Max Local\" <" + gEmail + ">";
+			tester.getRequest().setParameter(Settings.DEFAULT_QUERY_PARAM, guest);
+			tester.executeListener(attendees);
+			FormTester appTester = tester.newFormTester(PATH_APPOINTMENT_DLG_FRM);
+			appTester.setValue("title", title);
+			tester.getRequest()
+				.getPostParameters()
+				.setParameterValues(attendees.getInputName(), List.of(StringValue.valueOf(u.getId() + "_" + gEmail)));
+			tester.executeBehavior(getButtonBehavior(PATH_APPOINTMENT_DLG, 0));
+
+			List<Appointment> appts = appointmentDao.searchByTitle(u.getId(), title);
+			assertEquals(1, appts.size(), "Appointment should be created");
+			assertNotNull(appts.getFirst());
+			assertEquals(1, appts.getFirst().getMeetingMembers().size());
 		});
 	}
 

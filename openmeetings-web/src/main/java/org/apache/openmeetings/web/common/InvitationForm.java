@@ -42,6 +42,7 @@ import org.apache.openmeetings.service.room.InvitationManager;
 import org.apache.openmeetings.util.crypt.CryptProvider;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.common.datetime.OmDateTimePicker;
+import org.apache.openmeetings.web.util.RestrictiveChoiceProvider;
 import org.apache.openmeetings.web.util.UserMultiChoice;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormChoiceComponentUpdatingBehavior;
@@ -146,6 +147,12 @@ public abstract class InvitationForm extends Form<Invitation> {
 		add(url.setOutputMarkupId(true));
 		add(lang, feedback.setOutputMarkupId(true));
 		super.onInitialize();
+	}
+
+	@Override
+	protected void onModelChanged() {
+		super.onModelChanged();
+		RestrictiveChoiceProvider.reset(recipients);
 	}
 
 	private static boolean isGenerateEnabled(Collection<User> recpnts) {

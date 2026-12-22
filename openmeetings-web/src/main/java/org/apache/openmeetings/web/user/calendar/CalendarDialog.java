@@ -150,6 +150,7 @@ public class CalendarDialog extends Modal<OmCalendar> {
 				}
 				clearFormModel(target);
 				target.add(feedback);
+				close(target);
 			}
 
 			@Override
@@ -166,6 +167,7 @@ public class CalendarDialog extends Modal<OmCalendar> {
 				apptManager.deleteCalendar(form.getModelObject());
 				calendarPanel.refresh(handler);
 				calendarPanel.refreshCalendars(handler);
+				close(handler);
 			}
 		};
 		delete.setOutputMarkupId(true).setOutputMarkupPlaceholderTag(true);

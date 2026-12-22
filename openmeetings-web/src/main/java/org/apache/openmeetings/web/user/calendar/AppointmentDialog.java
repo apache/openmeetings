@@ -57,6 +57,7 @@ import org.apache.openmeetings.web.pages.MainPage;
 import org.apache.openmeetings.web.user.OmWysiwygToolbar;
 import org.apache.openmeetings.web.user.rooms.RoomEnterBehavior;
 import org.apache.openmeetings.web.util.OmSelect2MultiChoice;
+import org.apache.openmeetings.web.util.RestrictiveChoiceProvider;
 import org.apache.openmeetings.web.util.RoomTypeDropDown;
 import org.apache.openmeetings.web.util.UserMultiChoice;
 import org.apache.wicket.AttributeModifier;
@@ -230,7 +231,7 @@ public class AppointmentDialog extends Modal<Appointment> {
 			@Override
 			public void onClick(AjaxRequestTarget handler) {
 				deleteAppointment(handler);
-				AppointmentDialog.this.close(handler);
+				close(handler);
 			}
 		};
 		delete.setOutputMarkupId(true).setOutputMarkupPlaceholderTag(true);
@@ -361,6 +362,7 @@ public class AppointmentDialog extends Modal<Appointment> {
 
 			rdi.setModelObject(InviteeType.USER);
 			attendees.setModelObject(new ArrayList<>());
+			RestrictiveChoiceProvider.reset(attendees);
 			if (a.getMeetingMembers() != null) {
 				for (MeetingMember mm : a.getMeetingMembers()) {
 					attendees.getModelObject().add(mm.getUser());

@@ -56,6 +56,7 @@ import org.apache.openmeetings.web.common.datetime.OmDateTimePicker;
 import org.apache.openmeetings.web.user.calendar.AppointmentDialog;
 import org.apache.openmeetings.util.CalendarHelper;
 import org.apache.openmeetings.web.util.CalendarWebHelper;
+import org.apache.openmeetings.web.util.RestrictiveChoiceProvider;
 import org.apache.openmeetings.web.util.RoomTypeDropDown;
 import org.apache.openmeetings.web.util.UserMultiChoice;
 import org.apache.wicket.ajax.AjaxEventBehavior;
@@ -90,6 +91,7 @@ public class MessageDialog extends Modal<PrivateMessage> {
 	private final OmDateTimePicker end = new OmDateTimePicker("end", Model.of(LocalDateTime.now()));
 	private boolean isPrivate = false;
 	private final IModel<Collection<User>> modelTo = new CollectionModel<>(new ArrayList<>());
+	private final UserMultiChoice recipients = new UserMultiChoice("to", modelTo);
 
 	@Inject
 	private RoomDao roomDao;
@@ -210,9 +212,8 @@ public class MessageDialog extends Modal<PrivateMessage> {
 		addButton(OmModalCloseButton.of());
 
 		form.add(feedback.setOutputMarkupId(true));
-		final UserMultiChoice recepients = new UserMultiChoice("to", modelTo);
-		recepients.getSettings().setDropdownParent(getMarkupId());
-		form.add(recepients.setRequired(true));
+		recipients.getSettings().setDropdownParent(getMarkupId());
+		form.add(recipients.setRequired(true));
 		form.add(new TextField<String>("subject"));
 		OmWysiwygToolbar toolbar = new OmWysiwygToolbar("toolbarContainer");
 		form.add(toolbar);
@@ -238,6 +239,12 @@ public class MessageDialog extends Modal<PrivateMessage> {
 		add(form.setOutputMarkupId(true));
 
 		super.onInitialize();
+	}
+
+	@Override
+	protected void onModelChanged() {
+		super.onModelChanged();
+		RestrictiveChoiceProvider.reset(recipients);
 	}
 
 	public MessageDialog reset(boolean isPrivate) {
