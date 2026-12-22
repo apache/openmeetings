@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.apache.openmeetings.util.ImportHelper.getPrivateValue;
 import static org.apache.openmeetings.util.ImportHelper.setPrivateValue;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_OTP_ENABLED;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.CONFIG_REGISTER_OAUTH;
 import static org.apache.openmeetings.web.app.TestLoginUIOAUTH.GCLIENT_ID;
 import static org.apache.openmeetings.web.app.TestLoginUIOAUTH.GCLIENT_SECRET;
 import static org.apache.openmeetings.web.app.TestLoginUIOAUTH.GSERVER_ID;
@@ -102,6 +103,9 @@ class TestLoginUIOTP extends AbstractWicketTesterTest {
 		Configuration cfg = cfgDao.get(CONFIG_OTP_ENABLED);
 		cfg.setValueB(true);
 		cfgDao.update(cfg, null);
+		Configuration confOauth = cfgDao.forceGet(CONFIG_REGISTER_OAUTH);
+		confOauth.setValueB(true);
+		cfgDao.update(confOauth, null);
 	}
 
 	@AfterEach
