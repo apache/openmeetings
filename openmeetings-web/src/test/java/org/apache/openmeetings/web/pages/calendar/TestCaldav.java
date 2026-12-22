@@ -18,11 +18,14 @@
  */
 package org.apache.openmeetings.web.pages.calendar;
 
+import static java.time.ZoneOffset.UTC;
+import static java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.web.common.BasePanel.EVT_CLICK;
 import static org.apache.openmeetings.web.pages.calendar.TestCalendar.clickEvent;
 import static org.apache.openmeetings.web.pages.calendar.TestCalendar.openCalendar;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,6 +35,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.Base64;
 
 import org.apache.openmeetings.db.dao.calendar.OmCalendarDao;
@@ -44,6 +49,7 @@ import org.apache.openmeetings.web.user.calendar.CalendarDialog;
 import org.apache.openmeetings.web.user.calendar.CalendarPanel;
 import org.apache.wicket.ajax.AjaxEventBehavior;
 import org.apache.wicket.ajax.form.AjaxFormSubmitBehavior;
+import org.apache.wicket.behavior.AbstractAjaxBehavior;
 import org.apache.wicket.util.tester.FormTester;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -58,6 +64,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.wicketstuff.jquery.ui.calendar7.CalendarView;
 
 import jakarta.inject.Inject;
 
@@ -445,6 +452,107 @@ class TestCaldav extends AbstractWicketTesterTest {
 
 			assertNull(appointmentDao.get(a.getId()), "Appointment should be deleted");
 			assertEquals(404, httpGet(href).statusCode(), "Event should be deleted on the server");
+		}));
+	}
+
+	@Test
+	void testSyncServerSideUpdate() throws OmException {
+		testArea(REGULAR_USERNAME, p -> openCalendar(tester, p, cal -> {
+			String uid = randomUUID().toString();
+			seedEvent(CALDAV_USER + "/work/" + uid + ".ics", uid, "before" + uid);
+
+			OmCalendar c = addCalendar(cal
+				, getBaseUri().resolve(CALDAV_USER + "/").toString()
+				, CALDAV_PWD);
+			assertNotNull(c, "Calendar should be added");
+			tester.executeAjaxEvent(cal.get("syncCalendarButton"), EVT_CLICK);
+			Appointment a = pulledAppointment(c.getId(), "before" + uid);
+			String etag = a.getEtag();
+			assertNotNull(etag, "Pulled event should have an etag");
+
+			// modify the event on the server, then resync
+			seedEvent(CALDAV_USER + "/work/" + uid + ".ics", uid, "after" + uid);
+			tester.executeAjaxEvent(cal.get("syncCalendarButton"), EVT_CLICK);
+
+			a = appointmentDao.get(a.getId());
+			assertEquals("after" + uid, a.getTitle(), "Title should follow the server change");
+			assertNotEquals(etag, a.getEtag(), "Etag should be refreshed");
+		}));
+	}
+
+	@Test
+	void testSyncServerSideDelete() throws OmException {
+		testArea(REGULAR_USERNAME, p -> openCalendar(tester, p, cal -> {
+			String uid = randomUUID().toString();
+			seedEvent(CALDAV_USER + "/work/" + uid + ".ics", uid, "delete" + uid);
+
+			OmCalendar c = addCalendar(cal
+				, getBaseUri().resolve(CALDAV_USER + "/").toString()
+				, CALDAV_PWD);
+			assertNotNull(c, "Calendar should be added");
+			tester.executeAjaxEvent(cal.get("syncCalendarButton"), EVT_CLICK);
+			Appointment a = pulledAppointment(c.getId(), "delete" + uid);
+
+			// delete the event on the server, then resync
+			send(HttpClient.newHttpClient()
+				, CALDAV_USER + "/work/" + uid + ".ics"
+				, "DELETE"
+				, userAuth()
+				, null);
+			tester.executeAjaxEvent(cal.get("syncCalendarButton"), EVT_CLICK);
+
+			assertNull(appointmentDao.get(a.getId()), "Appointment should follow the server delete");
+		}));
+	}
+
+	@Test
+	void testSyncServerSideAdd() throws OmException {
+		testArea(REGULAR_USERNAME, p -> openCalendar(tester, p, cal -> {
+			OmCalendar c = addCalendar(cal
+				, getBaseUri().resolve(CALDAV_USER + "/").toString()
+				, CALDAV_PWD);
+			assertNotNull(c, "Calendar should be added");
+			tester.executeAjaxEvent(cal.get("syncCalendarButton"), EVT_CLICK);
+			assertNotNull(pulledAppointment(c.getId(), EVENT_TITLE), "Seeded event should be pulled");
+
+			// add a new event on the server, then resync
+			String uid = randomUUID().toString();
+			seedEvent(CALDAV_USER + "/work/" + uid + ".ics", uid, "added" + uid);
+			tester.executeAjaxEvent(cal.get("syncCalendarButton"), EVT_CLICK);
+
+			Appointment a = pulledAppointment(c.getId(), "added" + uid);
+			assertNotNull(a.getHref(), "Newly pulled event should have an href");
+		}));
+	}
+
+	@Test
+	void testPushNewAppointment() throws OmException {
+		testArea(REGULAR_USERNAME, p -> openCalendar(tester, p, cal -> {
+			OmCalendar c = addCalendar(cal
+				, getBaseUri().resolve(CALDAV_USER + "/").toString()
+				, CALDAV_PWD);
+			assertNotNull(c, "Calendar should be added");
+
+			// open the new appointment dialog and save the event to the calendar
+			tester.getRequest().setParameter("allDay", String.valueOf(false));
+			final String date = LocalDateTime.of(2017, Month.NOVEMBER, 13, 13, 13).atOffset(UTC).format(ISO_OFFSET_DATE_TIME);
+			tester.getRequest().setParameter("startDate", date);
+			tester.getRequest().setParameter("endDate", date);
+			tester.getRequest().setParameter("viewName", CalendarView.dayGridMonth.name());
+			tester.executeBehavior(cal.get("form:calendar").getBehaviors(AbstractAjaxBehavior.class).get(1)); //OnSelectAjaxBehavior
+
+			String title = "pushed" + randomUUID();
+			FormTester form = tester.newFormTester(PATH_APPT_DLG_FRM);
+			form.setValue("title", title);
+			form.setValue("calendar", String.valueOf(c.getId()));
+			tester.executeBehavior(getButtonBehavior(PATH_APPT_DLG, 0));
+
+			User u = userDao.getByLogin(REGULAR_USERNAME, User.Type.USER, null);
+			Appointment a = appointmentDao.searchByTitle(u.getId(), title).getFirst();
+			assertNotNull(a.getHref(), "Href should be set after push");
+			HttpResponse<String> r = httpGet(a.getHref());
+			assertEquals(200, r.statusCode(), "Pushed event should exist on the server");
+			assertTrue(r.body().contains(title), "Server should store the pushed event");
 		}));
 	}
 }

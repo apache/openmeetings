@@ -68,6 +68,24 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 		super(path, calendar, client, context, appointmentDao, utils);
 	}
 
+	private void processAppointment(Appointment a, MultiStatusResponse response, Long ownerId) {
+		if (a != null) {
+			//Old Event to get
+			String origetag = a.getEtag();
+			String currentetag = CalendarDataProperty.getEtagfromResponse(response);
+
+			//If event modified, only then get it.
+			if (!currentetag.equals(origetag)) {
+				Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
+				a = utils.parseCalendartoAppointment(a, calendar, currentetag);
+				appointmentDao.update(a, ownerId);
+			}
+		} else {
+			//New Event, to get
+			createAppointment(response, ownerId);
+		}
+	}
+
 	private boolean performSync(SyncMethod method, HttpResponse httpResponse, Long ownerId) throws DavException {
 		boolean additionalSyncNeeded = false;
 		//Map of Href and the Appointments, belonging to it.
@@ -76,23 +94,7 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 		for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
 			int status = response.getStatus()[0].getStatusCode();
 			if (status == SC_OK) {
-				Appointment a = map.get(response.getHref());
-
-				if (a != null) {
-					//Old Event to get
-					String origetag = a.getEtag();
-					String currentetag = CalendarDataProperty.getEtagfromResponse(response);
-
-					//If event modified, only then get it.
-					if (!currentetag.equals(origetag)) {
-						Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
-						a = utils.parseCalendartoAppointment(a, calendar, currentetag);
-						appointmentDao.update(a, ownerId);
-					}
-				} else {
-					//New Event, to get
-					createAppointment(response, ownerId);
-				}
+				processAppointment(map.get(response.getHref()), response, ownerId);
 			} else if (status == SC_NOT_FOUND) {
 				//Delete the Appointments not found on the server.
 				Appointment a = map.get(response.getHref());
