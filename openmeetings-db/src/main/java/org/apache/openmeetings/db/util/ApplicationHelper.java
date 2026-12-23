@@ -21,6 +21,7 @@ package org.apache.openmeetings.db.util;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getAppClass;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getWicketApplicationName;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.isInitComplete;
+import static org.apache.openmeetings.util.OpenmeetingsVariables.setInitComplete;
 import static org.springframework.web.context.WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE;
 import static org.springframework.web.context.support.WebApplicationContextUtils.getWebApplicationContext;
 
@@ -183,22 +184,31 @@ public class ApplicationHelper {
 
 	public static void destroyApplication() {
 		WebApplication app = (WebApplication)Application.get(getWicketApplicationName());
-		Path root = Paths.get(app.getServletContext().getRealPath("/"));
-		if (root.getFileName().startsWith(TEMP_PREFIX)) {
-			try {
-				Files.deleteIfExists(root);
-			} catch (IOException e) {
-				log.error("Failed to delete temp root");
+		try {
+			if (app != null) {
+				Path root = Paths.get(app.getServletContext().getRealPath("/"));
+				if (root.getFileName().startsWith(TEMP_PREFIX)) {
+					try {
+						Files.deleteIfExists(root);
+					} catch (IOException e) {
+						log.error("Failed to delete temp root");
+					}
+				}
+				WebApplicationContext ctx = getWebApplicationContext(app.getServletContext());
+				try {
+					app.internalDestroy(); //need to be called too
+				} finally {
+					if (ctx != null) {
+						((XmlWebApplicationContext)ctx).close();
+					}
+				}
 			}
+		} finally {
+			ThreadContext.setApplication(null);
+			ThreadContext.setRequestCycle(null);
+			ThreadContext.setSession(null);
+			setInitComplete(false);
 		}
-		WebApplicationContext ctx = getWebApplicationContext(app.getServletContext());
-		app.internalDestroy(); //need to be called too
-		if (ctx != null) {
-			((XmlWebApplicationContext)ctx).close();
-		}
-		ThreadContext.setApplication(null);
-		ThreadContext.setRequestCycle(null);
-		ThreadContext.setSession(null);
 	}
 
 	public static WebApplicationContext getApplicationContext(Long langId) {
