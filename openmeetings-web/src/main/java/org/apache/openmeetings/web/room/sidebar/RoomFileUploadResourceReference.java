@@ -127,7 +127,8 @@ public class RoomFileUploadResourceReference extends UploadResourceReference {
 				f.setInsertedBy(getUserId());
 
 				ProcessResultList logs = processor.processFile(f, curItem.getInputStream()
-						, Optional.<DoubleConsumer>of(part -> sendProgress(c, uuid, progress, progress.get() + (int)(100 * part * size / totalSize))));
+						, Optional.<DoubleConsumer>of(part -> sendProgress(c, uuid, progress, totalSize > 0
+								? progress.get() + (int)(100 * part * size / totalSize) : progress.get())));
 				for (ProcessResult res : logs.getJobs()) {
 					fileLogDao.add(res.getProcess(), f, res);
 				}
@@ -158,7 +159,9 @@ public class RoomFileUploadResourceReference extends UploadResourceReference {
 				}
 			}
 			currentSize += size;
-			sendProgress(c, uuid, progress, (int)(100 * currentSize / totalSize));
+			if (totalSize > 0) {
+				sendProgress(c, uuid, progress, (int)(100 * currentSize / totalSize));
+			}
 		}
 		sendProgress(c, uuid, progress, 100);
 	}
