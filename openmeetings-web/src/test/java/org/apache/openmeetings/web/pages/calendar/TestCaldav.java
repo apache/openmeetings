@@ -71,8 +71,9 @@ import jakarta.inject.Inject;
 @Testcontainers
 class TestCaldav extends AbstractWicketTesterTest {
 	private static final Logger log = LoggerFactory.getLogger(TestCaldav.class);
-	private static final String CALDAV_USER = "alice";
-	private static final String CALDAV_PWD = "secret";
+	static final String CONTENT_CALENDAR = "text/calendar";
+	static final String CALDAV_USER = "alice";
+	static final String CALDAV_PWD = "secret";
 	private static final String CALDAV_SERVER_CONFIG = """
 			[server]
 			hosts = 0.0.0.0:5232
@@ -119,12 +120,12 @@ class TestCaldav extends AbstractWicketTesterTest {
 
 	private static final String EVENT_PUB_TITLE = "Test Public Event";
 	private static final String EVENT_TITLE = "Test Event";
-	private static final String CALDAV_HREF = "/" + CALDAV_USER + "/work/";
+	static final String CALDAV_HREF = "/" + CALDAV_USER + "/work/";
 	public static final String PATH_CAL_DLG = "calendarDialog";
 	public static final String PATH_CAL_ITEM = "calendarListContainer:items:0";
 	public static final String FULL_PATH_CAL_DLG = PATH_CHILD + ":" + PATH_CAL_DLG;
-	private static final String PATH_APPT_DLG = PATH_CHILD + ":calendarAppointment";
-	private static final String PATH_APPT_DLG_FRM = PATH_APPT_DLG + ":appForm";
+	static final String PATH_APPT_DLG = PATH_CHILD + ":calendarAppointment";
+	static final String PATH_APPT_DLG_FRM = PATH_APPT_DLG + ":appForm";
 
 	@Container
 	static GenericContainer<?> hybridServer = new GenericContainer<>("tomsquest/docker-radicale:latest")
@@ -149,13 +150,16 @@ class TestCaldav extends AbstractWicketTesterTest {
 		HttpClient client = HttpClient.newHttpClient();
 
 		// 1. Public principal folder -> public calendar -> sample event
-		send(client, "/public/", "MKCOL", null, null);
-		send(client, "/public/events/", "MKCALENDAR", null, null);
-		send(client, "/public/events/event-123.ics", "PUT", null, ical("event-123@example.com", EVENT_PUB_TITLE));
+		URI base = getBaseUri();
+		send(base.resolve("/public/"), client, "MKCOL", null, null, null);
+		send(base.resolve("/public/events/"), client, "MKCALENDAR", null, null, null);
+		send(base.resolve("/public/events/event-123.ics"), client, "PUT", null, CONTENT_CALENDAR
+				, ical("event-123@example.com", EVENT_PUB_TITLE));
 
 		// 2. User's principal folder -> Users's work calendar -> sample event
-		send(client, CALDAV_USER + "/work/", "MKCALENDAR", userAuth(), null);
-		send(client, CALDAV_USER + "/work/event-123.ics", "PUT", userAuth(), ical("event-123@example.com", EVENT_TITLE));
+		send(base.resolve(CALDAV_USER + "/work/"), client, "MKCALENDAR", userAuth(), null, null);
+		send(base.resolve(CALDAV_USER + "/work/event-123.ics"), client, "PUT", userAuth(), CONTENT_CALENDAR
+				, ical("event-123@example.com", EVENT_TITLE));
 	}
 
 	@AfterAll
@@ -163,7 +167,7 @@ class TestCaldav extends AbstractWicketTesterTest {
 		log.debug(hybridServer.getLogs());
 	}
 
-	private static String ical(String uid, String summary) {
+	static String ical(String uid, String summary) {
 		return """
 				BEGIN:VCALENDAR
 				VERSION:2.0
@@ -179,19 +183,18 @@ class TestCaldav extends AbstractWicketTesterTest {
 				""".formatted(uid, summary);
 	}
 
-	private static String userAuth() {
+	static String userAuth() {
 		return "Basic " + Base64.getEncoder().encodeToString((CALDAV_USER + ":" + CALDAV_PWD).getBytes(StandardCharsets.UTF_8));
 	}
 
-	private static void send(HttpClient client, String tail, String method, String auth, String body) {
+	static void send(URI uri, HttpClient client, String method, String auth, String contentType, String body) {
 		try {
-			URI uri = getBaseUri().resolve(tail);
 			HttpRequest.Builder builder = HttpRequest.newBuilder(uri);
 			if (auth != null) {
 				builder.header("Authorization", auth);
 			}
 			if (body != null) {
-				builder.header("Content-Type", "text/calendar");
+				builder.header("Content-Type", contentType);
 				builder.method(method, HttpRequest.BodyPublishers.ofString(body));
 			} else {
 				builder.method(method, HttpRequest.BodyPublishers.noBody());
@@ -201,7 +204,7 @@ class TestCaldav extends AbstractWicketTesterTest {
 				throw new IllegalStateException(method + " " + uri + " failed: " + response.statusCode() + " " + response.body());
 			}
 		} catch (Exception e) {
-			throw new IllegalStateException(method + " " + tail + " failed", e);
+			throw new IllegalStateException(method + " " + uri + " failed", e);
 		}
 	}
 
@@ -247,10 +250,11 @@ class TestCaldav extends AbstractWicketTesterTest {
 	}
 
 	private void seedEvent(String path, String uid, String title) {
-		send(HttpClient.newHttpClient()
-			, path
+		send(getBaseUri().resolve(path)
+			, HttpClient.newHttpClient()
 			, "PUT"
 			, userAuth()
+			, CONTENT_CALENDAR
 			, ical(uid + "@example.com", title));
 	}
 
@@ -345,10 +349,11 @@ class TestCaldav extends AbstractWicketTesterTest {
 	void testAppointmentUpdate() throws OmException {
 		testArea(REGULAR_USERNAME, p -> openCalendar(tester, p, cal -> {
 			String uid = randomUUID().toString();
-			send(HttpClient.newHttpClient()
-				, CALDAV_USER + "/work/" + uid + ".ics"
+			send(getBaseUri().resolve(CALDAV_USER + "/work/" + uid + ".ics")
+				, HttpClient.newHttpClient()
 				, "PUT"
 				, userAuth()
+				, CONTENT_CALENDAR
 				, ical(uid + "@example.com", "update" + uid));
 
 			OmCalendar c = addCalendar(cal
@@ -405,10 +410,11 @@ class TestCaldav extends AbstractWicketTesterTest {
 	void testAppointmentDelete() throws OmException {
 		testArea(REGULAR_USERNAME, p -> openCalendar(tester, p, cal -> {
 			String uid = randomUUID().toString();
-			send(HttpClient.newHttpClient()
-				, CALDAV_USER + "/work/" + uid + ".ics"
+			send(getBaseUri().resolve(CALDAV_USER + "/work/" + uid + ".ics")
+				, HttpClient.newHttpClient()
 				, "PUT"
 				, userAuth()
+				, CONTENT_CALENDAR
 				, ical(uid + "@example.com", "delete" + uid));
 
 			OmCalendar c = addCalendar(cal
@@ -494,10 +500,11 @@ class TestCaldav extends AbstractWicketTesterTest {
 			Appointment a = pulledAppointment(c.getId(), "delete" + uid);
 
 			// delete the event on the server, then resync
-			send(HttpClient.newHttpClient()
-				, CALDAV_USER + "/work/" + uid + ".ics"
+			send(getBaseUri().resolve(CALDAV_USER + "/work/" + uid + ".ics")
+				, HttpClient.newHttpClient()
 				, "DELETE"
 				, userAuth()
+				, CONTENT_CALENDAR
 				, null);
 			tester.executeAjaxEvent(cal.get("syncCalendarButton"), EVT_CLICK);
 

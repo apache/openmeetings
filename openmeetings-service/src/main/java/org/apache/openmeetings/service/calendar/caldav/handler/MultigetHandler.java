@@ -136,7 +136,7 @@ public class MultigetHandler extends AbstractCalendarHandler {
 		Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
 
 		for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-			if (response.getStatus()[0].getStatusCode() != SC_OK) {
+			if (responseStatus(response) != SC_OK) {
 				continue;
 			}
 			Appointment a = map.get(response.getHref());

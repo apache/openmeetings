@@ -97,7 +97,7 @@ public class EtagsHandler extends AbstractCalendarHandler {
 		//Calendar has been inited before
 
 		for (MultiStatusResponse response : multiStatusResponses) {
-			if (response.getStatus()[0].getStatusCode() != SC_OK) {
+			if (responseStatus(response) != SC_OK) {
 				continue;
 			}
 			Appointment appointment = map.get(response.getHref());
@@ -109,9 +109,13 @@ public class EtagsHandler extends AbstractCalendarHandler {
 
 				//If etag is modified
 				if (!currentetag.equals(origetag)) {
-					Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
-					appointment = utils.parseCalendartoAppointment(appointment, calendar, currentetag);
-					appointmentDao.update(appointment, ownerId);
+					Calendar ical = calendarData(response);
+					if (ical == null) {
+						log.warn("No calendar data received for href {}, keeping the old version", response.getHref());
+					} else {
+						appointment = utils.parseCalendartoAppointment(appointment, ical, currentetag);
+						appointmentDao.update(appointment, ownerId);
+					}
 				}
 				map.remove(response.getHref());
 			} else {
@@ -146,8 +150,9 @@ public class EtagsHandler extends AbstractCalendarHandler {
 			return method;
 		}
 
-		Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
 		MultiStatusResponse[] multiStatusResponses = method.getResponseBodyAsMultiStatus(httpResponse).getResponses();
+		log.trace("calId {} calendar-query returned {} response(s)", calendar.getId(), multiStatusResponses.length);
+		Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
 		if (map.isEmpty()) {
 			//Initializing the Calendar for the first time.
 

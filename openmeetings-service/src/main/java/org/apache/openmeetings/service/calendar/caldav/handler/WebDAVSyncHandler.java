@@ -76,8 +76,12 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 
 			//If event modified, only then get it.
 			if (!currentetag.equals(origetag)) {
-				Calendar calendar = CalendarDataProperty.getCalendarfromResponse(response);
-				a = utils.parseCalendartoAppointment(a, calendar, currentetag);
+				Calendar ical = calendarData(response);
+				if (ical == null) {
+					log.warn("No calendar data received for href {}, keeping the old version", response.getHref());
+					return;
+				}
+				a = utils.parseCalendartoAppointment(a, ical, currentetag);
 				appointmentDao.update(a, ownerId);
 			}
 		} else {
@@ -91,8 +95,12 @@ public class WebDAVSyncHandler extends AbstractCalendarHandler {
 		//Map of Href and the Appointments, belonging to it.
 		Map<String, Appointment> map = listToMap(appointmentDao.getbyCalendar(calendar.getId()));
 
-		for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
-			int status = response.getStatus()[0].getStatusCode();
+		MultiStatusResponse[] responses = method.getResponseBodyAsMultiStatus(httpResponse).getResponses();
+		log.trace("Syncing calId {} with token {}, {} response(s)", calendar.getId(), calendar.getToken(), responses.length);
+		for (MultiStatusResponse response : responses) {
+			int status = responseStatus(response);
+			log.trace("Response for href {}: status {}, has calendar-data {}", response.getHref(), status,
+					CalendarDataProperty.getCalendarfromResponse(response) != null);
 			if (status == SC_OK) {
 				processAppointment(map.get(response.getHref()), response, ownerId);
 			} else if (status == SC_NOT_FOUND) {

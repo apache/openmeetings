@@ -76,6 +76,7 @@ public class CtagHandler extends AbstractCalendarHandler {
 			for (MultiStatusResponse response : method.getResponseBodyAsMultiStatus(httpResponse).getResponses()) {
 				DavPropertySet set = response.getProperties(SC_OK);
 				String ctag = AppointmentManager.getTokenFromProperty(set.get(DNAME_GETCTAG));
+				log.trace("calId {} ctag {}, token {}", calendar.getId(), ctag, calendar.getToken());
 
 				if (ctag != null && !ctag.equals(calendar.getToken())) {
 					EtagsHandler etagsHandler = new EtagsHandler(path, calendar, client, context, appointmentDao, utils);

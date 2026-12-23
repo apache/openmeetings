@@ -21,11 +21,13 @@ package org.apache.openmeetings.service.calendar.caldav.handler;
 import static jakarta.servlet.http.HttpServletResponse.SC_OK;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.apache.http.HttpResponse;
 import org.apache.http.client.HttpClient;
 import org.apache.http.client.methods.HttpRequestBase;
 import org.apache.http.client.protocol.HttpClientContext;
@@ -41,6 +43,7 @@ import org.slf4j.LoggerFactory;
 
 import net.fortuna.ical4j.model.Calendar;
 
+import com.github.caldav4j.methods.HttpGetMethod;
 import com.github.caldav4j.model.response.CalendarDataProperty;
 
 /**
@@ -115,13 +118,67 @@ public abstract class AbstractCalendarHandler implements CalendarHandler {
 	 */
 	abstract BaseDavRequest internalSyncItems() throws IOException, DavException;
 
+	/**
+	 * The status of a REPORT response entry. Per RFC 6578 a deleted resource arrives
+	 * as an href+status response; a propstat response means the resource exists,
+	 * regardless of the individual property statuses.
+	 * @param response the REPORT response entry
+	 * @return the response status code
+	 */
+	static int responseStatus(MultiStatusResponse response) {
+		return response.isPropStat() ? SC_OK : response.getStatus()[0].getStatusCode();
+	}
+
 	void createAppointment(MultiStatusResponse response, Long ownerId) {
-		if (response.getStatus()[0].getStatusCode() == SC_OK) {
+		if (responseStatus(response) == SC_OK) {
 			String etag = CalendarDataProperty.getEtagfromResponse(response);
-			Calendar ical = CalendarDataProperty.getCalendarfromResponse(response);
+			Calendar ical = calendarData(response);
+			if (ical == null) {
+				return;
+			}
 			Appointment app = utils.parseCalendartoAppointment(ical, response.getHref(), etag, calendar);
 
 			appointmentDao.update(app, ownerId);
 		}
+	}
+
+	/**
+	 * The calendar data of a REPORT response. Some servers (e.g. DAViCal) do not
+	 * return calendar-data in REPORT responses, so fetch it with a GET in that case.
+	 * @param response the REPORT response entry
+	 * @return The parsed Calendar, or null if the data is unavailable
+	 */
+	Calendar calendarData(MultiStatusResponse response) {
+		Calendar ical = CalendarDataProperty.getCalendarfromResponse(response);
+		if (ical == null) {
+			ical = fetchCalendarData(response.getHref());
+		}
+		if (ical == null) {
+			log.warn("No calendar data received for href {}", response.getHref());
+		}
+		return ical;
+	}
+
+	/**
+	 * Fetches the iCalendar data of the resource with the given href.
+	 * @param href Href of the resource
+	 * @return The parsed Calendar, or null if it could not be fetched
+	 */
+	Calendar fetchCalendarData(String href) {
+		//The href from the REPORT response is relative to the calendar's URL
+		URI uri = URI.create(calendar.getHref()).resolve(href);
+		HttpGetMethod method = new HttpGetMethod(uri, CalendarDataProperty.getCalendarBuilderThreadLocal().get());
+		try {
+			HttpResponse response = client.execute(method, context);
+			if (response.getStatusLine().getStatusCode() == SC_OK) {
+				return method.getResponseBodyAsCalendar(response);
+			}
+			log.error("Error fetching calendar data for href {}: {}", href, response.getStatusLine());
+		} catch (Exception e) {
+			log.error("Error fetching calendar data for href {}", href, e);
+		} finally {
+			method.releaseConnection();
+		}
+		return null;
 	}
 }
