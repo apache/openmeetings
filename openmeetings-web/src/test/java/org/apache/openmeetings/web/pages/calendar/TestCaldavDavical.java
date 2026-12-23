@@ -99,11 +99,13 @@ class TestCaldavDavical extends AbstractWicketTesterTest {
 
 	private static final Network NETWORK = Network.newNetwork();
 
+	@SuppressWarnings("resource")
 	static final GenericContainer<?> db = new GenericContainer<>("postgres:16-alpine")
 			.withNetwork(NETWORK)
 			.withNetworkAliases("db")
 			.withEnv("POSTGRES_PASSWORD", DB_PASS);
 
+	@SuppressWarnings("resource")
 	static final GenericContainer<?> davicalServer = new GenericContainer<>("tuxnvape/davical-standalone:latest")
 			.withNetwork(NETWORK)
 			.withEnv("DBHOST", "db")

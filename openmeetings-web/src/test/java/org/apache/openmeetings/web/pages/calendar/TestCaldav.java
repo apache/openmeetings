@@ -128,6 +128,7 @@ class TestCaldav extends AbstractWicketTesterTest {
 	static final String PATH_APPT_DLG_FRM = PATH_APPT_DLG + ":appForm";
 
 	@Container
+	@SuppressWarnings("resource")
 	static GenericContainer<?> hybridServer = new GenericContainer<>("tomsquest/docker-radicale:latest")
 			.withExposedPorts(5232)
 			// Only copy config files to /config (read-only for radicale)

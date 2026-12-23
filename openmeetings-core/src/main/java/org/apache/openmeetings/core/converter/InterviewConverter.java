@@ -126,18 +126,25 @@ public class InterviewConverter extends BaseConverter implements IRecordingConve
 			double ratio = Math.sqrt(numPods / Math.sqrt(2));
 			int w = ratio < 1 ? numPods : (int)Math.round(ratio);
 			w = Math.max(w, (int)Math.round(1. * numPods / w));
-			List<PodPart> missingParts = new ArrayList<>();
-			PodPart.add(missingParts, diff(r.getRecordEnd(), r.getRecordStart()));
-			String missingPod = new File(streamFolder, String.format("rec_%s_pod_%s.%s", r.getId(), numPods, EXTENSION_MP4)).getCanonicalPath();
-			createPod(missingPod, interviewBlank, numPods, missingParts, logs);
-			for (int i = numPods % w; i < w; ++i) {
-				pods.add(missingPod);
+			// pad the last row with blank pods only if it is not full yet
+			int missing = w - numPods % w;
+			if (missing == w) {
+				missing = 0;
+			}
+			if (missing > 0) {
+				List<PodPart> missingParts = new ArrayList<>();
+				PodPart.add(missingParts, diff(r.getRecordEnd(), r.getRecordStart()));
+				String missingPod = new File(streamFolder, String.format("rec_%s_pod_%s.%s", r.getId(), numPods, EXTENSION_MP4)).getCanonicalPath();
+				createPod(missingPod, interviewBlank, numPods, missingParts, logs);
+				for (int i = 0; i < missing; ++i) {
+					pods.add(missingPod);
+				}
 			}
 
 			r.setWidth(w * WIDTH);
 			r.setHeight((numPods / w) * HEIGHT);
 
-			String mp4path = convertToMp4(r, getFinalArgs(pods, wav, w), numPods != 1, logs);
+			String mp4path = convertToMp4(r, getFinalArgs(pods, wav, w), pods.size() != 1, logs);
 
 			finalizeRec(r, mp4path, logs);
 		} catch (Exception err) {
