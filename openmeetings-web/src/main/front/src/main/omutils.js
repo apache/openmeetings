@@ -121,4 +121,10 @@ module.exports = {
 	}
 	, notify: _notify
 	, requestNotifyPermission: _requestNotifyPermission
+	, hide: (el) => {
+		el.style.display = 'none';
+	}
+	, show: (el) => {
+		el.style.display = 'block';
+	}
 };

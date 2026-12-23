@@ -179,7 +179,7 @@ export class DrawWbArea extends WbAreaBase {
 				});
 			link.append(OmUtil.tmpl('#wb-tab-close'));
 			const closeBtn = li.find('button');
-			closeBtn.confirmation({
+			confirmation(closeBtn.get(), {
 				title: closeBtn.attr('title')
 				, confirmationEvent: 'bla'
 				, container: '.room-block .wb-block .wb-area'

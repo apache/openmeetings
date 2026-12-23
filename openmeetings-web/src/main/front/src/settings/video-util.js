@@ -252,7 +252,7 @@ function _setPos(v, pos) {
 }
 function _askPermission(callback) {
 	const perm = $('#ask-permission');
-	$('.sidebar').confirmation({
+	confirmation('.sidebar', {
 		title: perm.attr('title')
 		, placement: Settings.isRtl ? 'right' : 'left'
 		, singleton: true
@@ -265,11 +265,11 @@ function _askPermission(callback) {
 			, value: perm.data('btn-ok')
 			, onClick: function() {
 				callback();
-				$('.sidebar').confirmation('dispose');
+				confirmation('.sidebar', 'dispose');
 			}
 		}]
 	});
-	$('.sidebar').confirmation('show');
+	confirmation('.sidebar', 'show');
 }
 function _disconnect(node) {
 	try {

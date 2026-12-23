@@ -3,20 +3,19 @@ const OmUtil = require('../main/omutils');
 const UserListUtil = require('./user-list-util');
 
 function _setQuickPollRights() {
-	const close = $('#quick-vote .close-btn');
-	if (close.length === 1) {
+	const close = document.querySelector('#quick-vote .close-btn');
+	if (!!close) {
 		if (UserListUtil.hasRight(['PRESENTER'])) {
-			close.show();
-			if (typeof(close.data('bs.confirmation')) === 'object') {
+			OmUtil.show(close);
+			if (!!Confirmation.getInstance(close)) {
 				return;
 			}
-			close
-				.confirmation({
-					confirmationEvent: 'bla'
-					, onConfirm: () => quickPollAction('close')
-				});
+			confirmation(close, {
+				confirmationEvent: 'bla'
+				, onConfirm: () => quickPollAction('close')
+			});
 		} else {
-			close.hide();
+			OmUtil.hide(close);
 		}
 	}
 }

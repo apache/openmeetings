@@ -42,7 +42,7 @@ function __activityIcon(elem, selector, predicate, action, confirm) {
 		}
 		icon.off();
 		if (confirm) {
-			icon.confirmation(confirm);
+			confirmation(icon.get(), confirm);
 		} else {
 			icon.click(action);
 		}

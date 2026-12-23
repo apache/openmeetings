@@ -335,12 +335,13 @@ export class WbTools {
 			let _firstToolItem = true;
 			switch (role) {
 				case Role.PRESENTER:
-					clearAll.confirmation({
+					confirmation(clearAll.get(), {
 						title: clearAll.attr('title')
 						, confirmationEvent: 'om-clear-all'
 						, container: wbEl[0]
 						, onConfirm: () => OmUtil.wbAction({action: 'clearAll', data: {wbId: wb.getId()}})
-					}).removeClass('disabled');
+					});
+					clearAll.removeClass('disabled');
 				case Role.WHITEBOARD:
 					if (role === Role.WHITEBOARD) {
 						clearAll.addClass('disabled');
@@ -358,7 +359,7 @@ export class WbTools {
 						math.show();
 					});
 					const clearSlide = tools.find('.om-icon.clear-slide');
-					clearSlide.confirmation({
+					confirmation(clearSlide.get(), {
 						title: clearSlide.attr('title')
 						, container: wbEl[0]
 						, confirmationEvent: 'om-clear-slide'

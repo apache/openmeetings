@@ -15,14 +15,14 @@ const OmFileTree = (function() {
 			return !dropped || (!!dropped.context && $(dropped.context).hasClass('wb', 'room'));
 		}
 		, confirmTrash: function(drop, ui, callback) {
-			$('.trash-toolbar').confirmation({
+			confirmation('.trash-toolbar', {
 				trigger: 'manual'
 				, onConfirm: () => {
 					drop.append(ui.draggable);
 					callback();
 				}
 			});
-			$('.trash-toolbar').confirmation('show');
+			confirmation('.trash-toolbar', 'show');
 		}
 	};
 })();
