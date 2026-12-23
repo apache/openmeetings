@@ -25,8 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 class TestProcessHelper {
 	private static String listCommand() {
@@ -40,6 +44,20 @@ class TestProcessHelper {
 		assertFalse(res.getOut().isEmpty());
 		assertFalse(res.isWarn());
 		assertEquals("list", res.getProcess());
+	}
+
+	@Test
+	@DisabledOnOs(OS.WINDOWS)
+	void testExecReturnsCompleteOutput() {
+		final String expected = IntStream.rangeClosed(1, 100_000)
+				.mapToObj(i -> i + "\n")
+				.collect(Collectors.joining());
+		for (int i = 0; i < 10; i++) {
+			ProcessResult res = ProcessHelper.exec("seq", List.of("seq", "100000"));
+			assertEquals(ProcessResult.ZERO, res.getExitCode(), res.getError());
+			assertEquals(expected.length(), res.getOut().length());
+			assertEquals(expected, res.getOut());
+		}
 	}
 
 	@Test

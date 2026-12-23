@@ -127,6 +127,10 @@ public class ProcessHelper {
 			// its finished
 			proc.waitFor(getExtProcessTtl(), TimeUnit.MINUTES);
 
+			// the child has exited, but the pipe may still hold data the watchers have not
+			// appended yet - join them so the buffers are complete and safely published
+			errorWatcher.join(TimeUnit.SECONDS.toMillis(5));
+			inputWatcher.join(TimeUnit.SECONDS.toMillis(5));
 			res.setExitCode(proc.exitValue())
 				.setOut(inputWatcher.toString())
 				.setError(errorWatcher.toString());
