@@ -31,6 +31,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -80,6 +82,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import com.github.openjson.JSONArray;
 import com.github.openjson.JSONObject;
 
 @Testcontainers
@@ -526,6 +529,65 @@ public class TestKms extends AbstractOmServerTest {
 		}
 	}
 
+	@Test
+	@Timeout(30)
+	void turnServersAreBuiltFromConfig() {
+		Room room = newRoom();
+		Client c = newClient(room);
+		try {
+			// no url configured -> nothing to serve
+			ReflectionTestUtils.setField(kHandler, "turnUrl", null);
+			assertEquals(0, kHandler.getTurnServers(c).length());
+
+			// static credentials: the stun url is kept, a bare host gets a turn: prefix
+			ReflectionTestUtils.setField(kHandler, "turnMode", "static");
+			ReflectionTestUtils.setField(kHandler, "turnUser", "omuser");
+			ReflectionTestUtils.setField(kHandler, "turnSecret", "omsecret");
+			ReflectionTestUtils.setField(kHandler, "turnUrl", "stun:stun.example.org:3478,turn.example.org:5060");
+			JSONObject staticTurn = kHandler.getTurnServers(c).getJSONObject(0);
+			assertEquals("omuser", staticTurn.getString("username"));
+			assertEquals("omsecret", staticTurn.getString("credential"));
+			assertEquals(List.of("stun:stun.example.org:3478", "turn:turn.example.org:5060"), turnUrls(staticTurn));
+
+			// rest credentials: a time-limited username keyed by the client uid + an HMAC-SHA1 credential
+			ReflectionTestUtils.setField(kHandler, "turnMode", "rest");
+			JSONObject restTurn = kHandler.getTurnServers(c).getJSONObject(0);
+			assertTrue(restTurn.getString("username").endsWith(":" + c.getUid()),
+					"rest username should end with the client uid, got " + restTurn.getString("username"));
+			assertEquals(20, Base64.getDecoder().decode(restTurn.getString("credential")).length,
+					"rest credential should be a SHA-1 HMAC");
+		} finally {
+			clientManager.exit(c);
+			roomDao.delete(room, null);
+		}
+	}
+
+	@Test
+	@Timeout(60)
+	void rightsUpdatedStopsTheRevokedShare() {
+		Room room = newRoom();
+		Client c = newClient(room);
+		c.allow(Room.Right.SHARE);
+		try {
+			kHandler.onMessage(c, new JSONObject()
+					.put("id", "wannaShare")
+					.put("shareType", "window")
+					.put("fps", "10"));
+			assertTrue(c.getScreenStream().isPresent());
+
+			// the share right is revoked while the client still holds a screen stream
+			c.deny(Room.Right.SHARE);
+			streamProcessor.rightsUpdated(c);
+
+			// the screen stream is removed and the room stops sharing
+			assertTrue(c.getScreenStream().isEmpty());
+			assertFalse(streamProcessor.isSharing(room.getId()));
+		} finally {
+			clientManager.exit(c);
+			roomDao.delete(room, null);
+		}
+	}
+
 	private Room newRoom() {
 		Room room = new Room();
 		room.setName("KMS-ROOM-" + UUID.randomUUID());
@@ -663,6 +725,15 @@ public class TestKms extends AbstractOmServerTest {
 						.put(KurentoHandler.PARAM_CANDIDATE, ICE_CANDIDATE)
 						.put("sdpMid", "1")
 						.put("sdpMLineIndex", 0));
+	}
+
+	private static List<String> turnUrls(JSONObject turn) {
+		JSONArray urls = turn.getJSONArray("urls");
+		List<String> list = new ArrayList<>();
+		for (int i = 0; i < urls.length(); i++) {
+			list.add(urls.getString(i));
+		}
+		return list;
 	}
 
 	private void waitForNoStream(String uid) {
