@@ -23,7 +23,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -38,6 +37,7 @@ import org.apache.openmeetings.util.CalendarHelper;
 import org.apache.openmeetings.web.AbstractOmServerTest;
 import org.apache.openmeetings.web.app.Application;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @Deprecated(since = "9.3.0", forRemoval = true)
 class TestAppointmentRoomsUpgrade extends AbstractOmServerTest {
@@ -64,9 +64,7 @@ class TestAppointmentRoomsUpgrade extends AbstractOmServerTest {
 	private static void runBackfill() throws Exception {
 		Class<?> cls = Class.forName("org.apache.openmeetings.db.dao.upgrade.AppointmentRoomsUpgrade");
 		Object up = Application.get().getBean(cls);
-		Method m = cls.getDeclaredMethod("backfillRooms");
-		m.setAccessible(true);
-		m.invoke(up);
+		ReflectionTestUtils.invokeMethod(up, "backfillRooms");
 	}
 
 	private Room awaitOwner(Long roomId, Long expectedOwner) throws Exception {

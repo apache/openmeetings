@@ -90,7 +90,9 @@ public class KTestStream extends AbstractStream {
 		recorder.addRecordingListener(evt -> {
 				recTime = 0;
 				recHandle = scheduler.scheduleAtFixedRate(
-						() -> WebSocketHelper.sendClient(c, newTestKurentoMsg().put("id", "recording").put("time", recTime++))
+						() -> WebSocketHelper.sendClient(c, newTestKurentoMsg()
+									.put("id", "recording")
+									.put("time", recTime++))
 						, 0, 1, TimeUnit.SECONDS);
 				scheduler.schedule(() -> {
 						recorder.stop();

@@ -69,6 +69,7 @@ import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.github.openjson.JSONObject;
 
@@ -177,8 +178,7 @@ class BaseMockedTest {
 						.findAny()
 						.ifPresent(mock -> {
 							try {
-								f.setAccessible(true);
-								f.set(o, mock);
+								ReflectionTestUtils.setField(o, f.getName(), mock);
 							} catch (Exception e) {
 								log.error("Fail to set mock {} {}", f, mock);
 							}

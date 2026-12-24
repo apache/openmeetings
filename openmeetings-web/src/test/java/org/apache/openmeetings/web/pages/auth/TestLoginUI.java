@@ -30,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Locale;
 
@@ -54,6 +53,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import jakarta.inject.Inject;
 
@@ -199,12 +199,8 @@ class TestLoginUI extends AbstractWicketTesterTest {
 	private String getCaptcha(String path) throws ReflectiveOperationException, SecurityException {
 		// hacks with reflection
 		Image captchaImg = (Image)tester.getComponentFromLastRenderedPage(path);
-		Method m1 = Image.class.getDeclaredMethod("getImageResource");
-		m1.setAccessible(true);
-		CaptchaImageResource captcha = (CaptchaImageResource)m1.invoke(captchaImg);
-		Method m2 = CaptchaImageResource.class.getDeclaredMethod("getImageData", Attributes.class);
-		m2.setAccessible(true);
-		m2.invoke(captcha, (Attributes)null);
+		CaptchaImageResource captcha = (CaptchaImageResource)ReflectionTestUtils.invokeMethod(captchaImg, "getImageResource");
+		ReflectionTestUtils.invokeMethod(captcha, "getImageData", (Attributes)null);
 		return captcha.getChallengeId();
 	}
 
