@@ -27,7 +27,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 
@@ -43,25 +42,20 @@ import org.apache.openmeetings.web.RegularTest;
 import org.apache.openmeetings.web.app.WebSession;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.github.openjson.JSONObject;
 
 @RegularTest
 class TestRoomFileUploadResourceReference {
-	private static void inject(Object target, String name, Object value) throws ReflectiveOperationException {
-		Field field = RoomFileUploadResourceReference.class.getDeclaredField(name);
-		field.setAccessible(true);
-		field.set(target, value);
-	}
-
 	@Test
 	void testConvertEmptyFile() throws Exception {
 		RoomFileUploadResourceReference ref = mock(RoomFileUploadResourceReference.class, CALLS_REAL_METHODS);
 		FileProcessor processor = mock(FileProcessor.class);
 		when(processor.processFile(any(), any(), any())).thenReturn(new ProcessResultList());
-		inject(ref, "processor", processor);
-		inject(ref, "fileDao", mock(FileItemDao.class));
-		inject(ref, "fileLogDao", mock(FileItemLogDao.class));
+		ReflectionTestUtils.setField(ref, "processor", processor);
+		ReflectionTestUtils.setField(ref, "fileDao", mock(FileItemDao.class));
+		ReflectionTestUtils.setField(ref, "fileLogDao", mock(FileItemLogDao.class));
 		Method convertAll = RoomFileUploadResourceReference.class.getDeclaredMethod("convertAll"
 				, Client.class, List.class, String.class, boolean.class, boolean.class);
 		convertAll.setAccessible(true);
