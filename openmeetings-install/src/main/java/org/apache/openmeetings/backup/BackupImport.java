@@ -182,7 +182,6 @@ import javax.xml.stream.XMLStreamReader;
 import javax.xml.transform.stream.StreamSource;
 
 import org.apache.commons.io.FileUtils;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.text.WordUtils;
 import org.apache.openmeetings.backup.converter.WbConverter;
 import org.apache.openmeetings.core.converter.DocumentConverter;
@@ -390,6 +389,11 @@ public class BackupImport {
 	private final Map<String, String> fileMap = new HashMap<>();
 	private final Map<String, String> hashMap = new HashMap<>();
 
+	// Largest size one archive entry may expand to, 10 GiB unless overridden
+	private static long maxEntrySize() {
+		return Long.getLong("openmeetings.backup.max.entry.size", 10L * 1024 * 1024 * 1024);
+	}
+
 	private static File unzip(InputStream is) throws IOException  {
 		File f = OmFileHelper.getNewDir(OmFileHelper.getUploadImportDir(), randomUUID().toString());
 		log.debug("##### EXTRACTING BACKUP TO: {}", f);
@@ -405,7 +409,17 @@ public class BackupImport {
 				}
 				if (!fentry.isDirectory()) {
 					try (FileOutputStream fos = FileUtils.openOutputStream(fentry)) {
-						IOUtils.copy(zis, fos);
+						final long max = maxEntrySize();
+						long total = 0;
+						byte[] buf = new byte[8192];
+						int n;
+						while ((n = zis.read(buf)) > 0) {
+							total += n;
+							if (total > max) {
+								throw new IOException("Backup entry exceeds max allowed size: " + zipentry.getName());
+							}
+							fos.write(buf, 0, n);
+						}
 					}
 					zis.closeEntry();
 				}
