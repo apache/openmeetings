@@ -184,9 +184,7 @@ public abstract class BaseConverter {
 		try {
 			long counter = 0;
 			long maxTimestamp = 0;
-			while (true) {
-				chunk = chunkDao.get(chunkId);
-
+			while ((chunk = chunkDao.get(chunkId)) != null) { // should never happen
 				if (chunk.getStreamStatus() == Status.STOPPED) {
 					printChunkInfo(chunk, "Stream now written");
 					log.debug("### Chunk stopped, unblocking thread ... " );

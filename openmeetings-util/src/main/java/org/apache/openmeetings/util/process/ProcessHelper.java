@@ -19,58 +19,150 @@
 package org.apache.openmeetings.util.process;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.apache.openmeetings.util.CalendarHelper.formatMillis;
+import static org.apache.openmeetings.util.CalendarHelper.format;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getExtProcessTtl;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.CodingErrorAction;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class ProcessHelper {
+	public static final int MAX_LOG_SIZE = 1 * 1024 * 1024; // 1MB
+	private static final String TRUNK_TAIL = "\n...[truncated]";
+	private static final int TRUNK_TAIL_SIZE = TRUNK_TAIL.length();
 	private static final Logger log = LoggerFactory.getLogger(ProcessHelper.class);
+	private final ProcessResult res;
+	private final Instant start = Instant.now();
+	private final ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
+	private final ProcessBuilder pb;
+	private boolean onTime = true;
+	private List<ProcessHandle> tree = List.of();
+	private StringBuilder err = new StringBuilder(64 * 1024);
 
-	// This is necessary to prevent 'buffer overflow'
-	// https://stackoverflow.com/questions/9885643/ffmpeg-executed-from-javas-processbuilder-does-not-return-under-windows-7
-	private static class StreamWatcher extends Thread {
-		public final StringBuilder output = new StringBuilder();
-		private final InputStream is;
-		private boolean run = true;
+	private ProcessHelper(String process, List<String> argv, Map<String, String> env, boolean optional) {
+		res = new ProcessResult()
+			.setProcess(process)
+			.setOptional(optional);
+		debugCommandStart(process, argv);
+		res.setCommand(getCommand(argv)).setOut("");
 
-		private StreamWatcher(final InputStream is) {
-			this.is = is;
+		// By using the process Builder we have access to modify the
+		// environment variables
+		// that is handy to set variables to run it inside eclipse
+		pb = new ProcessBuilder(argv);
+		pb.environment().putAll(env);
+	}
+
+	private void logException(Future<LogReader> task, boolean isErr, Exception e) {
+		task.cancel(true);
+		if (!err.isEmpty()) {
+			err.append('\n');
 		}
+		err.append(getException("Error while reading process [%s]".formatted(isErr ? "err" : "out"), e));
+	}
 
-		@Override
-		public void run() {
-			try (BufferedReader br = new BufferedReader(new InputStreamReader(is, UTF_8))) {
-				String line = br.readLine();
-				while (run && line != null) {
-					output.append(line).append('\n');
-					line = br.readLine();
+	private static class LogReader {
+		private final StringBuilder sb = new StringBuilder(64 * 1024);
+		final char[] buf = new char[8 * 1024];
+		boolean truncated = false;
+
+		LogReader(InputStream stream) throws IOException {
+			InputStreamReader reader = new InputStreamReader(stream, UTF_8.newDecoder()
+					.onMalformedInput(CodingErrorAction.REPLACE)
+					.onUnmappableCharacter(CodingErrorAction.REPLACE));
+			int n;
+			while ((n = reader.read(buf, 0, buf.length)) != -1) {
+				int remain = MAX_LOG_SIZE - sb.length();
+				sb.append(buf, 0, Math.min(n, remain));
+				if (n > remain) {
+					truncated = true;
+					break;
 				}
-			} catch (IOException ioexception) {
-				// no-op
 			}
-		}
-
-		public void finish() {
-			run = false;
-		}
-
-		@Override
-		public String toString() {
-			return output.toString();
+			stream.transferTo(OutputStream.nullOutputStream());
 		}
 	}
 
-	private ProcessHelper() {}
+	private void getLog(boolean isErr, Future<LogReader> task) {
+		boolean truncated = false;
+		StringBuilder sb = isErr ? err : new StringBuilder(0);
+		try {
+			LogReader reader = task.get(5, TimeUnit.SECONDS);
+			if (isErr) {
+				err.append(reader.sb);
+			} else {
+				sb = reader.sb;
+			}
+			truncated = reader.truncated;
+		} catch (InterruptedException e) {
+			logException(task, isErr, e);
+			Thread.currentThread().interrupt();
+		} catch (Exception e) {
+			logException(task, isErr, e);
+		}
+		if (isErr) {
+			res.setError(trunc(onTime ? null : "Process timed out after %s of waiting".formatted(getTime(start))
+				, err, truncated));
+		} else {
+			res.setOut(trunc(null, sb, truncated));
+		}
+	}
+
+	private String getException(String prefix, Exception ex) {
+		log.error(prefix, ex);
+		return "%s after %s of work; %s".formatted(prefix, getTime(start), ex);
+	}
+
+	private ProcessResult process() {
+		try {
+			Process proc = pb.start();
+			Future<LogReader> outTask = pool.submit(() -> new LogReader(proc.getInputStream()));
+			Future<LogReader> errTask = pool.submit(() -> new LogReader(proc.getErrorStream()));
+			try {
+				onTime = proc.waitFor(getExtProcessTtl(), TimeUnit.MINUTES);
+				if (onTime) {
+					res.setExitCode(proc.exitValue());
+				}
+			} finally {
+				// snapshot before destroying: descendants() finds nothing once proc is dead
+				tree = proc.descendants().toList();
+				if (proc.isAlive()) {
+					tree.forEach(ProcessHandle::destroyForcibly);
+					proc.destroyForcibly();
+				}
+			}
+			getLog(false, outTask);
+			getLog(true, errTask);
+			if (!onTime) {
+				res.setExitCode(-1);
+			}
+		} catch (InterruptedException e) {
+			onException(e, start, res);
+			Thread.currentThread().interrupt();
+		} catch (Exception t) {
+			onException(t, start, res);
+		} finally {
+			tree.stream()
+				.filter(ProcessHandle::isAlive)
+				.forEach(ProcessHandle::destroyForcibly);
+			pool.shutdownNow();
+		}
+		debugCommandEnd(res.getProcess());
+		return res;
+	}
 
 	private static String getCommand(List<String> argv) {
 		return String.join(" ", argv);
@@ -97,65 +189,41 @@ public class ProcessHelper {
 		return exec(process, argv, Map.of(), optional);
 	}
 
-	private static ProcessResult exec(String process, List<String> argv, Map<String, String> env, boolean optional) {
-		ProcessResult res = new ProcessResult()
-				.setProcess(process)
-				.setOptional(optional);
-		debugCommandStart(process, argv);
+	public static CharSequence trunc(CharSequence msg) {
+		return trunc(null, msg == null ? null : new StringBuilder(msg), false);
+	}
 
-		Process proc = null;
-		StreamWatcher errorWatcher = null;
-		StreamWatcher inputWatcher = null;
-		final long start = System.currentTimeMillis();
-		try {
-			res.setCommand(getCommand(argv)).setOut("");
-
-			// By using the process Builder we have access to modify the
-			// environment variables
-			// that is handy to set variables to run it inside eclipse
-			ProcessBuilder pb = new ProcessBuilder(argv);
-			pb.environment().putAll(env);
-
-			proc = pb.start();
-			errorWatcher = new StreamWatcher(proc.getErrorStream());
-			inputWatcher = new StreamWatcher(proc.getInputStream());
-			errorWatcher.start();
-			inputWatcher.start();
-
-			// 20-minute timeout for command execution
-			// FFMPEG conversion of Recordings may take a real long time until
-			// its finished
-			proc.waitFor(getExtProcessTtl(), TimeUnit.MINUTES);
-
-			res.setExitCode(proc.exitValue())
-				.setOut(inputWatcher.toString())
-				.setError(errorWatcher.toString());
-		} catch (InterruptedException e) {
-			onException(e, start, res);
-			Thread.currentThread().interrupt();
-		} catch (Throwable t) {
-			onException(t, start, res);
-		} finally {
-			if (errorWatcher != null) {
-				errorWatcher.finish();
-			}
-			if (inputWatcher != null) {
-				inputWatcher.finish();
-			}
-			if (proc != null) {
-				proc.destroy();
+	private static CharSequence trunc(String prefix, StringBuilder sb, boolean truncated) {
+		StringBuilder res;
+		if (prefix == null) {
+			res = sb == null ? new StringBuilder(0) : sb;
+		} else {
+			res = new StringBuilder(prefix.length() + 1 + sb.length() + TRUNK_TAIL_SIZE);
+			res.append(prefix);
+			if (sb.length() > 0) {
+				res.append('\n').append(sb);
 			}
 		}
-
-		debugCommandEnd(process);
+		if (truncated || res.length() > MAX_LOG_SIZE) {
+			int len = Math.min(res.length(), MAX_LOG_SIZE - TRUNK_TAIL_SIZE);
+			res.setLength(len);
+			res.append(TRUNK_TAIL);
+		}
 		return res;
 	}
 
-	private static void onException(Throwable t, long start, ProcessResult res) {
-		log.error("executeScript", t);
+	private static ProcessResult exec(String process, List<String> argv, Map<String, String> env, boolean optional) {
+		return new ProcessHelper(process, argv, env, optional).process();
+	}
+
+	private static String getTime(Instant start) {
+		return format(Duration.between(start, Instant.now()));
+	}
+
+	private static void onException(Exception ex, Instant start, ProcessResult res) {
+		log.error("executeScript", ex);
 		res.setExitCode(-1)
-			.setError("Exception after " + formatMillis(System.currentTimeMillis() - start)
-					+ " of work; " + t.getMessage())
-			.setException(t.toString());
+			.setError("Exception after %s of work; %s".formatted(getTime(start), ex.getMessage()))
+			.setException(ex.toString());
 	}
 }

@@ -46,7 +46,7 @@ public class ProcessResult {
 		this(null, error, null);
 	}
 
-	public ProcessResult(String process, String error, Exception ex) {
+	public ProcessResult(String process, CharSequence error, Exception ex) {
 		setProcess(process);
 		setException(ex == null ? null : ex.toString());
 		setError(error);
@@ -57,8 +57,8 @@ public class ProcessResult {
 		return out;
 	}
 
-	public ProcessResult setOut(String out) {
-		this.out = out;
+	public ProcessResult setOut(CharSequence out) {
+		this.out = out == null ? null : out.toString();
 		return this;
 	}
 
@@ -92,8 +92,8 @@ public class ProcessResult {
 		return error;
 	}
 
-	public ProcessResult setError(String error) {
-		this.error = error;
+	public ProcessResult setError(CharSequence error) {
+		this.error = error == null ? null : error.toString();
 		return this;
 	}
 
@@ -123,14 +123,20 @@ public class ProcessResult {
 		return !ZERO.equals(exitCode);
 	}
 
-	public String buildLogMessage() {
-		return new StringBuilder()
-			.append("process: ").append(process).append("\r\n")
+	public StringBuilder buildLogMessage(StringBuilder seq) {
+		return seq.append("process: ").append(process).append("\r\n")
 			.append("command: ").append(command).append("\r\n")
 			.append("exception: ").append(exception).append("\r\n")
 			.append("error: ").append(error).append("\r\n")
 			.append("exitValue: ").append(exitCode).append("\r\n")
 			.append("optional: ").append(optional).append("\r\n")
-			.append("out: ").append(out).append("\r\n").toString();
+			.append("out: ").append(out).append("\r\n");
+	}
+
+	public void fullLogMessage(StringBuilder seq) {
+		seq.append("key: ")
+			.append(getProcess())
+			.append("\r\n");
+		buildLogMessage(seq);
 	}
 }

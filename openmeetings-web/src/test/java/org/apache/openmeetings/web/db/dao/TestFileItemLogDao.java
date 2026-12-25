@@ -18,10 +18,10 @@
  */
 package org.apache.openmeetings.web.db.dao;
 
+import static org.apache.openmeetings.util.process.ProcessHelper.MAX_LOG_SIZE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -89,9 +89,9 @@ class TestFileItemLogDao extends AbstractOmServerTest {
 	@Test
 	void setMessageTruncationTest() {
 		FileItemLog l = new FileItemLog();
-		assertNull(l.setMessage(null).getMessage());
+		assertEquals("", l.setMessage(null).getMessage());
 		assertEquals("short", l.setMessage("short").getMessage());
-		String big = "x".repeat(FileItemLog.MAX_LOG_SIZE + 100);
-		assertEquals(FileItemLog.MAX_LOG_SIZE, l.setMessage(big).getMessage().length());
+		String big = "x".repeat(MAX_LOG_SIZE + 100);
+		assertEquals(MAX_LOG_SIZE, l.setMessage(big).getMessage().length());
 	}
 }

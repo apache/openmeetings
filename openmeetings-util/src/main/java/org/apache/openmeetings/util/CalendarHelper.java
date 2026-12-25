@@ -18,13 +18,13 @@
  */
 package org.apache.openmeetings.util;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Date;
-import java.util.concurrent.TimeUnit;
 
 public class CalendarHelper {
 	public static final long ONE_HOUR = 60 * 60 * 1000L; // 1 hour
@@ -62,14 +62,17 @@ public class CalendarHelper {
 		return d == null ? null : getZoneDateTime(d, tzId).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
 	}
 
+	public static String format(Duration inDur) {
+		String fmt = (inDur.isNegative() ? "-" : "") + "%02d:%02d:%02d.%03d";
+		Duration dur = inDur.isNegative() ? inDur.negated() : inDur;
+		return String.format(fmt
+			, dur.toHoursPart()
+			, dur.toMinutesPart()
+			, dur.toSecondsPart()
+			, dur.toMillisPart());
+	}
+
 	public static String formatMillis(long millis) {
-		long m = millis;
-		long hours = TimeUnit.MILLISECONDS.toHours(m);
-		m -= TimeUnit.HOURS.toMillis(hours);
-		long minutes = TimeUnit.MILLISECONDS.toMinutes(m);
-		m -= TimeUnit.MINUTES.toMillis(minutes);
-		long seconds = TimeUnit.MILLISECONDS.toSeconds(m);
-		m -= TimeUnit.SECONDS.toMillis(seconds);
-		return String.format("%02d:%02d:%02d.%03d", hours, minutes, seconds, m);
+		return format(Duration.ofMillis(millis));
 	}
 }

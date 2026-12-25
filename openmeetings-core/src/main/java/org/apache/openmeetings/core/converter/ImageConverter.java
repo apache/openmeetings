@@ -81,7 +81,7 @@ public class ImageConverter extends BaseConverter {
 
 			log.debug("##### convertImage destinationFile: {}", png);
 			logs.add(convertSinglePng(img, png));
-		} else if (!png.exists()){
+		} else if (png != null && !png.exists()){
 			copyFile(f.getFile(sf.getExt()), png);
 		}
 		progress.ifPresent(theProgress -> theProgress.accept(HALF_STEP));

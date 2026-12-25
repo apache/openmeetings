@@ -297,8 +297,8 @@ public class TestAdmin {
 	@Test
 	void testPasswordPrompt() throws Exception {
 		InputStream origIn = System.in;
-		try {
-			System.setIn(new ByteArrayInputStream((USER_PASS + "\n").getBytes(UTF_8)));
+		try (ByteArrayInputStream bais = new ByteArrayInputStream((USER_PASS + "\n").getBytes(UTF_8))) {
+			System.setIn(bais);
 			new Admin().process("-i", "-tz", "Europe/Berlin", "-email", EMAIL, "-group", GROUP
 					, "-user", ADMIN_USERNAME, "--db-name", tempDb());
 		} finally {

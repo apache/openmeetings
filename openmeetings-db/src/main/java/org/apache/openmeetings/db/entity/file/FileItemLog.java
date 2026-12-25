@@ -18,6 +18,8 @@
  */
 package org.apache.openmeetings.db.entity.file;
 
+import static org.apache.openmeetings.util.process.ProcessHelper.MAX_LOG_SIZE;
+import static org.apache.openmeetings.util.process.ProcessHelper.trunc;
 import static org.apache.openmeetings.util.process.ProcessResult.ZERO;
 
 import java.util.Date;
@@ -40,7 +42,6 @@ import org.apache.openmeetings.db.entity.IDataProviderEntity;
 @Table(name = "file_log")
 public class FileItemLog implements IDataProviderEntity {
 	private static final long serialVersionUID = 1L;
-	public static final int MAX_LOG_SIZE = 1 * 1024 * 1024;
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "id")
@@ -106,8 +107,8 @@ public class FileItemLog implements IDataProviderEntity {
 		return message;
 	}
 
-	public FileItemLog setMessage(String message) {
-		this.message = message == null || message.length() < MAX_LOG_SIZE ? message : message.substring(0, MAX_LOG_SIZE);
+	public FileItemLog setMessage(CharSequence message) {
+		this.message = trunc(message).toString();
 		return this;
 	}
 

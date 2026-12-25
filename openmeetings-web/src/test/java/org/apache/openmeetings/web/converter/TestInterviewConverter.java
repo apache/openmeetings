@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
 import java.io.File;
@@ -289,7 +290,7 @@ public class TestInterviewConverter extends AbstractOmServerTest {
 	}
 
 	private void convert(Recording r) {
-		try (MockedStatic<ProcessHelper> mocked = mockStatic(ProcessHelper.class)) {
+		try (MockedStatic<ProcessHelper> mocked = mockStatic(ProcessHelper.class, CALLS_REAL_METHODS)) {
 			mocked.when(() -> ProcessHelper.exec(anyString(), anyList()))
 				.thenAnswer(inv -> execInContainer(inv.getArgument(0), inv.getArgument(1), false));
 			mocked.when(() -> ProcessHelper.exec(anyString(), anyList(), anyBoolean()))

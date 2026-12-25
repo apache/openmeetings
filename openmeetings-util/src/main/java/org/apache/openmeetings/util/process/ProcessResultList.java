@@ -30,9 +30,13 @@ import java.util.List;
  */
 public class ProcessResultList {
 	private final List<ProcessResult> jobs = new ArrayList<>();
+	private boolean error = false;
 
 	public void add(ProcessResult res) {
 		jobs.add(res);
+		if (!res.isOk()) {
+			error = true;
+		}
 	}
 
 	public ProcessResult getLast() {
@@ -45,12 +49,7 @@ public class ProcessResultList {
 	 * @return true if there was an job with exitValue "-1"
 	 */
 	public boolean hasError() {
-		for (ProcessResult res : jobs) {
-			if (!res.isOk()) {
-				return true;
-			}
-		}
-		return false;
+		return error;
 	}
 
 	/**
@@ -60,11 +59,8 @@ public class ProcessResultList {
 	 */
 	public String getLogMessage() {
 		StringBuilder logMessage = new StringBuilder();
-		for (ProcessResult res : jobs) {
-			logMessage.append("key: ");
-			logMessage.append(res.getProcess());
-			logMessage.append("\r\n");
-			logMessage.append(res.buildLogMessage());
+		for (ProcessResult res: jobs) {
+			res.fullLogMessage(logMessage);
 		}
 		return logMessage.toString();
 	}

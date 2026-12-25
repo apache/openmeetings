@@ -57,7 +57,7 @@ class TestWbConverter {
 	}
 
 	@Test
-	void testConvert() {
+	void testConvert1() {
 		Whiteboard wb = WbConverter.convert(item(HASH));
 		assertEquals(140, wb.getWidth(), "max of left+width");
 		assertEquals(110, wb.getHeight(), "max of top+height");
@@ -83,7 +83,12 @@ class TestWbConverter {
 		assertEquals("M", pathArr.getJSONArray(0).getString(0));
 		assertEquals("Q", pathArr.getJSONArray(1).getString(0));
 		assertEquals("L", pathArr.getJSONArray(2).getString(0));
+	}
 
+	@Test
+	void testConvert2() {
+		Whiteboard wb = WbConverter.convert(item(HASH));
+		List<JSONObject> items = wb.list();
 		JSONObject line = byType(items, "line");
 		assertEquals("#0000FF", line.getString("stroke"));
 		assertEquals(50, line.getDouble("x2"), 0);

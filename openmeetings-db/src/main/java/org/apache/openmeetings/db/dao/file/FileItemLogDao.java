@@ -61,7 +61,7 @@ public class FileItemLogDao {
 				.setInserted(new Date())
 				.setExitCode(r.getExitCode())
 				.setFileId(f.getId())
-				.setMessage(r.buildLogMessage())
+				.setMessage(r.buildLogMessage(new StringBuilder()))
 				.setName(name)
 				.setOptional(r.isOptional());
 

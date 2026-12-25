@@ -213,7 +213,7 @@ public class TestKms extends AbstractOmServerTest {
 		CompletableFuture<String> destroyed = new CompletableFuture<>();
 		KurentoClient client = ReflectionTestUtils.invokeMethod(kHandler, "getClient");
 		client.getServerManager().addObjectDestroyedListener(evt -> destroyed.complete(evt.getObjectId()));
-		assertTrue(destroyed.get(10, TimeUnit.SECONDS).equals(pipe.getId()),
+		assertEquals(pipe.getId(), destroyed.get(10, TimeUnit.SECONDS),
 				"watchdog should drop a pipeline without a registered stream");
 	}
 
