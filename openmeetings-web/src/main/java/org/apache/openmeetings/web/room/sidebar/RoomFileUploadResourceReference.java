@@ -99,7 +99,7 @@ public class RoomFileUploadResourceReference extends UploadResourceReference {
 
 		final BaseFileItem parent = fileDao.get(lastSelectedId);
 		final long langId = getLangId(c);
-		final long totalSize = files.stream().mapToLong(FileItem::getSize).sum();
+		final long totalSize = Math.max(files.stream().mapToLong(FileItem::getSize).sum(), 1);
 		final AtomicInteger progress = new AtomicInteger(0);
 		long currentSize = 0;
 		for (FileItem curItem : files) {
@@ -127,8 +127,7 @@ public class RoomFileUploadResourceReference extends UploadResourceReference {
 				f.setInsertedBy(getUserId());
 
 				ProcessResultList logs = processor.processFile(f, curItem.getInputStream()
-						, Optional.<DoubleConsumer>of(part -> sendProgress(c, uuid, progress, totalSize > 0
-								? progress.get() + (int)(100 * part * size / totalSize) : progress.get())));
+						, Optional.<DoubleConsumer>of(part -> sendProgress(c, uuid, progress, progress.get() + (int)(100 * part * size / totalSize))));
 				for (ProcessResult res : logs.getJobs()) {
 					fileLogDao.add(res.getProcess(), f, res);
 				}
@@ -159,9 +158,7 @@ public class RoomFileUploadResourceReference extends UploadResourceReference {
 				}
 			}
 			currentSize += size;
-			if (totalSize > 0) {
-				sendProgress(c, uuid, progress, (int)(100 * currentSize / totalSize));
-			}
+			sendProgress(c, uuid, progress, (int)(100 * currentSize / totalSize));
 		}
 		sendProgress(c, uuid, progress, 100);
 	}

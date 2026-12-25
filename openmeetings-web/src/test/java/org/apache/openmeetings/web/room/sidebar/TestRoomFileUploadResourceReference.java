@@ -27,7 +27,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Method;
 import java.util.List;
 
 import org.apache.commons.fileupload2.core.FileItem;
@@ -56,9 +55,6 @@ class TestRoomFileUploadResourceReference {
 		ReflectionTestUtils.setField(ref, "processor", processor);
 		ReflectionTestUtils.setField(ref, "fileDao", mock(FileItemDao.class));
 		ReflectionTestUtils.setField(ref, "fileLogDao", mock(FileItemLogDao.class));
-		Method convertAll = RoomFileUploadResourceReference.class.getDeclaredMethod("convertAll"
-				, Client.class, List.class, String.class, boolean.class, boolean.class);
-		convertAll.setAccessible(true);
 		Client client = mock(Client.class);
 		when(client.getUser()).thenReturn(new User());
 		FileItem<?> file = mock(FileItem.class);
@@ -66,7 +62,7 @@ class TestRoomFileUploadResourceReference {
 		try (MockedStatic<WebSession> session = mockStatic(WebSession.class);
 				MockedStatic<WebSocketHelper> ws = mockStatic(WebSocketHelper.class))
 		{
-			assertDoesNotThrow(() -> convertAll.invoke(ref, client, List.of(file), "uuid", false, false));
+			assertDoesNotThrow(() -> ReflectionTestUtils.invokeMethod(ref, "convertAll", client, List.of(file), "uuid", false, false));
 
 			ws.verify(() -> WebSocketHelper.sendClient(eq(client)
 					, argThat((JSONObject msg) -> msg.optInt("progress") == 100)));
