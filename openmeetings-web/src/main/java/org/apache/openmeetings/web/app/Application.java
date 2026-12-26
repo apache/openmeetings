@@ -121,7 +121,6 @@ import org.apache.wicket.protocol.ws.WebSocketAwareResourceIsolationRequestCycle
 import org.apache.wicket.request.IRequestHandler;
 import org.apache.wicket.request.Response;
 import org.apache.wicket.request.Url;
-import org.apache.wicket.request.Url.StringMode;
 import org.apache.wicket.request.component.IRequestablePage;
 import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.request.http.WebResponse;
@@ -179,7 +178,6 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 	HazelcastInstance hazelcast;
 	private ITopic<IClusterWsMessage> hazelWsTopic;
 	private String serverId;
-	private final Set<String> wsUrls = new HashSet<>();
 
 	@Inject
 	private ApplicationContext ctx;
@@ -214,15 +212,6 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 		//Resource Loader for a the property key
 		getResourceSettings().getStringResourceLoaders().add(0, new LabelResourceLoader());
 		getRequestCycleListeners().add(new WebSocketAwareResourceIsolationRequestCycleListener() {
-			@Override
-			public void onBeginRequest(RequestCycle cycle) {
-				String wsUrl = getWsUrl(cycle.getRequest().getUrl());
-				if (wsUrl != null && !wsUrls.contains(wsUrl)) {
-					wsUrls.add(wsUrl);
-					cfgDao.updateCsp();
-				}
-			}
-
 			@Override
 			public void onEndRequest(RequestCycle cycle) {
 				Response resp = cycle.getResponse();
@@ -661,11 +650,6 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 	}
 
 	@Override
-	public Set<String> getWsUrls() {
-		return Set.copyOf(wsUrls);
-	}
-
-	@Override
 	public void updateTheme() {
 		BootswatchTheme theme = Stream.of(BootswatchTheme.values())
 				.filter(v -> v.name().equalsIgnoreCase(getTheme()))
@@ -679,29 +663,5 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 					? settings.getThemeProvider().defaultTheme()
 					: settings.getThemeProvider().byName(theme.name()));
 		}
-	}
-
-	// package private for testing
-	static String getWsUrl(Url reqUrl) {
-		if (!reqUrl.isFull()) {
-			return null;
-		}
-		final boolean insecure = "http".equalsIgnoreCase(reqUrl.getProtocol());
-		String delim = ":";
-		String port;
-		if (reqUrl.getPort() == null || reqUrl.getPort() < 0
-				|| (insecure && 80 == reqUrl.getPort())
-				|| (!insecure && 443 == reqUrl.getPort()))
-		{
-			port = "";
-			delim = "";
-		} else {
-			port = String.valueOf(reqUrl.getPort());
-		}
-		String url = (insecure ? "ws" : "wss") + "://" + reqUrl.getHost() + delim + port;
-		if (log.isTraceEnabled()) {
-			log.trace("Getting WS url from '{}', result: '{}'", reqUrl.toString(StringMode.FULL), url);
-		}
-		return url;
 	}
 }
