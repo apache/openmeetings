@@ -99,7 +99,7 @@ public class RoomFileUploadResourceReference extends UploadResourceReference {
 
 		final BaseFileItem parent = fileDao.get(lastSelectedId);
 		final long langId = getLangId(c);
-		final long totalSize = files.stream().mapToLong(FileItem::getSize).sum();
+		final long totalSize = Math.max(files.stream().mapToLong(FileItem::getSize).sum(), 1);
 		final AtomicInteger progress = new AtomicInteger(0);
 		long currentSize = 0;
 		for (FileItem curItem : files) {
