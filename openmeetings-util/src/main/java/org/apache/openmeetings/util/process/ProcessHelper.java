@@ -50,7 +50,7 @@ public class ProcessHelper {
 	private final ProcessBuilder pb;
 	private boolean onTime = true;
 	private List<ProcessHandle> tree = List.of();
-	private StringBuilder err = new StringBuilder(64 * 1024);
+	private final StringBuilder err = new StringBuilder(64 * 1024);
 
 	private ProcessHelper(String process, List<String> argv, Map<String, String> env, boolean optional) {
 		res = new ProcessResult()
@@ -200,7 +200,7 @@ public class ProcessHelper {
 		} else {
 			res = new StringBuilder(prefix.length() + 1 + sb.length() + TRUNK_TAIL_SIZE);
 			res.append(prefix);
-			if (sb.length() > 0) {
+			if (!sb.isEmpty()) {
 				res.append('\n').append(sb);
 			}
 		}
