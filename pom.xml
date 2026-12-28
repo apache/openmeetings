@@ -142,7 +142,7 @@
 		<apacheds-test-framework.version>2.0.0.AM27</apacheds-test-framework.version>
 		<swagger.version>2.2.56</swagger.version>
 		<totp.version>1.7.1</totp.version>
-		<owasp-sanitizer.version>20261110.1</owasp-sanitizer.version>
+		<owasp-sanitizer.version>20261223.1</owasp-sanitizer.version>
 		<testcontainers.version>2.0.5</testcontainers.version>
 		<!--  Exclude all generated code  -->
 		<sonar.exclusions>file:**/generated-sources/**, file:**/jquery-ui.css, file:**/cssemoticons.js, file:**/bootstrap-confirmation.js, file:**/org/apache/jackrabbit/**</sonar.exclusions>
