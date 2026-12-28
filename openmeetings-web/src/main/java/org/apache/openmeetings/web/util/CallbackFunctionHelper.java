@@ -52,7 +52,6 @@ public class CallbackFunctionHelper {
 	}
 
 	public static JavaScriptHeaderItem getNamedFunction(String name, AbstractDefaultAjaxBehavior b, CallbackParameter... extraParameters) {
-		String uid = randomUUID().toString();
-		return JavaScriptHeaderItem.forScript(getNamedFunctionStr(name, b, extraParameters), String.format("%s-%s", name, uid));
+		return JavaScriptHeaderItem.forScript(getNamedFunctionStr(name, b, extraParameters), name + "-" + randomUUID());
 	}
 }
