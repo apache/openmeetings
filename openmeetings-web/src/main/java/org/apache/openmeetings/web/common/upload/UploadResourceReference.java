@@ -34,6 +34,7 @@ import org.apache.openmeetings.core.util.WebSocketHelper;
 import org.apache.openmeetings.db.entity.basic.Client;
 import org.apache.openmeetings.web.app.Application;
 import org.apache.openmeetings.web.app.ClientManager;
+import org.apache.openmeetings.web.app.WebSession;
 import org.apache.wicket.injection.Injector;
 import org.apache.wicket.protocol.http.servlet.MultipartServletWebRequest;
 import org.apache.wicket.protocol.http.servlet.ServletWebRequest;
@@ -85,7 +86,8 @@ public abstract class UploadResourceReference extends ResourceReference {
 					String sid = multiPartRequest.getPostParameters().getParameterValue(PARAM_SID_NAME).toString();
 					Client c = cm.getBySid(sid);
 					final long langId = getLangId(c);
-					if (isUploadAllowed(c)) {
+					Long userId = WebSession.getUserId();
+					if (userId != null && c != null && userId.equals(c.getUserId()) && isUploadAllowed(c)) {
 						Map<String, List<FileItem>> files = multiPartRequest.getFiles();
 						final List<FileItem> fileItems = files.get(PARAM_FILE_NAME);
 

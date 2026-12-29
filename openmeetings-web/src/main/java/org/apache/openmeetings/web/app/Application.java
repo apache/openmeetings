@@ -58,6 +58,7 @@ import org.apache.openmeetings.db.dao.basic.ConfigurationDao;
 import org.apache.openmeetings.db.dao.label.LabelDao;
 import org.apache.openmeetings.db.dao.record.RecordingDao;
 import org.apache.openmeetings.db.dao.user.UserDao;
+import org.apache.openmeetings.db.dto.room.Whiteboards;
 import org.apache.openmeetings.db.entity.basic.Client;
 import org.apache.openmeetings.db.entity.basic.Configuration;
 import org.apache.openmeetings.db.entity.basic.Client.Activity;
@@ -88,6 +89,7 @@ import org.apache.openmeetings.web.room.RoomPreviewResourceReference;
 import org.apache.openmeetings.web.room.RoomResourceReference;
 import org.apache.openmeetings.web.room.sidebar.RoomFileUploadResourceReference;
 import org.apache.openmeetings.web.room.wb.WbWebSocketHelper;
+import org.apache.openmeetings.web.room.wb.WsMessageWb;
 import org.apache.openmeetings.web.user.dashboard.MyRoomsWidgetDescriptor;
 import org.apache.openmeetings.web.user.dashboard.RecentRoomsWidgetDescriptor;
 import org.apache.openmeetings.web.user.dashboard.RssWidgetDescriptor;
@@ -358,13 +360,15 @@ public class Application extends AuthenticatedWebApplication implements IApplica
 				return;
 			}
 			IClusterWsMessage wsMsg = msg.getMessageObject();
-			if (WbWebSocketHelper.send(wsMsg)) {
+			if (wsMsg instanceof WsMessageWb wbMsg) {
+				Whiteboards wbs = wbManager.get(wbMsg.getRoomId());
+				WbWebSocketHelper.sendWb(wbs, wbMsg.getMeth(), wbMsg.getObj(), wbMsg.getUid(), false);
 				return;
 			}
-			if (ChatWebSocketHelper.send(msg.getMessageObject())) {
+			if (ChatWebSocketHelper.send(wsMsg)) {
 				return;
 			}
-			WebSocketHelper.send(msg.getMessageObject());
+			WebSocketHelper.send(wsMsg);
 		});
 		hazelcast.getCluster().addMembershipListener(new MembershipListener() {
 			@Override

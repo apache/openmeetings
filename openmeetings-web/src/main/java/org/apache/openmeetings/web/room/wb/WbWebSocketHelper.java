@@ -21,14 +21,15 @@ package org.apache.openmeetings.web.room.wb;
 import static org.apache.openmeetings.core.util.WebSocketHelper.alwaysTrue;
 import static org.apache.openmeetings.core.util.WebSocketHelper.publish;
 import static org.apache.openmeetings.core.util.WebSocketHelper.sendRoom;
+import static org.apache.openmeetings.db.dto.room.Whiteboard.ATTR_FILE_TYPE;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.PARAM_SRC;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.PARAM_SRC_UND;
 
 import java.util.function.Predicate;
 
+import org.apache.openmeetings.db.dto.room.Whiteboards;
 import org.apache.openmeetings.db.entity.basic.Client;
 import org.apache.openmeetings.db.entity.file.BaseFileItem;
-import org.apache.openmeetings.util.ws.IClusterWsMessage;
 import org.apache.openmeetings.web.room.RoomPreviewResourceReference;
 import org.apache.openmeetings.web.room.RoomResourceReference;
 import org.apache.openmeetings.web.user.record.Mp4RecordingResourceReference;
@@ -39,53 +40,30 @@ import org.apache.wicket.request.handler.resource.ResourceReferenceRequestHandle
 import org.apache.wicket.request.mapper.parameter.PageParameters;
 import org.apache.wicket.request.resource.ResourceReference;
 import org.apache.wicket.resource.FileSystemResourceReference;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import com.github.openjson.JSONArray;
 import com.github.openjson.JSONObject;
 
 public class WbWebSocketHelper {
+	private static final Logger log = LoggerFactory.getLogger(WbWebSocketHelper.class);
 	public static final String PARAM_OBJ = "obj";
-	private static final String PARAM_POSTER_UND = "_poster";
+	public static final String PARAM_POSTER_UND = "_poster";
 
 	private WbWebSocketHelper() {
 		// denied
 	}
 
-	public static boolean send(IClusterWsMessage inMsg) {
-		if (inMsg instanceof WsMessageWb msg) {
-			if (msg.getUid() == null) {
-				sendWbAll(msg.getRoomId(), msg.getMeth(), msg.getObj(), false);
-			} else {
-				sendWbOthers(msg.getRoomId(), msg.getMeth(), msg.getObj(), msg.getUid(), false);
-			}
-			return true;
-		} else if (inMsg instanceof WsMessageWbFile fileMsg) {
-			sendWbFile(fileMsg.getRoomId(), fileMsg.getWbId()
-					, fileMsg.getRoomUid(), fileMsg.getFile(), fileMsg.getFileItem(), false);
-			return true;
-		}
-		return false;
+	public static void sendWb(Whiteboards wbs, WbAction meth, JSONObject obj, final String uid) {
+		sendWb(wbs, meth, obj, uid, true);
 	}
 
-	public static void sendWbAll(Long roomId, WbAction meth, JSONObject obj) {
-		sendWbAll(roomId, meth, obj, true);
-	}
-
-	private static void sendWbAll(Long roomId, WbAction meth, JSONObject obj, boolean publish) {
+	public static void sendWb(Whiteboards wbs, WbAction meth, JSONObject obj, final String uid, boolean publish) {
 		if (publish) {
-			publish(new WsMessageWb(roomId, meth, obj, null));
+			publish(new WsMessageWb(wbs.getRoomId(), meth, obj, uid));
 		}
-		sendWb(roomId, meth, obj, alwaysTrue());
-	}
-
-	public static void sendWbOthers(Long roomId, WbAction meth, JSONObject obj, final String uid) {
-		sendWbOthers(roomId, meth, obj, uid, true);
-	}
-
-	private static void sendWbOthers(Long roomId, WbAction meth, JSONObject obj, final String uid, boolean publish) {
-		if (publish) {
-			publish(new WsMessageWb(roomId, meth, obj, uid));
-		}
-		sendWb(roomId, meth, obj, c -> !uid.equals(c.getUid()));
+		sendWb(wbs, meth, obj, uid == null ? alwaysTrue() : c -> !uid.equals(c.getUid()));
 	}
 
 	public static JSONObject getWbJson(Long wbId) {
@@ -136,18 +114,18 @@ public class WbWebSocketHelper {
 		return file;
 	}
 
-	public static void sendWbFile(Long roomId, long wbId, String ruid, JSONObject file, BaseFileItem fi) {
-		sendWbFile(roomId, wbId, ruid, file, fi, true);
-	}
-
 	//This is required cause WebSocketHelper will send message async
 	private static String patchUrl(String url, Client c) {
 		return url + "&sid=" + c.getSid();
 	}
 
-	private static JSONObject patchUrls(BaseFileItem fi, Client c, JSONObject inFile) {
-		JSONObject f = new JSONObject(inFile.toString()); // deep copy to ensure thread safety
-		switch (fi.getType()) {
+	private static void patchUrls(Client c, JSONObject f) {
+		String typeStr = f.optString(ATTR_FILE_TYPE, null);
+		if (typeStr == null) {
+			return;
+		}
+		BaseFileItem.Type type = BaseFileItem.Type.valueOf(typeStr);
+		switch (type) {
 			case VIDEO, RECORDING:
 				f.put(PARAM_SRC_UND, patchUrl(f.getString(PARAM_SRC_UND), c));
 				f.put(PARAM_POSTER_UND, patchUrl(f.getString(PARAM_POSTER_UND), c));
@@ -159,29 +137,31 @@ public class WbWebSocketHelper {
 				f.put(PARAM_SRC, patchUrl(f.getString(PARAM_SRC), c));
 				break;
 		}
-		return f;
 	}
 
-	private static void sendWbFile(Long roomId, long wbId, String ruid, JSONObject file, BaseFileItem fi, boolean publish) {
-		if (publish) {
-			publish(new WsMessageWbFile(roomId, wbId, ruid, file, fi));
-		}
-		final JSONObject f = addFileUrl(ruid, file, fi, null);
+	private static void sendWb(Whiteboards wbs, WbAction meth, JSONObject obj, Predicate<Client> check) {
 		sendRoom(
-				roomId
-				, new JSONObject().put("type", "wb")
-				, alwaysTrue()
-				, (o, c) -> o.put("func", WbAction.CREATE_OBJ.jsName())
-							.put("param", getObjWbJson(wbId, patchUrls(fi, c, f))));
-	}
-
-	private static void sendWb(Long roomId, WbAction meth, JSONObject obj, Predicate<Client> check) {
-		sendRoom(
-				roomId
+				wbs.getRoomId()
 				, new JSONObject().put("type", "wb")
 				, check
-				, (o, c) -> o.put("func", meth.jsName())
-							.put("param", obj)
+				, (o, c) -> {
+					log.trace("Ready to send: {}", obj);
+					Object inner = obj.opt(PARAM_OBJ);
+					JSONObject send = obj;
+					if (inner instanceof JSONObject) {
+						send = new JSONObject(obj.toString(new NullStringer())); // deep copy
+						patchUrls(c, send.getJSONObject(PARAM_OBJ));
+					} else if (inner instanceof JSONArray) {
+						send = new JSONObject(obj.toString(new NullStringer())); // deep copy
+						JSONArray arr = send.getJSONArray(PARAM_OBJ);
+						for (int i = 0; i < arr.length(); ++i) {
+							patchUrls(c, arr.getJSONObject(i));
+						}
+					}
+					return o
+						.put("func", meth.jsName())
+						.put("param", send);
+				}
 			);
 	}
 }

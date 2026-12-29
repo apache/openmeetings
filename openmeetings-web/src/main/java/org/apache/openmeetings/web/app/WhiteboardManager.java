@@ -20,7 +20,7 @@ package org.apache.openmeetings.web.app;
 
 import static org.apache.openmeetings.db.dto.room.Whiteboard.ATTR_SLIDE;
 import static org.apache.openmeetings.db.util.ApplicationHelper.ensureApplication;
-import static org.apache.openmeetings.web.room.wb.WbWebSocketHelper.sendWbAll;
+import static org.apache.openmeetings.web.room.wb.WbWebSocketHelper.sendWb;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.getDefaultLang;
 
 import java.util.List;
@@ -165,17 +165,13 @@ public class WhiteboardManager implements IWhiteboardManager {
 	}
 
 	public Whiteboards get(Long roomId, Long langId) {
-		Whiteboards wbs = getOrCreate(roomId, inWbs -> {
+		return getOrCreate(roomId, inWbs -> {
 			if (inWbs.getWhiteboards().isEmpty()) {
 				Whiteboard wb = add(inWbs, langId);
 				inWbs.setActiveWb(wb.getId());
 				update(inWbs);
 			}
 		});
-		if (wbs == null) {
-			return null;
-		}
-		return wbs;
 	}
 
 	public Set<Entry<Long, Whiteboard>> list(long roomId) {
@@ -208,7 +204,8 @@ public class WhiteboardManager implements IWhiteboardManager {
 
 	@Override
 	public void clearAll(Long roomId, long wbId, boolean redo, BiConsumer<Whiteboard, Boolean> addUndo) {
-		Whiteboard wb = get(roomId).get(wbId);
+		Whiteboards wbs = get(roomId);
+		Whiteboard wb = wbs.get(wbId);
 		if (wb == null) {
 			return;
 		}
@@ -216,22 +213,23 @@ public class WhiteboardManager implements IWhiteboardManager {
 			addUndo.accept(wb, redo);
 		}
 		wb = clear(roomId, wbId);
-		sendWbAll(roomId, WbAction.CLEAR_ALL, new JSONObject().put("wbId", wbId));
-		sendWbAll(roomId, WbAction.SET_SIZE, wb.getAddJson());
+		sendWb(wbs, WbAction.CLEAR_ALL, new JSONObject().put("wbId", wbId), null);
+		sendWb(wbs, WbAction.SET_SIZE, wb.getAddJson(), null);
 	}
 
 	@Override
 	public void cleanSlide(Long roomId, long wbId, int slide, BiConsumer<Whiteboard, JSONArray> consumer) {
-		Whiteboard wb = get(roomId).get(wbId);
+		Whiteboards wbs = get(roomId);
+		Whiteboard wb = wbs.get(wbId);
 		JSONArray arr = wb.clearSlide(slide);
 		if (arr.length() != 0) {
 			update(roomId, wb);
 			if (consumer != null) {
 				consumer.accept(wb, arr);
 			}
-			sendWbAll(roomId, WbAction.CLEAR_SLIDE, new JSONObject()
+			sendWb(wbs, WbAction.CLEAR_SLIDE, new JSONObject()
 					.put("wbId", wbId)
-					.put(ATTR_SLIDE, slide));
+					.put(ATTR_SLIDE, slide), null);
 		}
 	}
 

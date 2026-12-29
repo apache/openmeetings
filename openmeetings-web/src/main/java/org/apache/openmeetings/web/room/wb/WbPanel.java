@@ -29,6 +29,8 @@ import static org.apache.openmeetings.db.dto.room.Whiteboard.ATTR_TYPE;
 import static org.apache.openmeetings.db.dto.room.Whiteboard.ATTR_WIDTH;
 import static org.apache.openmeetings.db.dto.room.Whiteboard.ATTR_ZOOM;
 import static org.apache.openmeetings.db.dto.room.Whiteboard.ITEMS_KEY;
+import static org.apache.openmeetings.web.room.wb.WbWebSocketHelper.PARAM_OBJ;
+import static org.apache.openmeetings.web.room.wb.WbWebSocketHelper.PARAM_POSTER_UND;
 import static org.apache.openmeetings.web.room.wb.WbWebSocketHelper.getObjWbJson;
 import static org.apache.openmeetings.web.room.wb.WbWebSocketHelper.getWbJson;
 import static org.apache.openmeetings.util.OpenmeetingsVariables.ATTR_CLASS;
@@ -220,7 +222,7 @@ public class WbPanel extends AbstractWbPanel {
 		}
 		//wb-right
 		if (c.hasRight(Right.PRESENTER) || c.hasRight(Right.WHITEBOARD)) {
-			doActionWhiteboard(c, a, obj, false, handler);
+			doActionWB(c, a, obj, redo, handler);
 		}
 	}
 
@@ -342,96 +344,174 @@ public class WbPanel extends AbstractWbPanel {
 		return true;
 	}
 
-	private void doActionWhiteboard(Client c, WbAction a, JSONObject obj, boolean redo, IPartialPageRequestHandler handler) throws IOException {
+	private void doActionWBCreate(WbAction a, JSONObject obj, boolean redo) {
+		Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
+		JSONObject o = obj.getJSONObject(PARAM_OBJ);
+		if (!redo && !validCreateObj(o)) {
+			// unexpected, warn and no-op
+			log.warn("Got CREATE_OBJ message with file, ignoring");
+			return;
+		}
+		wb.put(o.getString("uid"), o);
+		wbm.update(roomId, wb);
+		addUndo(wb.getId(), new UndoObject(a, obj, UndoObject.Type.ADD, o));
+		if (redo) {
+			sendWbAll(WbAction.CREATE_OBJ, obj);
+		} else {
+			cleanRedo(wb.getId());
+			sendWbOthers(WbAction.CREATE_OBJ, obj);
+		}
+	}
+
+	private void doActionWBModify(WbAction a, JSONObject obj, boolean redo) {
+		Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
+		JSONArray arr = obj.getJSONArray(PARAM_OBJ);
+		JSONArray undo = new JSONArray();
+		// reverse order to be able to remove
+		for (int i = arr.length() - 1; i > -1; --i) {
+			JSONObject oi = arr.getJSONObject(i);
+			String uid = oi.getString("uid");
+			JSONObject po = wb.get(uid);
+			if (po == null || BaseFileItem.Type.PRESENTATION.name().equals(po.optString(ATTR_FILE_TYPE))) {
+				// update of non-existing or inapropriate object
+				arr.remove(i);
+				continue;
+			}
+			// perform object clean-up
+			oi.remove(ATTR_FILE_ID);
+			oi.remove(ATTR_FILE_TYPE);
+			oi.remove(ATTR_COUNT);
+			oi.remove(PARAM_SRC);
+			oi.remove(PARAM_SRC_UND);
+			oi.remove(PARAM_POSTER_UND);
+			// restore immutable props
+			oi.put(ATTR_TYPE, po.getString(ATTR_TYPE));
+			if (po.has(ATTR_FILE_ID) || po.has(ATTR_FILE_TYPE)) {
+				oi.put(ATTR_FILE_ID, po.getLong(ATTR_FILE_ID));
+				oi.put(ATTR_FILE_TYPE, po.getString(ATTR_FILE_TYPE));
+				oi.put(ATTR_COUNT, po.getInt(ATTR_COUNT));
+			}
+			if (po.has(ATTR_OMTYPE)) {
+				oi.put(ATTR_OMTYPE, po.getString(ATTR_OMTYPE));
+			}
+			if (po.has(PARAM_SRC)) {
+				oi.put(PARAM_SRC, po.getString(PARAM_SRC));
+			}
+			if (po.has(PARAM_SRC_UND)) {
+				oi.put(PARAM_SRC_UND, po.getString(PARAM_SRC_UND));
+			}
+			if (po.has(PARAM_POSTER_UND)) {
+				oi.put(PARAM_POSTER_UND, po.getString(PARAM_POSTER_UND));
+			}
+			undo.put(po);
+			wb.put(uid, oi);
+		}
+		if (arr.length() != 0) {
+			wbm.update(roomId, wb);
+			addUndo(wb.getId(), new UndoObject(a, obj, UndoObject.Type.MODIFY, undo));
+			if (redo) {
+				sendWbAll(WbAction.MODIFY_OBJ, obj);
+			} else {
+				cleanRedo(wb.getId());
+				sendWbOthers(WbAction.MODIFY_OBJ, obj);
+			}
+		}
+	}
+
+	private void doActionWBDelete(WbAction a, JSONObject obj, boolean redo) {
+		Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
+		JSONArray arr = obj.getJSONArray("obj");
+		JSONArray undo = new JSONArray();
+		for (int i = 0; i < arr.length(); ++i) {
+			JSONObject oi = arr.getJSONObject(i);
+			JSONObject u = wb.remove(oi.getString("uid"));
+			if (u != null) {
+				undo.put(u);
+			}
+		}
+		if (undo.length() != 0) {
+			wbm.update(roomId, wb);
+			addUndo(wb.getId(), new UndoObject(a, obj, UndoObject.Type.REMOVE, undo));
+		}
+		if (!redo) {
+			cleanRedo(wb.getId());
+		}
+		sendWbAll(WbAction.DELETE_OBJ, obj);
+	}
+
+	private void doActionWBUndo(JSONObject obj) {
+		Long wbId = obj.getLong("wbId");
+		UndoObject uo = getUndo(wbId);
+		if (uo != null) {
+			Whiteboard wb = wbm.get(roomId).get(wbId);
+			switch (uo.getType()) {
+				case ADD:
+				{
+					JSONObject o = new JSONObject(uo.getObject());
+					wb.remove(o.getString("uid"));
+					wbm.update(roomId, wb);
+					sendWbAll(WbAction.DELETE_OBJ, obj.put("obj", new JSONArray().put(o)));
+				}
+					break;
+				case REMOVE:
+				{
+					JSONArray arr = new JSONArray(uo.getObject());
+					for (int i  = 0; i < arr.length(); ++i) {
+						JSONObject o = arr.getJSONObject(i);
+						wb.put(o.getString("uid"), o);
+					}
+					wbm.update(roomId, wb);
+					sendWbAll(WbAction.CREATE_OBJ, obj.put("obj", new JSONArray(uo.getObject())));
+				}
+					break;
+				case MODIFY:
+				{
+					JSONArray arr = new JSONArray(uo.getObject());
+					for (int i  = 0; i < arr.length(); ++i) {
+						JSONObject o = arr.getJSONObject(i);
+						wb.put(o.getString("uid"), o);
+					}
+					wbm.update(roomId, wb);
+					sendWbAll(WbAction.MODIFY_OBJ, obj.put("obj", arr));
+				}
+					break;
+			}
+		}
+	}
+
+	private void doActionWBRedo(Client c, JSONObject obj, IPartialPageRequestHandler handler) throws IOException {
+		Long wbId = obj.getLong("wbId");
+		UndoObject uo = getRedo(wbId);
+		if (uo != null) {
+			doActionInternal(c, uo.getAction(), uo.getOrigObject(), true, handler);
+		}
+	}
+
+	private void doActionWBVideoStatus(JSONObject obj) {
+		Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
+		String uid = obj.getString("uid");
+		JSONObject po = wb.get(uid);
+		if (po != null && "Video".equals(po.getString(ATTR_OMTYPE))) {
+			JSONObject ns = obj.getJSONObject(PARAM_STATUS);
+			po.put(PARAM_STATUS, ns.put(PARAM_UPDATED, System.currentTimeMillis()));
+			wbm.update(roomId, wb.put(uid, po));
+			obj.put(ATTR_SLIDE, po.getInt(ATTR_SLIDE));
+			sendWbAll(WbAction.VIDEO_STATUS, obj);
+		}
+	}
+
+	private void doActionWB(Client c, WbAction a, JSONObject obj, boolean redo, IPartialPageRequestHandler handler) throws IOException {
 		switch (a) {
 			case CREATE_OBJ:
-			{
-				Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
-				JSONObject o = obj.getJSONObject("obj");
-				if (!validCreateObj(o)) {
-					// unexpected, warn and no-op
-					log.warn("Got CREATE_OBJ message with file, ignoring");
-					return;
-				}
-				wb.put(o.getString("uid"), o);
-				wbm.update(roomId, wb);
-				addUndo(wb.getId(), new UndoObject(a, obj, UndoObject.Type.ADD, o));
-				if (redo) {
-					sendWbAll(WbAction.CREATE_OBJ, obj);
-				} else {
-					cleanRedo(wb.getId());
-					sendWbOthers(WbAction.CREATE_OBJ, obj);
-				}
-			}
+				doActionWBCreate(a, obj, redo);
 				break;
 			case MODIFY_OBJ:
-			{
-				Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
-				JSONArray arr = obj.getJSONArray("obj");
-				JSONArray undo = new JSONArray();
-				// reverse order to be able to remove
-				for (int i = arr.length() - 1; i > -1; --i) {
-					JSONObject oi = arr.getJSONObject(i);
-					String uid = oi.getString("uid");
-					JSONObject po = wb.get(uid);
-					if (po == null || BaseFileItem.Type.PRESENTATION.name().equals(po.optString(ATTR_FILE_TYPE))) {
-						// update of non-existing or inapropriate object
-						arr.remove(i);
-						continue;
-					}
-					// perform object clean-up
-					oi.remove(ATTR_FILE_ID);
-					oi.remove(ATTR_FILE_TYPE);
-					oi.remove(ATTR_COUNT);
-					// restore immutable props
-					oi.put(ATTR_TYPE, po.getString(ATTR_TYPE));
-					if (po.has(ATTR_FILE_ID) || po.has(ATTR_FILE_TYPE)) {
-						oi.put(ATTR_FILE_ID, po.getLong(ATTR_FILE_ID));
-						oi.put(ATTR_FILE_TYPE, po.getString(ATTR_FILE_TYPE));
-						oi.put(ATTR_COUNT, po.getInt(ATTR_COUNT));
-					}
-					if (po.has(ATTR_OMTYPE)) {
-						oi.put(ATTR_OMTYPE, po.getString(ATTR_OMTYPE));
-					}
-					undo.put(po);
-					wb.put(uid, oi);
-				}
-				if (arr.length() != 0) {
-					wbm.update(roomId, wb);
-					addUndo(wb.getId(), new UndoObject(a, obj, UndoObject.Type.MODIFY, undo));
-					if (redo) {
-						sendWbAll(WbAction.MODIFY_OBJ, obj);
-					} else {
-						cleanRedo(wb.getId());
-						sendWbOthers(WbAction.MODIFY_OBJ, obj);
-					}
-				}
-			}
+				doActionWBModify(a, obj, redo);
 				break;
 			case DELETE_OBJ:
-			{
-				Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
-				JSONArray arr = obj.getJSONArray("obj");
-				JSONArray undo = new JSONArray();
-				for (int i = 0; i < arr.length(); ++i) {
-					JSONObject oi = arr.getJSONObject(i);
-					JSONObject u = wb.remove(oi.getString("uid"));
-					if (u != null) {
-						undo.put(u);
-					}
-				}
-				if (undo.length() != 0) {
-					wbm.update(roomId, wb);
-					addUndo(wb.getId(), new UndoObject(a, obj, UndoObject.Type.REMOVE, undo));
-				}
-				if (!redo) {
-					cleanRedo(wb.getId());
-				}
-				sendWbAll(WbAction.DELETE_OBJ, obj);
-			}
+				doActionWBDelete(a, obj, redo);
 				break;
 			case CLEAR_SLIDE:
-			{
 				wbm.cleanSlide(roomId, obj.getLong("wbId"), obj.getInt(ATTR_SLIDE)
 						, (wb, arr) -> {
 							if (!redo) {
@@ -439,75 +519,19 @@ public class WbPanel extends AbstractWbPanel {
 							}
 							addUndo(wb.getId(), new UndoObject(a, obj, UndoObject.Type.REMOVE, arr));
 						});
-			}
 				break;
 			case SAVE:
 				wb2save = obj.getLong("wbId");
 				fileName.show(handler);
 				break;
 			case UNDO:
-			{
-				Long wbId = obj.getLong("wbId");
-				UndoObject uo = getUndo(wbId);
-				if (uo != null) {
-					Whiteboard wb = wbm.get(roomId).get(wbId);
-					switch (uo.getType()) {
-						case ADD:
-						{
-							JSONObject o = new JSONObject(uo.getObject());
-							wb.remove(o.getString("uid"));
-							wbm.update(roomId, wb);
-							sendWbAll(WbAction.DELETE_OBJ, obj.put("obj", new JSONArray().put(o)));
-						}
-							break;
-						case REMOVE:
-						{
-							JSONArray arr = new JSONArray(uo.getObject());
-							for (int i  = 0; i < arr.length(); ++i) {
-								JSONObject o = arr.getJSONObject(i);
-								wb.put(o.getString("uid"), o);
-							}
-							wbm.update(roomId, wb);
-							sendWbAll(WbAction.CREATE_OBJ, obj.put("obj", new JSONArray(uo.getObject())));
-						}
-							break;
-						case MODIFY:
-						{
-							JSONArray arr = new JSONArray(uo.getObject());
-							for (int i  = 0; i < arr.length(); ++i) {
-								JSONObject o = arr.getJSONObject(i);
-								wb.put(o.getString("uid"), o);
-							}
-							wbm.update(roomId, wb);
-							sendWbAll(WbAction.MODIFY_OBJ, obj.put("obj", arr));
-						}
-							break;
-					}
-				}
-			}
+				doActionWBUndo(obj);
 				break;
 			case REDO:
-			{
-				Long wbId = obj.getLong("wbId");
-				UndoObject uo = getRedo(wbId);
-				if (uo != null) {
-					doActionInternal(c, uo.getAction(), uo.getOrigObject(), true, handler);
-				}
-			}
+				doActionWBRedo(c, obj, handler);
 				break;
 			case VIDEO_STATUS:
-			{
-				Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
-				String uid = obj.getString("uid");
-				JSONObject po = wb.get(uid);
-				if (po != null && "Video".equals(po.getString(ATTR_OMTYPE))) {
-					JSONObject ns = obj.getJSONObject(PARAM_STATUS);
-					po.put(PARAM_STATUS, ns.put(PARAM_UPDATED, System.currentTimeMillis()));
-					wbm.update(roomId, wb.put(uid, po));
-					obj.put(ATTR_SLIDE, po.getInt(ATTR_SLIDE));
-					sendWbAll(WbAction.VIDEO_STATUS, obj);
-				}
-			}
+				doActionWBVideoStatus(obj);
 				break;
 			default:
 				break;
@@ -557,10 +581,15 @@ public class WbPanel extends AbstractWbPanel {
 
 	private JSONObject addFileUrl(Client cl, String ruid, JSONObject file, Consumer<BaseFileItem> consumer) {
 		try {
+			file.remove(ATTR_FILE_TYPE);
+			file.remove(PARAM_SRC);
+			file.remove(PARAM_SRC_UND);
+			file.remove(PARAM_POSTER_UND);
 			final long fid = file.optLong(ATTR_FILE_ID, -1);
 			if (fid > 0) {
 				BaseFileItem fi = fileDao.getAny(fid);
 				if (fi != null) {
+					file.put(ATTR_FILE_TYPE, fi.getType().name());
 					if (consumer != null) {
 						consumer.accept(fi);
 					}
@@ -632,16 +661,18 @@ public class WbPanel extends AbstractWbPanel {
 							.put("pos", 0.0)
 							.put(PARAM_UPDATED, System.currentTimeMillis()));
 				}
-				final String ruid = wbs.getUid();
 				if (clean) {
 					wbm.clearAll(roomId, wb.getId(), false, addUndo);
 				}
+				file = WbWebSocketHelper.addFileUrl(wbs.getUid(), file, fi, null);
 				wb.put(wuid, file);
 				updateWbSize(wb, fi);
+				JSONObject wbFileObj = getObjWbJson(wb.getId(), file);
+				addUndo(wb.getId(), new UndoObject(WbAction.CREATE_OBJ, wbFileObj, UndoObject.Type.ADD, file));
 				if (sendAndUpdate) {
 					wbm.update(roomId, wb);
 					sendWbAll(WbAction.SET_SIZE, wb.getAddJson());
-					WbWebSocketHelper.sendWbFile(roomId, wb.getId(), ruid, file, fi);
+					sendWbAll(WbAction.CREATE_OBJ, wbFileObj);
 				}
 			}
 				break;
@@ -685,11 +716,11 @@ public class WbPanel extends AbstractWbPanel {
 	}
 
 	private void sendWbOthers(WbAction a, JSONObject obj) {
-		WbWebSocketHelper.sendWbOthers(roomId, a, obj, rp.getClient().getUid());
+		WbWebSocketHelper.sendWb(wbm.get(roomId), a, obj, rp.getClient().getUid());
 	}
 
 	private void sendWbAll(WbAction a, JSONObject obj) {
-		WbWebSocketHelper.sendWbAll(roomId, a, obj);
+		WbWebSocketHelper.sendWb(wbm.get(roomId), a, obj, null);
 	}
 
 	private void addUndo(Long wbId, UndoObject u) {
