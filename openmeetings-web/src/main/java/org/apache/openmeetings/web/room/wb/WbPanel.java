@@ -575,10 +575,6 @@ public class WbPanel extends AbstractWbPanel {
 		return role;
 	}
 
-	private JSONObject addFileUrl(Client cl, String ruid, JSONObject file) {
-		return addFileUrl(cl, ruid, file, null);
-	}
-
 	private JSONObject addFileUrl(Client cl, String ruid, JSONObject file, Consumer<BaseFileItem> consumer) {
 		try {
 			file.remove(ATTR_FILE_TYPE);
@@ -687,7 +683,7 @@ public class WbPanel extends AbstractWbPanel {
 				JSONArray arr = getArray(new JSONObject(new JSONTokener(br)), o -> {
 						wb.put(o.getString("uid"), o);
 						updated[0] = true;
-						return addFileUrl(rp.getClient(), wbs.getUid(), o, bf -> updateWbSize(wb, bf));
+						return addFileUrl(null, wbs.getUid(), o, bf -> updateWbSize(wb, bf));
 					});
 				if (sendAndUpdate) {
 					if (updated[0]) {
@@ -797,7 +793,7 @@ public class WbPanel extends AbstractWbPanel {
 			sb.append(new StringBuilder("WbArea.create(").append(wb.getAddJson()).append(");"));
 			JSONArray arr = new JSONArray();
 			for (JSONObject o : wb.list()) {
-				arr.put(addFileUrl(cl, wbs.getUid(), o));
+				arr.put(addFileUrl(cl, wbs.getUid(), o, null));
 			}
 			sb.append("WbArea.load(").append(getObjWbJson(entry.getKey(), arr).toString(new NullStringer())).append(");");
 		}
