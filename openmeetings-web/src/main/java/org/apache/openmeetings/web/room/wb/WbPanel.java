@@ -681,9 +681,10 @@ public class WbPanel extends AbstractWbPanel {
 			try (BufferedReader br = Files.newBufferedReader(f.toPath())) {
 				final boolean[] updated = {false};
 				JSONArray arr = getArray(new JSONObject(new JSONTokener(br)), o -> {
-						wb.put(o.getString("uid"), o);
+						JSONObject obj = addFileUrl(null, wbs.getUid(), o, bf -> updateWbSize(wb, bf));
+						wb.put(o.getString("uid"), obj);
 						updated[0] = true;
-						return addFileUrl(null, wbs.getUid(), o, bf -> updateWbSize(wb, bf));
+						return obj;
 					});
 				if (sendAndUpdate) {
 					if (updated[0]) {
