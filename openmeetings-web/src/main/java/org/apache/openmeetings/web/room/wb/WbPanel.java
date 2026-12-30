@@ -91,6 +91,7 @@ public class WbPanel extends AbstractWbPanel {
 	private static final long serialVersionUID = 1L;
 	private static final Logger log = LoggerFactory.getLogger(WbPanel.class);
 	private static final String PARAM_UPDATED = "updated";
+	private static final Set<String> POINTER_KEYS = Set.of("omType", "x", "y", "user", "uid", "slide");
 	private static final int UPLOAD_WB_LEFT = 0;
 	private static final int UPLOAD_WB_TOP = 0;
 	private static final int DEFAULT_WIDTH = 640;
@@ -231,8 +232,13 @@ public class WbPanel extends AbstractWbPanel {
 			case CREATE_OBJ, MODIFY_OBJ:
 			{
 				JSONObject o = obj.optJSONObject("obj");
-				if (o != null && "pointer".equals(o.getString(ATTR_OMTYPE))) {
-					sendWbOthers(a, obj);
+				if (o != null && "pointer".equals(o.optString(ATTR_OMTYPE))) {
+					if (!validPointerObj(o)) {
+						// unexpected, warn and no-op
+						log.warn("Got CREATE_OBJ message with invalid pointer, ignoring");
+					} else {
+						sendWbOthers(a, obj);
+					}
 					return true;
 				}
 			}
@@ -328,6 +334,15 @@ public class WbPanel extends AbstractWbPanel {
 		}
 		URI uri = URI.create(src).normalize();
 		return uri.getScheme() == null && uri.getPath().startsWith("public/cliparts/");
+	}
+
+	private static boolean validPointerObj(JSONObject o) {
+		for (String key : o.keySet()) {
+			if (!POINTER_KEYS.contains(key)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private static boolean validCreateObj(JSONObject o) {
