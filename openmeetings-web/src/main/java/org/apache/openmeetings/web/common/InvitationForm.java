@@ -53,7 +53,6 @@ import org.apache.wicket.markup.html.form.Form;
 import org.apache.wicket.markup.html.form.PasswordTextField;
 import org.apache.wicket.markup.html.form.Radio;
 import org.apache.wicket.markup.html.form.RadioGroup;
-import org.apache.wicket.markup.html.form.TextArea;
 import org.apache.wicket.markup.html.form.TextField;
 import org.apache.wicket.markup.html.panel.IMarkupSourcingStrategy;
 import org.apache.wicket.markup.html.panel.PanelMarkupSourcingStrategy;
@@ -64,6 +63,7 @@ import org.apache.wicket.model.util.CollectionModel;
 import org.apache.wicket.util.string.Strings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.wicketstuff.jquery.ui.plugins.wysiwyg.WysiwygEditor;
 
 import de.agilecoders.wicket.core.markup.html.bootstrap.common.NotificationPanel;
 import jakarta.inject.Inject;
@@ -78,7 +78,7 @@ public abstract class InvitationForm extends Form<Invitation> {
 	private final OmDateTimePicker to = new OmDateTimePicker("to", Model.of(LocalDateTime.now()));
 	private final LanguageDropDown lang = new LanguageDropDown("language", Model.of((Long)null));
 	protected final TextField<String> subject = new TextField<>("subject", Model.of((String)null));
-	protected final TextArea<String> message = new TextArea<>("message", Model.of((String)null));
+	protected final WysiwygEditor message = new WysiwygEditor("message", Model.of((String)null));
 	protected final TextField<String> url = new TextField<>("url", Model.of((String)null));
 	protected final UserMultiChoice recipients = new UserMultiChoice("recipients", new CollectionModel<>(new ArrayList<>()));
 	protected InvitationDialog dialog;

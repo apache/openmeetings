@@ -18,6 +18,8 @@
  */
 package org.apache.openmeetings.web.admin.labels;
 
+import static org.apache.openmeetings.db.util.FormatHelper.sanitize;
+
 import org.apache.openmeetings.db.dao.label.LabelDao;
 import org.apache.openmeetings.db.entity.label.StringLabel;
 import org.apache.openmeetings.web.admin.AdminBaseForm;
@@ -72,7 +74,9 @@ public class LabelsForm extends AdminBaseForm<StringLabel> {
 	@Override
 	protected void onSaveSubmit(AjaxRequestTarget target, Form<?> form) {
 		try {
-			LabelDao.update(panel.language.getValue(), getModelObject());
+			StringLabel lbl = getModelObject();
+			lbl.setValue(sanitize(lbl.getValue()));
+			LabelDao.update(panel.language.getValue(), lbl);
 		} catch (Exception e) {
 			error("Unexpected error while saving label:" + e.getMessage());
 		}

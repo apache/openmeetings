@@ -19,6 +19,7 @@
 package org.apache.openmeetings.web.admin.extra;
 
 import static org.apache.openmeetings.db.util.AuthLevelUtil.hasGroupAdminLevel;
+import static org.apache.openmeetings.db.util.FormatHelper.sanitize;
 import static org.apache.openmeetings.web.app.WebSession.getRights;
 
 import java.util.ArrayList;
@@ -92,6 +93,7 @@ public class ExtraForm extends AdminBaseForm<ExtraMenu> {
 		for (Group g : groups.getModelObject()) {
 			m.getGroups().add(g.getId());
 		}
+		m.setDescription(sanitize(m.getDescription()));
 		setModelObject(menuDao.update(m, WebSession.getUserId()));
 		setNewVisible(false);
 		target.add(this, list);
