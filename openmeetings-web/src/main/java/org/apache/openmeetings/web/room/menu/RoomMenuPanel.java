@@ -215,6 +215,7 @@ public class RoomMenuPanel extends Panel {
 		actionsSubMenu.update(moder, notExternalUser);
 		pollsSubMenu.update(moder, notExternalUser, r);
 		menuPanel.update(handler);
+		handler.add(this);
 		StringBuilder roomClass = new StringBuilder("room name");
 		String roomTitle = "";
 		if (streamProcessor.isRecording(r.getId())) {
