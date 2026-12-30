@@ -54,23 +54,27 @@ public class StreamProcessorActions {
 	private StreamProcessor streamProcessor;
 
 	@TimedApplication
-	protected void addIceCandidate(JSONObject msg) {
+	protected void addIceCandidate(Client c, JSONObject msg) {
 		final String uid = msg.optString("uid");
-		KStream sender;
+		String luid = msg.getString("luid");
+		KStream sender = streamProcessor.getByUid(uid);
+		if (sender == null || !sender.getRoomId().equals(c.getRoomId())
+				|| (!c.getUid().equals(luid) && c.getStream(luid) == null))
+		{
+			log.warn("addIceCandidate:: request checks are failed, uid: {}", uid);
+			return;
+		}
 		JSONObject candidate = msg.getJSONObject(PARAM_CANDIDATE);
 		String candStr = candidate.getString(PARAM_CANDIDATE);
-		sender = streamProcessor.getByUid(uid);
-		if (sender != null) {
-			if (!Strings.isEmpty(candStr)) {
-				IceCandidate cand = new IceCandidate(
-						candStr
-						, candidate.getString("sdpMid")
-						, candidate.getInt("sdpMLineIndex"));
-				sender.addIceCandidate(cand, msg.getString("luid"));
-			}
-		} else {
-			log.warn("addIceCandidate sender is empty, uid: {}, candStr: {} ", uid, candStr);
+		if (Strings.isEmpty(candStr)) {
+			log.warn("addIceCandidate:: empty candidate, uid: {}, candStr: {}", uid, candStr);
+			return;
 		}
+		IceCandidate cand = new IceCandidate(
+				candStr
+				, candidate.getString("sdpMid")
+				, candidate.getInt("sdpMLineIndex"));
+		sender.addIceCandidate(cand, luid);
 	}
 
 	@TimedApplication
@@ -91,7 +95,7 @@ public class StreamProcessorActions {
 
 	@TimedApplication
 	protected void handleBroadcastRestarted(Client c, final String uid) {
-		if (!kHandler.isConnected()) {
+		if (!kHandler.isConnected() || c.getStream(uid) == null) {
 			return;
 		}
 		KStream sender = streamProcessor.getByUid(uid);

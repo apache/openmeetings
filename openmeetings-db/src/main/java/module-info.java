@@ -51,7 +51,7 @@ module org.apache.openmeetings.db {
 	exports org.apache.openmeetings.db.util;
 	exports org.apache.openmeetings.db.util.ws;
 
-	requires com.github.openjson;
+	requires transitive com.github.openjson;
 
 	requires org.apache.commons.codec;
 	requires org.apache.commons.lang3;

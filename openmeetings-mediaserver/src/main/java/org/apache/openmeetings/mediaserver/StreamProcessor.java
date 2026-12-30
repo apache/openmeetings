@@ -101,7 +101,7 @@ public class StreamProcessor {
 				streamProcessorActions.handleBroadcastRestarted(c, uid);
 				break;
 			case "onIceCandidate":
-				streamProcessorActions.addIceCandidate(msg);
+				streamProcessorActions.addIceCandidate(c, msg);
 				break;
 			case "addListener":
 				streamProcessorActions.addListener(c, msg);
