@@ -193,13 +193,17 @@ public class ActionsSubMenu implements Serializable {
 		downloadPngMenuItem.setVisible(!isInterview);
 		downloadPdfMenuItem.setVisible(!isInterview);
 		actionsMenu.setVisible(moder || r.isAllowUserQuestions());
-		inviteMenuItem.setVisible(notExternalUser && moder);
+		boolean inviteAllowed = notExternalUser && moder;
+		invite.setVisible(inviteAllowed);
+		inviteMenuItem.setVisible(inviteAllowed);
 		boolean shareVisible = room.screenShareAllowed();
 		shareMenuItem.setVisible(shareVisible);
 		applyModerMenuItem.setVisible(!moder);
 		applyWbMenuItem.setVisible(!room.getClient().hasRight(Room.Right.WHITEBOARD));
 		applyAvMenuItem.setVisible(!room.getClient().hasRight(Room.Right.AUDIO) || !room.getClient().hasRight(Room.Right.VIDEO));
-		sipDialerMenuItem.setVisible(r.isSipEnabled() && isSipEnabled());
+		boolean sipAllowed = r.isSipEnabled() && isSipEnabled();
+		sipDialerMenuItem.setVisible(sipAllowed);
+		sipDialer.setVisible(sipAllowed);
 		resetWb.setVisible(moder);
 	}
 

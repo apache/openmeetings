@@ -36,12 +36,14 @@ import org.apache.openmeetings.db.dao.user.UserDao;
 import org.apache.openmeetings.db.entity.room.Invitation;
 import org.apache.openmeetings.db.entity.room.Invitation.MessageType;
 import org.apache.openmeetings.db.entity.room.Invitation.Valid;
+import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.openmeetings.db.entity.user.User.Type;
 import org.apache.openmeetings.service.room.InvitationManager;
 import org.apache.openmeetings.util.crypt.CryptProvider;
 import org.apache.openmeetings.web.app.WebSession;
 import org.apache.openmeetings.web.common.datetime.OmDateTimePicker;
+import org.apache.openmeetings.web.room.RoomPanel;
 import org.apache.openmeetings.web.util.RestrictiveChoiceProvider;
 import org.apache.openmeetings.web.util.UserMultiChoice;
 import org.apache.wicket.ajax.AjaxRequestTarget;
@@ -173,6 +175,12 @@ public abstract class InvitationForm extends Form<Invitation> {
 
 	@Override
 	protected void onValidate() {
+		User u = userDao.get(getUserId());
+		RoomPanel rp = findParent(RoomPanel.class);
+		boolean isModerator = rp == null || rp.getClient().hasRight(Room.Right.MODERATOR);
+		if (!isModerator || u.getType() == User.Type.CONTACT) {
+			error(getString("access.denied.header"));
+		}
 		if (from.getConvertedInput() != null && to.getConvertedInput() != null && from.getConvertedInput().isAfter(to.getConvertedInput())) {
 			error(getString("1592"));
 		}
