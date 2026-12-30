@@ -21,6 +21,7 @@ package org.apache.openmeetings.db.entity.basic;
 import static java.util.UUID.randomUUID;
 import static org.apache.openmeetings.util.OmFileHelper.SIP_USER_ID;
 
+import java.io.File;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,6 +31,7 @@ import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import org.apache.openmeetings.db.dao.user.UserDao;
@@ -38,12 +40,15 @@ import org.apache.openmeetings.db.entity.room.Room;
 import org.apache.openmeetings.db.entity.room.Room.Right;
 import org.apache.openmeetings.db.entity.user.User;
 import org.apache.wicket.util.string.Strings;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.github.openjson.JSONArray;
 import com.github.openjson.JSONObject;
 
 public class Client implements IDataProviderEntity, IWsClient {
 	private static final long serialVersionUID = 1L;
+	private static final Logger log = LoggerFactory.getLogger(Client.class);
 
 	public enum Activity {
 		AUDIO //sends Audio to the room
@@ -75,6 +80,7 @@ public class Client implements IDataProviderEntity, IWsClient {
 	private int height = 0;
 	private String serverId = null;
 	private final String pictureUri;
+	private AtomicReference<String> pendingDownload = new AtomicReference<>();
 
 	public Client(String sessionId, int pageId, User u, String pictureUri) {
 		this.sessionId = sessionId;
@@ -135,6 +141,7 @@ public class Client implements IDataProviderEntity, IWsClient {
 		rights.clear();
 		streams.clear();
 		props.clear();
+		Optional.ofNullable(takeDownload()).ifPresent(File::delete);
 	}
 
 	public boolean hasRight(Right right) {
@@ -417,6 +424,27 @@ public class Client implements IDataProviderEntity, IWsClient {
 	public long getPropInt64(String name, long def) {
 		Object val = props.get(name);
 		return val instanceof Long l ? l : def;
+	}
+
+	//latest upload wins; the superseded file is removed
+	public void putDownload(String fuid) {
+		File prev = takeDownload(fuid);
+		if (prev != null && prev.delete()) {
+			//superseded, nothing else to do
+			log.debug("Previous download was deleted successfully");
+		}
+	}
+
+	public File takeDownload() {
+		return takeDownload(null);
+	}
+
+	private File takeDownload(String newFuid) {
+		if (pendingDownload == null) { // might happen during de-serialization
+			pendingDownload = new AtomicReference<>();
+		}
+		String prev = pendingDownload.getAndSet(newFuid);
+		return prev == null ? null : new File(System.getProperty("java.io.tmpdir"), prev);
 	}
 
 	@Override

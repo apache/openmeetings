@@ -441,10 +441,7 @@ export class DrawWbArea extends WbAreaBase {
 				, cache: false
 			}).done(function(res) {
 				if ('SUCCESS' === res.serviceResult.type) {
-					OmUtil.wbAction({action: 'download', data: {
-						type: type
-						, fuid: res.serviceResult.message
-					}});
+					OmUtil.wbAction({action: 'download', data: { type: type }});
 				} else {
 					OmUtil.error(res.serviceResult.message);
 				}

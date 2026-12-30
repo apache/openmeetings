@@ -227,6 +227,17 @@ public class WbPanel extends AbstractWbPanel {
 		}
 	}
 
+	private boolean doActionDownload(Client c, JSONObject obj, IPartialPageRequestHandler handler) {
+		Room r = rp.getRoom();
+		if (c.hasRight(Room.Right.MODERATOR) && !r.isHidden(RoomElement.ACTION_MENU)) {
+			File f = c.takeDownload();
+			if (f != null && f.isFile()) {
+				rp.startDownload(handler, obj.getString("type"), f);
+			}
+		}
+		return true;
+	}
+
 	private boolean doActionGeneral(Client c, WbAction a, JSONObject obj, IPartialPageRequestHandler handler) {
 		switch (a) {
 			case CREATE_OBJ, MODIFY_OBJ:
@@ -244,14 +255,7 @@ public class WbPanel extends AbstractWbPanel {
 			}
 				break;
 			case DOWNLOAD:
-			{
-				boolean moder = c.hasRight(Room.Right.MODERATOR);
-				Room r = rp.getRoom();
-				if (moder && !r.isHidden(RoomElement.ACTION_MENU)) {
-					rp.startDownload(handler, obj.getString("type"), obj.getString("fuid"));
-				}
-				return true;
-			}
+				return doActionDownload(c, obj, handler);
 			case LOAD_VIDEOS:
 				loadVideos(handler);
 				return true;
@@ -378,6 +382,35 @@ public class WbPanel extends AbstractWbPanel {
 		}
 	}
 
+	private void cleanWbObj(JSONObject oi, JSONObject po) {
+		// perform object clean-up
+		oi.remove(ATTR_FILE_ID);
+		oi.remove(ATTR_FILE_TYPE);
+		oi.remove(ATTR_COUNT);
+		oi.remove(PARAM_SRC);
+		oi.remove(PARAM_SRC_UND);
+		oi.remove(PARAM_POSTER_UND);
+		// restore immutable props
+		oi.put(ATTR_TYPE, po.getString(ATTR_TYPE));
+		if (po.has(ATTR_FILE_ID) || po.has(ATTR_FILE_TYPE)) {
+			oi.put(ATTR_FILE_ID, po.getLong(ATTR_FILE_ID));
+			oi.put(ATTR_FILE_TYPE, po.getString(ATTR_FILE_TYPE));
+			oi.put(ATTR_COUNT, po.getInt(ATTR_COUNT));
+		}
+		if (po.has(ATTR_OMTYPE)) {
+			oi.put(ATTR_OMTYPE, po.getString(ATTR_OMTYPE));
+		}
+		if (po.has(PARAM_SRC)) {
+			oi.put(PARAM_SRC, po.getString(PARAM_SRC));
+		}
+		if (po.has(PARAM_SRC_UND)) {
+			oi.put(PARAM_SRC_UND, po.getString(PARAM_SRC_UND));
+		}
+		if (po.has(PARAM_POSTER_UND)) {
+			oi.put(PARAM_POSTER_UND, po.getString(PARAM_POSTER_UND));
+		}
+	}
+
 	private void doActionWBModify(WbAction a, JSONObject obj, boolean redo) {
 		Whiteboard wb = wbm.get(roomId).get(obj.getLong("wbId"));
 		JSONArray arr = obj.getJSONArray(PARAM_OBJ);
@@ -392,32 +425,7 @@ public class WbPanel extends AbstractWbPanel {
 				arr.remove(i);
 				continue;
 			}
-			// perform object clean-up
-			oi.remove(ATTR_FILE_ID);
-			oi.remove(ATTR_FILE_TYPE);
-			oi.remove(ATTR_COUNT);
-			oi.remove(PARAM_SRC);
-			oi.remove(PARAM_SRC_UND);
-			oi.remove(PARAM_POSTER_UND);
-			// restore immutable props
-			oi.put(ATTR_TYPE, po.getString(ATTR_TYPE));
-			if (po.has(ATTR_FILE_ID) || po.has(ATTR_FILE_TYPE)) {
-				oi.put(ATTR_FILE_ID, po.getLong(ATTR_FILE_ID));
-				oi.put(ATTR_FILE_TYPE, po.getString(ATTR_FILE_TYPE));
-				oi.put(ATTR_COUNT, po.getInt(ATTR_COUNT));
-			}
-			if (po.has(ATTR_OMTYPE)) {
-				oi.put(ATTR_OMTYPE, po.getString(ATTR_OMTYPE));
-			}
-			if (po.has(PARAM_SRC)) {
-				oi.put(PARAM_SRC, po.getString(PARAM_SRC));
-			}
-			if (po.has(PARAM_SRC_UND)) {
-				oi.put(PARAM_SRC_UND, po.getString(PARAM_SRC_UND));
-			}
-			if (po.has(PARAM_POSTER_UND)) {
-				oi.put(PARAM_POSTER_UND, po.getString(PARAM_POSTER_UND));
-			}
+			cleanWbObj(oi, po);
 			undo.put(po);
 			wb.put(uid, oi);
 		}

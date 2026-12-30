@@ -26,8 +26,8 @@ import static org.apache.openmeetings.web.app.WebSession.getDateFormat;
 import static org.apache.openmeetings.web.app.WebSession.getUserId;
 import static org.apache.openmeetings.web.room.VideoSettings.VIDEO_SETTINGS_JS;
 import static org.apache.openmeetings.util.OmFileHelper.EXTENSION_PDF;
-import static org.apache.openmeetings.util.OmFileHelper.validateLocation;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.Calendar;
@@ -225,7 +225,7 @@ public class RoomPanel extends BasePanel {
 	private final RoomMenuPanel menu = new RoomMenuPanel("menu");
 	private RoomSidebar sidebar;
 	private final AbstractWbPanel wb;
-	private String fuid;
+	private File ffile;
 	private String ftype;
 	private final AjaxDownloadBehavior download = new AjaxDownloadBehavior(new ResourceStreamResource() {
 		private static final long serialVersionUID = 1L;
@@ -237,7 +237,7 @@ public class RoomPanel extends BasePanel {
 		@Override
 		protected IResourceStream getResourceStream(Attributes attributes) {
 			setFileName(EXTENSION_PDF.equals(ftype) ? "whiteboard.pdf" : "slide.png");
-			return new FileResourceStream(validateLocation(fuid, System.getProperty("java.io.tmpdir")));
+			return new FileResourceStream(ffile);
 		}
 	}) {
 		private static final long serialVersionUID = 1L;
@@ -246,11 +246,11 @@ public class RoomPanel extends BasePanel {
 		protected void onDownloadCompleted(AjaxRequestTarget target) {
 			super.onDownloadCompleted(target);
 			try {
-				Files.deleteIfExists(validateLocation(fuid, System.getProperty("java.io.tmpdir")).toPath());
+				Files.deleteIfExists(ffile.toPath());
 			} catch (Exception e) {
 				log.error("unexcepted error while clean-up", e);
 			}
-			fuid = null;
+			ffile = null;
 			ftype = null;
 		}
 	};
@@ -283,8 +283,8 @@ public class RoomPanel extends BasePanel {
 		this.wb = r.isInterview() ? new InterviewWbPanel("whiteboard", this) : new WbPanel("whiteboard", this);
 	}
 
-	public void startDownload(IPartialPageRequestHandler handler, String type, String fuid) {
-		this.fuid = fuid;
+	public void startDownload(IPartialPageRequestHandler handler, String type, File ffile) {
+		this.ffile = ffile;
 		ftype = type;
 		download.initiate(handler);
 	}

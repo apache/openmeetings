@@ -259,6 +259,7 @@ public class WbWebService extends BaseWebService {
 					byte[] bb = Base64.decodeBase64(base64Image);
 					FileUtils.copyInputStreamToFile(new ByteArrayInputStream(bb), Paths.get(tDir, fuid).toFile());
 				}
+				c.putDownload(fuid);
 				return new ServiceResult(fuid, Type.SUCCESS);
 			} catch (Exception e) {
 				return new ServiceResult(e.getMessage(), Type.ERROR);
